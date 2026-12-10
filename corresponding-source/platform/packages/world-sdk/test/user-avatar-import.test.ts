@@ -95,3 +95,22 @@ it('keeps the face shapes (blend shapes) through the import, also when another p
   expect(shape.getY(6)).toBe(0);
   expect(output.geometry.morphTargetsRelative).toBe(true);
 });
+
+it('leaves out rig helpers outside the Hips tree that move no vertex', () => {
+  const root = new Group(), bones: Bone[] = [];
+  const add = (name: string, parent?: Bone) => { const bone = new Bone(); bone.name = name; (parent ?? root).add(bone); bones.push(bone); return bone; };
+  const control = add('root_control'), hips = add('Hips', control), spine = add('Spine', hips), spine1 = add('Spine1', spine), spine2 = add('Spine2', spine1), neck = add('Neck', spine2); add('Head', neck);
+  for (const side of ['Left', 'Right']) {
+    let parent = spine2; for (const part of ['Shoulder', 'Arm', 'ForeArm', 'Hand']) parent = add(side + part, parent);
+    parent = hips; for (const part of ['UpLeg', 'Leg', 'Foot']) parent = add(side + part, parent);
+    add(side + 'FootIK');
+  }
+  const geometry = new BufferGeometry(); geometry.setAttribute('position', new BufferAttribute(new Float32Array([0,0,0, 1,0,0, 0,2,0]), 3));
+  const hipsIndex = bones.indexOf(hips);
+  geometry.setAttribute('skinIndex', new BufferAttribute(new Uint16Array([hipsIndex,0,0,0, hipsIndex,0,0,0, hipsIndex,0,0,0]), 4)); geometry.setAttribute('skinWeight', new BufferAttribute(new Float32Array([1,0,0,0, 1,0,0,0, 1,0,0,0]), 4));
+  const mesh = new SkinnedMesh(geometry, new MeshStandardMaterial()); root.add(mesh); root.updateMatrixWorld(true); mesh.bind(new Skeleton(bones));
+  const names = canonicalCharacter(root).joints.map(joint => joint.name);
+  expect(names).toContain('Hips');
+  expect(names.some(name => /control|IK/i.test(name))).toBe(false);
+  expect(canonicalCharacter(root).joints.find(joint => joint.name === 'Hips')?.parent ?? null).not.toBe('root_control');
+});
