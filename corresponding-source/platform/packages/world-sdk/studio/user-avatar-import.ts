@@ -8,7 +8,7 @@ import { avatarDigest, USER_AVATAR_BYTES, UserAvatarMetadata, type UserAvatarAss
 
 const standard = (name: string) => name.replace(/^.*:/, '').replace(/^mixamorig\d*/i, '');
 const required = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...['Left', 'Right'].flatMap(side => ['Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot'].map(part => side + part))];
-const nameOf = (file: string) => file.replace(/\.(fbx|glb)$/i, '').slice(0, 150) || 'Imported avatar';
+const nameOf = (file: string) => file.replace(/\.(fbx|glb|vrm)$/i, '').slice(0, 150) || 'Imported avatar';
 
 function validateGlb(data: ArrayBuffer) {
   const view = new DataView(data);
@@ -19,9 +19,31 @@ function validateGlb(data: ArrayBuffer) {
   if (json.buffers?.some((row: { uri?: string }) => row.uri) || json.images?.some((row: { uri?: string }) => row.uri && !row.uri.startsWith('data:'))) throw new Error('Use a self-contained GLB with embedded resources.');
 }
 
+/** VRM humanoid bone names (VRM 0.x and 1.0) → the Mixamo names the runtime's clips use (board AV19, D3/D4). */
+const VRM_BONES: Record<string, string> = {
+  hips: 'Hips', spine: 'Spine', chest: 'Spine1', upperChest: 'Spine2', neck: 'Neck', head: 'Head',
+  ...Object.fromEntries(['Left', 'Right'].flatMap(side => {
+    const s = side.toLowerCase();
+    return [[`${s}Shoulder`, `${side}Shoulder`], [`${s}UpperArm`, `${side}Arm`], [`${s}LowerArm`, `${side}ForeArm`], [`${s}Hand`, `${side}Hand`],
+      [`${s}UpperLeg`, `${side}UpLeg`], [`${s}LowerLeg`, `${side}Leg`], [`${s}Foot`, `${side}Foot`], [`${s}Toes`, `${side}ToeBase`]];
+  })),
+};
+
+/** A VRM's humanoid table: glTF node index → Mixamo bone name. Empty for files that are not VRM. */
+export function vrmBoneTable(json: any): Map<number, string> {
+  const out = new Map<number, string>();
+  const v1 = json?.extensions?.VRMC_vrm?.humanoid?.humanBones, v0 = json?.extensions?.VRM?.humanoid?.humanBones;
+  const rows: Array<[string, unknown]> = v1 && typeof v1 === 'object' ? Object.entries(v1).map(([bone, row]) => [bone, (row as any)?.node])
+    : Array.isArray(v0) ? v0.map((row: any) => [row?.bone, row?.node]) : [];
+  for (const [bone, node] of rows) if (typeof bone === 'string' && VRM_BONES[bone] && Number.isInteger(node)) out.set(node as number, VRM_BONES[bone]!);
+  // A VRM without an upper chest: its chest is the last spine bone the clips need.
+  if (![...out.values()].includes('Spine2')) for (const [node, name] of out) if (name === 'Spine1') out.set(node, 'Spine2');
+  return out;
+}
+
 /** Parses only files selected by the user; remote textures and arbitrary filesystem paths are never fetched. */
-async function readScene(file: File, companions: readonly File[]): Promise<{ root: Group; clips: AnimationClip[]; release(): void }> {
-  if (!/\.(fbx|glb)$/i.test(file.name) || file.size > 256 * 1024 * 1024 || file.size < 24) throw new Error('Choose FBX or GLB, up to 256 MB. Extract ZIP downloads first.');
+async function readScene(file: File, companions: readonly File[]): Promise<{ root: Group; clips: AnimationClip[]; release(): void; vrm?: boolean }> {
+  if (!/\.(fbx|glb|vrm)$/i.test(file.name) || file.size > 256 * 1024 * 1024 || file.size < 24) throw new Error('Choose FBX, GLB or VRM, up to 256 MB. Extract ZIP downloads first.');
   const urls: string[] = [], textures = new Map<string, File>();
   for (const companion of companions) {
     const name = companion.name.toLowerCase();
@@ -40,10 +62,13 @@ async function readScene(file: File, companions: readonly File[]): Promise<{ roo
   const release = () => urls.forEach(url => URL.revokeObjectURL(url));
   try {
     const data = await file.arrayBuffer();
-    if (/\.glb$/i.test(file.name)) {
+    if (/\.(glb|vrm)$/i.test(file.name)) {
       validateGlb(data);
       const gltf = await new GLTFLoader(manager).parseAsync(data, '');
-      return { root: gltf.scene, clips: gltf.animations, release };
+      // VRM: humanoid bones get the Mixamo names, so the same skeleton check and clips apply.
+      const table = vrmBoneTable((gltf.parser as any).json);
+      if (table.size) gltf.scene.traverse(node => { const index = (gltf.parser as any).associations?.get(node)?.nodes; const name = typeof index === 'number' ? table.get(index) : undefined; if (name && (node as Bone).isBone) node.name = 'mixamorig' + name; });
+      return { root: gltf.scene, clips: table.size ? [] : gltf.animations, release, vrm: table.size > 0 };
     }
     // FBX textures can finish loading after parse() returns.
     let loaded = Promise.resolve();
@@ -196,12 +221,13 @@ async function glb(root: Group, clips: AnimationClip[] = []): Promise<ArrayBuffe
 }
 
 /** Character files can yield one character and several independently reusable motion entries. */
-export async function importUserAvatar(file: File, mode: 'character' | 'motion', companions: readonly File[] = [], includeMotions = true): Promise<UserAvatarAsset[]> {
+export async function importUserAvatar(file: File, mode: 'character' | 'motion', companions: readonly File[] = [], includeMotions = true, /** AV19: the host library item this file came from. */ avatar?: string): Promise<UserAvatarAsset[]> {
   const parsed = await readScene(file, companions), result: UserAvatarAsset[] = [];
   try {
     const add = async (kind: 'character' | 'motion', name: string, data: ArrayBuffer, extra: Partial<UserAvatarMetadata>) => {
       const sha256 = await avatarDigest(data);
-      result.push({ data, metadata: UserAvatarMetadata.parse({ id: `user.mixamo.${sha256}.${kind}`, kind, name, originalFile: file.name, sha256, importedAt: new Date().toISOString(), source: 'user-import', provider: 'mixamo', sourcePage: 'https://www.mixamo.com/', bundled: false, ...extra }) });
+      const provider = parsed.vrm ? 'file' : 'mixamo';
+      result.push({ data, metadata: UserAvatarMetadata.parse({ id: `user.${provider}.${sha256}.${kind}`, kind, name, originalFile: file.name, sha256, importedAt: new Date().toISOString(), source: 'user-import', provider, ...(provider === 'mixamo' ? { sourcePage: 'https://www.mixamo.com/' } : {}), bundled: false, ...(avatar ? { avatar } : {}), ...extra }) });
     };
     // Export source motion before the bind-pose conversion changes any source bones.
     if (parsed.clips.length > 100) throw new Error('A file may contain at most 100 clips.');

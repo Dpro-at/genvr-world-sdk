@@ -1138,6 +1138,7 @@ export function MovesSection({
 export function RecipeSection({ editor }: { editor: CharacterEditor }) {
   const file = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
   const { recipe } = editor;
   const download = () => {
     const blob = new Blob([editor.exportJson()], { type: 'application/json' });
@@ -1168,8 +1169,15 @@ export function RecipeSection({ editor }: { editor: CharacterEditor }) {
           label="Save character"
           primary
           onClick={() => {
-            editor.save();
-            setMessage(`Saved "${recipe.name}" in this browser.`);
+            setCanUndo(false);
+            editor
+              .save()
+              .then(() => {
+                // AV19: in a host library (Girru) each Save is a new version of the same character, with Undo.
+                setMessage(editor.savedIn ? `Saved "${recipe.name}". ${editor.savedIn}.` : `Saved "${recipe.name}" in this browser.`);
+                setCanUndo(Boolean(editor.savedIn));
+              })
+              .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Saving failed.'));
           }}
         />
         <ActionButton Icon={Download} label="Export recipe" onClick={download} />
@@ -1190,8 +1198,23 @@ export function RecipeSection({ editor }: { editor: CharacterEditor }) {
         }}
       />
       {message ? (
-        <p role="status" className="text-xs font-semibold text-ink/60">
-          {message}
+        <p role="status" className="flex items-center gap-2 text-xs font-semibold text-ink/60">
+          <span className="min-w-0 flex-1">{message}</span>
+          {canUndo ? (
+            <button
+              type="button"
+              className="rounded-lg px-2 py-1 font-bold text-ink hover:bg-ink/5"
+              onClick={() => {
+                setCanUndo(false);
+                editor
+                  .undoSave()
+                  .then((done) => setMessage(done ? 'Save undone.' : null))
+                  .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Undo failed.'));
+              }}
+            >
+              Undo
+            </button>
+          ) : null}
         </p>
       ) : null}
       {editor.saved.length > 0 ? (
@@ -1211,7 +1234,7 @@ export function RecipeSection({ editor }: { editor: CharacterEditor }) {
                   · {Math.round(entry.recipe.shape.height * 100)}% height
                 </span>
               </button>
-              <button
+              {editor.savedIn ? null : <button
                 type="button"
                 aria-label={`Delete ${entry.recipe.name}`}
                 title="Delete"
@@ -1219,7 +1242,7 @@ export function RecipeSection({ editor }: { editor: CharacterEditor }) {
                 className="rounded-lg p-1.5 text-ink/50 hover:bg-ink/5 hover:text-ink"
               >
                 <Trash2 className="size-4" aria-hidden />
-              </button>
+              </button>}
             </li>
           ))}
         </ul>

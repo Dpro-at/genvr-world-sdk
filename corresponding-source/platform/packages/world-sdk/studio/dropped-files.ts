@@ -1,5 +1,5 @@
 /** Files a character or motion import can use: models, and the textures that travel with them. */
-export const IMPORT_FILE = /\.(fbx|glb|png|jpe?g|webp|tga)$/i;
+export const IMPORT_FILE = /\.(fbx|glb|vrm|png|jpe?g|webp|tga)$/i;
 
 /** The parts of a dropped folder the import needs: a name, its path inside the drop, and how to read it. */
 interface DropEntry {

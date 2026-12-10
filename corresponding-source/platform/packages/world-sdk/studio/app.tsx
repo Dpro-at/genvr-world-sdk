@@ -432,6 +432,7 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
     shareStudio, share: openShare,
     avatarLive: () => { presentation.execute({kind:'display',open:true}); },
     ...(options.liveBridge ? { openVoice: () => setVoiceOpen(true) } : {}),
+    ...(library?.recipes && library.saveRecipe && library.undoRecipe ? { characterLibrary: { source: library.source ?? 'In your avatar library', list: () => library.recipes!(), save: entry => library.saveRecipe!(entry), undo: avatar => library.undoRecipe!(avatar) } } : {}),
     characterRecipe: recipe => { const key=JSON.stringify(recipe); if(key!==liveRecipeKey.current){liveRecipeKey.current=key;setLiveRecipe(recipe);} },
     characterLook: look => { const key = JSON.stringify(look); if (runtime.current && key !== characterFingerprint.current) { runtime.current.setAvatarLook(look); characterFingerprint.current = key; } },
     userAvatarLibrary, avatarVoice,

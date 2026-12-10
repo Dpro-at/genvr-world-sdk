@@ -42,4 +42,13 @@ describe('avatar_studio (AV-01)', () => {
     expect(() => runAvatarStudio({ action: 'redo' })).toThrow(/Nothing to redo/);
     off();
   });
+  it('AV19: save goes into a host library (a new version each time) and undo_save is its Undo', async () => {
+    const editor = { ...fakeEditor(), savedIn: 'In your Girru avatar library', save: vi.fn(async () => ({ name: 'Hero', created: true })), undoSave: vi.fn(async () => true) };
+    const off = avatarStudioBridge.register(editor as unknown as CharacterEditor);
+    await expect(runAvatarStudio({ action: 'save' })).resolves.toEqual({ saved: editor.recipe.name, savedIn: 'In your Girru avatar library', newItem: true });
+    await expect(runAvatarStudio({ action: 'undo_save' })).resolves.toEqual({ undone: 'save' });
+    editor.undoSave.mockResolvedValueOnce(false);
+    await expect(runAvatarStudio({ action: 'undo_save' })).rejects.toThrow(/No save to undo/);
+    off();
+  });
 });
