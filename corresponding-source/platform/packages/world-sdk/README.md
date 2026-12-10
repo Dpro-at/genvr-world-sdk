@@ -15,7 +15,7 @@ example on3028; `genvr-studio` is the creation/building/filming application.
 
 ## What's new in 0.3.0-preview.23
 
-- **Your host's avatar library.** My characters can work on a host's own library: its source line, Forget with Undo, its 2D avatars as face cards, and 3D files added in the host converted once. `.vrm` characters are imported with their humanoid bones mapped, so the same motions play on them.
+- **Your host's avatar library.** My characters can work on a host's own library: its source line, Forget with Undo, its 2D avatars as face cards, 3D files added in the host converted once, and the avatar editor's Save writes the host's item (a new version, with Undo). `.vrm` characters are imported with their humanoid bones mapped, so the same motions play on them.
 
 ## What was new in 0.3.0-preview.22
 
