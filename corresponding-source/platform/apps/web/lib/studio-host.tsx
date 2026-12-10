@@ -23,6 +23,13 @@ export interface StudioHost {
   /** Opens the Avatar voice window (voice library, clone, models); the Avatar tab's Voice tab uses it. */
   openVoice?: () => void;
   characterRecipe?: (recipe: import('@genvr/contracts').CharacterRecipe) => void;
+  /** A host's own avatar library (Girru): Save in the avatar editor writes there, a new version each time, with Undo. */
+  characterLibrary?: {
+    source: string;
+    list(): Promise<Array<{ avatar: string; name: string; recipe: unknown; savedAt: number }>>;
+    save(entry: { avatar?: string; name: string; recipe: import('@genvr/contracts').CharacterRecipe; cover?: string }): Promise<{ avatar: string; created: boolean }>;
+    undo(avatar: string): Promise<{ avatar: string; forgotten: boolean }>;
+  };
   characterLook?: (look: AvatarLook) => void;
   presentationStage?: (stage: CharacterStage | null) => void;
   presentationInfo?: () => string;

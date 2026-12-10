@@ -15,6 +15,7 @@ import type {
 } from '@genvr/runtime/character';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { api } from '../../../lib/api';
+import { useStudioHost } from '../../../lib/studio-host';
 
 /** A recipe kept in this browser (phase 1; the account and look items come in phase 2). */
 export interface SavedRecipe {
@@ -64,8 +65,13 @@ export interface CharacterEditor {
   /** The live stage (null until the 3D view is up). */
   stage: RefObject<CharacterStage | null>;
   saved: SavedRecipe[];
-  save: () => void;
+  /** Saves the character: in this browser, or in the host's avatar library when it has one (a new version each time). */
+  save: () => Promise<{ name: string; created: boolean } | null>;
   remove: (id: string) => void;
+  /** Where Save keeps characters: a host library's line (AV19), or null for this browser. */
+  savedIn: string | null;
+  /** Undo of the last Save into a host library; false when there is nothing to undo. */
+  undoSave: () => Promise<boolean>;
   /** Reads a recipe file; returns an error message, or null when it was loaded. */
   importText: (text: string) => string | null;
   exportJson: () => string;
@@ -91,10 +97,20 @@ export function useCharacterEditor(): CharacterEditor {
   const [saved, setSaved] = useState<SavedRecipe[]>([]);
   const [myBodies, setMyBodies] = useState<CharacterEditor['myBodies']>([]);
   const stage = useRef<CharacterStage | null>(null);
+  const library = useStudioHost().characterLibrary ?? null;
+  const lastSaved = useRef<string | null>(null);
 
-  // The draft and the saved list from this browser.
+  // AV19: with a host library (Girru), the saved list is the library's characters made here.
+  const reloadLibrary = useCallback(async () => {
+    if (!library) return;
+    const rows = await library.list();
+    setSaved(rows.map((row) => ({ id: row.avatar, savedAt: row.savedAt, recipe: readCharacterRecipe(row.recipe) })).slice(0, MAX_SAVED));
+  }, [library]);
+
+  // The draft and the saved list from this browser (or the host library).
   useEffect(() => {
     setRecipe(readCharacterRecipe(readStorage<unknown>(DRAFT_KEY, null)));
+    if (library) { reloadLibrary().catch(() => {}); return; }
     const list = readStorage<unknown>(SAVED_KEY, []);
     setSaved(
       (Array.isArray(list) ? list : [])
@@ -108,7 +124,7 @@ export function useCharacterEditor(): CharacterEditor {
         }))
         .slice(0, MAX_SAVED),
     );
-  }, []);
+  }, [library, reloadLibrary]);
 
   // Uploaded bodies the signed-in creator may use (failures leave Genvr's bodies only).
   useEffect(() => {
@@ -171,7 +187,19 @@ export function useCharacterEditor(): CharacterEditor {
     stage.current?.play(name);
   }, []);
 
-  const save = useCallback(() => {
+  const save = useCallback(async () => {
+    if (library) {
+      const same = saved.find((entry) => entry.recipe.name === recipe.name);
+      let cover: string | undefined;
+      try {
+        const picture = await stage.current?.capturePreview({ width: 256, height: 256, framing: 'full' });
+        if (picture && /^data:image\/(webp|png);base64,/.test(picture) && picture.length < 270_000) cover = picture;
+      } catch { /* the character is saved without a picture */ }
+      const result = await library.save({ ...(same ? { avatar: same.id } : {}), name: recipe.name, recipe, ...(cover ? { cover } : {}) });
+      lastSaved.current = result.avatar;
+      await reloadLibrary().catch(() => {});
+      return { name: recipe.name, created: result.created };
+    }
     setSaved((list) => {
       const same = list.find((entry) => entry.recipe.name === recipe.name);
       const entry: SavedRecipe = {
@@ -183,7 +211,17 @@ export function useCharacterEditor(): CharacterEditor {
       writeStorage(SAVED_KEY, next);
       return next;
     });
-  }, [recipe]);
+    return { name: recipe.name, created: !saved.some((entry) => entry.recipe.name === recipe.name) };
+  }, [recipe, library, saved, reloadLibrary]);
+
+  const undoSave = useCallback(async () => {
+    const avatar = lastSaved.current;
+    if (!library || !avatar) return false;
+    lastSaved.current = null;
+    await library.undo(avatar);
+    await reloadLibrary().catch(() => {});
+    return true;
+  }, [library, reloadLibrary]);
 
   const remove = useCallback((id: string) => {
     setSaved((list) => {
@@ -228,6 +266,8 @@ export function useCharacterEditor(): CharacterEditor {
     saved,
     save,
     remove,
+    savedIn: library?.source ?? null,
+    undoSave,
     importText,
     exportJson,
     undo,

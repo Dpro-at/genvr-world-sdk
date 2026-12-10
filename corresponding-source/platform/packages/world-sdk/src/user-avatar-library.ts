@@ -45,6 +45,12 @@ export interface UserAvatarStorage {
   /** Host libraries: 3D files added elsewhere (Girru Settings) that GenVR has not converted yet. */
   waiting?(): Promise<Array<{ avatar: string; name: string; format: 'GLB' | 'VRM' }>>;
   waitingFile?(avatar: string): Promise<ArrayBuffer>;
+  /** Host libraries: characters saved in the avatar editor (recipes), newest first. */
+  recipes?(): Promise<Array<{ avatar: string; name: string; recipe: unknown; savedAt: number }>>;
+  /** Host libraries: Save in the avatar editor. The same character (`avatar`, else the same name) gets a new version. */
+  saveRecipe?(entry: { avatar?: string; name: string; recipe: unknown; cover?: string }): Promise<{ avatar: string; created: boolean }>;
+  /** Host libraries: Undo of a Save; the previous version comes back (a first save's Undo forgets the item). */
+  undoRecipe?(avatar: string): Promise<{ avatar: string; forgotten: boolean }>;
 }
 
 /** User files stay in a separate database and never enter world snapshots or package assets. */
