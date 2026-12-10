@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { vrmBoneTable } from '../studio/user-avatar-import';
-import { deletable } from '../studio/user-avatar-delete';
-import { UserAvatarMetadata } from '../src/user-avatar-library';
+import { vrmBoneTable } from '../studio/user-avatar-import.js';
+import { deletable } from '../studio/user-avatar-delete.js';
+import { UserAvatarMetadata } from '../src/user-avatar-library.js';
 
 const sha = 'a'.repeat(64);
 const base = { kind: 'character', name: 'Robin', originalFile: 'Robin.vrm', sha256: sha, importedAt: '2026-12-10T10:00:00.000Z', source: 'user-import', bundled: false } as const;
