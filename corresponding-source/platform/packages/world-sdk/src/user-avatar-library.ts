@@ -2,15 +2,16 @@ import { z } from 'zod';
 
 export const USER_AVATAR_BYTES = 64 * 1024 * 1024;
 export const UserAvatarMetadata = z.object({
-  id: z.string().regex(/^user\.mixamo\.[a-f0-9]{64}\.(character|motion)$/),
+  /** `mixamo` for Mixamo-named skeletons, `file` for other rigged files such as VRM (their humanoid bones mapped). */
+  id: z.string().regex(/^user\.(mixamo|file)\.[a-f0-9]{64}\.(character|motion)$/),
   kind: z.enum(['character', 'motion']),
   name: z.string().min(1).max(150),
   originalFile: z.string().min(1).max(300),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
   importedAt: z.string().datetime(),
   source: z.literal('user-import'),
-  provider: z.literal('mixamo'),
-  sourcePage: z.literal('https://www.mixamo.com/'),
+  provider: z.enum(['mixamo', 'file']),
+  sourcePage: z.literal('https://www.mixamo.com/').optional(),
   bundled: z.literal(false),
   thumbnail: z.string().max(150000).regex(/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/).optional(),
   height: z.number().min(.3).max(4).optional(),
@@ -18,7 +19,9 @@ export const UserAvatarMetadata = z.object({
   duration: z.number().positive().max(120).optional(),
   /** Set when the import turned A-pose arms out to the T-pose the native clips start from. */
   restPose: z.literal('t-from-a').optional(),
-}).strict();
+  /** A host library item this character was made from (Girru: an avatar uploaded in Settings › Avatar). */
+  avatar: z.string().regex(/^own-[a-f0-9]{10}$/).optional(),
+}).strict().refine(row => row.id.split('.')[1] === row.provider && (row.provider === 'file' || row.sourcePage !== undefined), 'The id, provider and source page do not match.');
 export type UserAvatarMetadata = z.infer<typeof UserAvatarMetadata>;
 export interface UserAvatarAsset { metadata: UserAvatarMetadata; data: ArrayBuffer; }
 export interface UserAvatarStorage {
@@ -33,6 +36,15 @@ export interface UserAvatarStorage {
   assign(projectId: string, target: string, assetId: string | null): Promise<void>;
   subscribe?(listener: () => void): () => void;
   close(): void;
+  /** Host libraries (Girru): one line saying where the files live, shown instead of "Private on this device". */
+  source?: string;
+  /** Host libraries: Remove forgets (kept by the host, no confirm) and restore() is its Undo. */
+  restore?(id: string): Promise<void>;
+  /** Host libraries: 2D avatars of the same library, shown as face cards (they appear in chat, not in 3D worlds). */
+  faces?(): Promise<Array<{ id: string; name: string; picture?: string }>>;
+  /** Host libraries: 3D files added elsewhere (Girru Settings) that GenVR has not converted yet. */
+  waiting?(): Promise<Array<{ avatar: string; name: string; format: 'GLB' | 'VRM' }>>;
+  waitingFile?(avatar: string): Promise<ArrayBuffer>;
 }
 
 /** User files stay in a separate database and never enter world snapshots or package assets. */

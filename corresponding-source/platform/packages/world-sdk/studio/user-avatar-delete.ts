@@ -8,7 +8,7 @@ export interface DeleteRequest extends DeletePlan { usedBy: string[]; by: 'owner
 export interface DeleteAnswer { deleted: boolean; alsoMotions: boolean; }
 
 /** Built-in bodies are part of the package and never deletable. */
-export const deletable = (id: string) => /^user\.mixamo\.[a-f0-9]{64}\.(character|motion)$/.test(id);
+export const deletable = (id: string) => /^user\.(mixamo|file)\.[a-f0-9]{64}\.(character|motion)$/.test(id);
 
 export const displayName = (row: UserAvatarMetadata) => row.kind === 'character' ? row.name.split('__')[0]!.replace(/_/g, ' ') : row.name;
 
