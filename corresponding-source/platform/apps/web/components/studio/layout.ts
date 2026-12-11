@@ -33,7 +33,7 @@ export interface StudioLayout {
    * Filming too. Without it Filming keeps its own panels as before.
    */
   chatEverywhere?: boolean;
-  /** The host's own chat sits beside the Studio: no Assistant panel. */
+  /** The host's own chat sits beside the Studio: no Assistant panel. Never saved. */
   chatBeside?: boolean;
 }
 export const DOCK_ORDER: readonly DockPanel[] = [
@@ -81,6 +81,13 @@ export function allowedPanels(mode: WorkspaceMode, chatEverywhere = false, chatB
   return DOCK_ORDER.filter((id) => !(chatBeside && id === 'assistant')).filter((id) =>
     mode === 'filming' ? (id !== 'assistant' || chatEverywhere) && id !== 'world' : id !== 'timeline',
   );
+}
+/** With the host's chat beside the Studio the right edge is the chat's, so the right dock's panels start in the left
+ * dock (Mohamed, 2026-12-11); each one's ⋯ menu still moves it anywhere. */
+export function besideDefaults(layout: StudioLayout): StudioLayout {
+  const docks = { ...layout.docks };
+  for (const id of Object.keys(docks) as DockPanel[]) if (docks[id] === 'right') docks[id] = 'left';
+  return { ...layout, docks };
 }
 export function dockPanels(layout: StudioLayout, side: DockSide): DockPanel[] {
   return layout.order.filter(

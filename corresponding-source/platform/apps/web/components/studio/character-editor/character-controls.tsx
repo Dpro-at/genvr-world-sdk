@@ -567,8 +567,8 @@ function BuildControls({ editor }: { editor: CharacterEditor }) {
               onShow={show('fat', 0, 0)}
               onChange={(fatPattern) => set({ fatPattern })}
             />
-            {/* Save and bake use the dev server's /api/dev endpoints, so the painter stays a development tool. */}
-      {process.env.NODE_ENV === 'development' ? <MusclePaintPanel editor={editor} /> : null}
+            {/* Painting saves through the dev server; elsewhere the same tool poses every joint and finger (owner, 2026-12-11). */}
+            <MusclePaintPanel editor={editor} />
             <button
               type="button"
               onClick={() => set(NORMAL_BUILD)}

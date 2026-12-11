@@ -39,7 +39,7 @@ import { BuildPanel } from '../../../apps/web/components/build-panel';
 import { PlayControls } from '../../../apps/web/components/play-controls';
 import { StudioChrome, type StudioTab } from '../../../apps/web/components/studio/studio-chrome';
 import { PhoneFilming } from '../../../apps/web/components/studio/film/phone-filming';
-import { studioGrid, useIsDesktop, useStudioLayout } from '../../../apps/web/components/studio/layout';
+import { besideDefaults, studioGrid, useIsDesktop, useStudioLayout } from '../../../apps/web/components/studio/layout';
 import { DEFAULT_PREVIEW } from '../../../apps/web/components/studio/device-bar';
 import { DeviceEmulator } from '../../../apps/web/components/studio/device-emulator';
 import type { LogEntry } from '../../../apps/web/components/studio/console-panel';
@@ -201,6 +201,14 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
     setLayout({ ...savedLayout, order, active: { ...savedLayout.active, right: 'assistant' } });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial.id]);
+  // The host's chat beside the Studio: its right-dock panels start in the left dock, once per workspace; ⋯ moves them after.
+  useEffect(() => {
+    if (!options.chat?.beside) return;
+    const key = `genvr-studio-beside-defaults-v1:${savedLayout.mode}`;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { return; }
+    setLayout(besideDefaults(savedLayout));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedLayout.mode]);
   // Board W1: a host's own chat shows on every tab, Filming too; the website keeps its panels.
   const layout = options.chat ? { ...savedLayout, chatEverywhere: true, ...(options.chat.beside ? { chatBeside: true } : {}) } : savedLayout;
   const chatInfo = useSyncExternalStore(options.chatStore?.subscribe ?? noChat, options.chatStore?.get ?? emptyChat);

@@ -1,11 +1,14 @@
 'use client';
 
 import { MUSCLE_PART_COLOURS, MUSCLE_PART_ZONE, MUSCLE_PARTS, type MusclePart } from '@genvr/contracts';
-import type { MusclePaint, MusclePaintMode, PaintPoseValues } from '@genvr/runtime/character';
+import { emptyPaint, type MusclePaint, type MusclePaintMode, type PaintPoseValues } from '@genvr/runtime/character';
 import { Brush, Eraser, Save, Undo2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { PaintPosePanel } from './paint-pose-panel';
 import type { CharacterEditor } from './use-character-editor';
+
+/** Painting saves through the dev server; everywhere else the tool poses every joint and finger (owner, 2026-12-11). */
+const DEVELOPER = process.env.NODE_ENV === 'development';
 
 /**
  * The muscle paint tool (developer only, owner 2026-10-05): pick a muscle, paint it on the default boy with the
@@ -47,7 +50,7 @@ export function MusclePaintPanel({ editor }: { editor: CharacterEditor }) {
   const mode = useRef<MusclePaintMode | null>(null);
 
   useEffect(() => {
-    mode.current?.setBrush({ part, radius, strength, mirror });
+    mode.current?.setBrush({ part, radius, strength: DEVELOPER ? strength : 0, mirror });
   }, [part, radius, strength, mirror]);
   useEffect(() => {
     mode.current?.setPose(pose);
@@ -56,16 +59,16 @@ export function MusclePaintPanel({ editor }: { editor: CharacterEditor }) {
   const start = async () => {
     const stage = editor.stage.current;
     if (!stage) return;
-    const saved = (await fetch('/api/dev/muscle-paint').then((r) => r.json())) as MusclePaint;
+    const saved = DEVELOPER ? ((await fetch('/api/dev/muscle-paint').then((r) => r.json()).catch(() => emptyPaint())) as MusclePaint) : emptyPaint();
     mode.current = await stage.startPaint(saved);
-    mode.current.setBrush({ part, radius, strength, mirror });
+    mode.current.setBrush({ part, radius, strength: DEVELOPER ? strength : 0, mirror });
     mode.current.setPose(pose);
     setChecker(mode.current);
     setStrokes(saved.strokes.length);
     mode.current.onChange((paint) => setStrokes(paint.strokes.length));
     setOn(true);
     setMessage(null);
-    if (!references.length) {
+    if (DEVELOPER && !references.length) {
       const names = (await fetch('/api/dev/muscle-reference').then((r) => r.json())) as string[];
       setReferences(names);
       setReference(names.find((name) => name.includes('arm-zones-chatgpt-apose')) ?? names[0] ?? '');
@@ -95,17 +98,19 @@ export function MusclePaintPanel({ editor }: { editor: CharacterEditor }) {
         onClick={() => void start()}
         className="flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold text-ink/75 ring-1 ring-ink/15 hover:text-ink"
       >
-        <Brush className="size-4" aria-hidden /> Paint muscles (developer)
+        <Brush className="size-4" aria-hidden /> {DEVELOPER ? 'Paint muscles (developer)' : 'Joints and fingers'}
       </button>
     );
   return (
     <div className="flex flex-col gap-2 rounded-xl p-2 ring-1 ring-ink/15">
       <div className="flex items-center justify-between text-xs font-black uppercase tracking-wide text-ink/60">
-        Paint muscles
+        {DEVELOPER ? 'Paint muscles' : 'Joints and fingers'}
         <button type="button" onClick={stop} aria-label="Close the paint tool" className="text-ink/60 hover:text-ink">
           <X className="size-4" aria-hidden />
         </button>
       </div>
+      {DEVELOPER ? (
+        <>
       <p className="text-[11px] font-semibold text-ink/55">Drag on the body paints · drag beside it turns · wheel zooms</p>
       <div className="grid grid-cols-2 gap-1">
         {MUSCLE_PARTS.map((name) => (
@@ -150,7 +155,13 @@ export function MusclePaintPanel({ editor }: { editor: CharacterEditor }) {
         <input type="range" min={0.1} max={1} step={0.05} value={strength} onChange={(e) => setStrength(Number(e.target.value))} aria-label="Brush strength" />
         <span className="text-right tabular-nums">{Math.round(strength * 100)}%</span>
       </label>
+        </>
+      ) : (
+        <p className="text-[11px] font-semibold text-ink/55">Open a group, then move each joint · drag beside the body turns · wheel zooms</p>
+      )}
       <PaintPosePanel pose={pose} joints={checker} onChange={setPose} onOpenGroup={(group) => mode.current?.focusBones(GROUP_BONES[group] ?? ['LeftHand*'])} />
+      {DEVELOPER ? (
+        <>
       <label className="flex items-center gap-2 text-xs font-bold text-ink/75">
         <input type="checkbox" checked={mirror} onChange={(e) => setMirror(e.target.checked)} /> Mirror to the right side
       </label>
@@ -163,6 +174,8 @@ export function MusclePaintPanel({ editor }: { editor: CharacterEditor }) {
         </button>
       </div>
       <p className="text-[11px] font-semibold text-ink/55">{strokes} strokes{message ? ` · ${message}` : ''}</p>
+        </>
+      ) : null}
       {references.length ? (
         <>
           <select value={reference} onChange={(e) => setReference(e.target.value)} className="rounded-md bg-transparent text-xs ring-1 ring-ink/15" aria-label="Reference sheet">

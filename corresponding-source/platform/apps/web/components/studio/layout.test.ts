@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  besideDefaults,
   constrainFloating,
   defaultLayout,
   dockPanels,
@@ -92,6 +93,11 @@ describe('Studio workspaces', () => {
     expect(panelShown(beside, 'assistant')).toBe(false);
     expect(panelShown(beside, 'properties')).toBe(true);
     expect(normalizeLayout(JSON.parse(JSON.stringify(beside)), 'build').chatBeside).toBeUndefined();
+    // The right edge is the host's chat: Properties starts in the left dock, the right dock is empty; ⋯ still moves it.
+    const start = besideDefaults(beside);
+    expect(dockPanels(start, 'right')).toEqual([]);
+    expect(dockPanels(start, 'left')).toEqual(['tab', 'world', 'outline', 'properties']);
+    expect(dockPanels(movePanel(start, 'properties', 'right'), 'right')).toEqual(['properties']);
   });
   it('puts World between Tools and Explorer in Build only, also in layouts saved before it (WORLD-W10)', () => {
     expect(dockPanels(defaultLayout('build'), 'left')).toEqual(['tab', 'world', 'outline']);
