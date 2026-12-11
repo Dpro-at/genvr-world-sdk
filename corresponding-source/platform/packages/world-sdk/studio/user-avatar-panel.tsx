@@ -1,4 +1,4 @@
-import { Check, Ellipsis, FileUp, FolderOpen, LoaderCircle, LockKeyhole, PersonStanding, Play, Search, Trash2, Upload, X } from 'lucide-react';
+import { Check, Ellipsis, FileUp, FolderOpen, LoaderCircle, LockKeyhole, PersonStanding, Play, Repeat, Search, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FALLBACK_BODY_NAME, type DeleteAnswer, type DeleteRequest } from './user-avatar-delete';
 import type { UserAvatarMetadata, UserAvatarStorage } from '../src/user-avatar-library';
@@ -6,7 +6,10 @@ import { userAvatarThumbnail } from './user-avatar-thumbnail';
 import { importUserAvatar } from './user-avatar-import';
 import { droppedFiles, IMPORT_FILE } from './dropped-files';
 
-export function UserAvatarPanel({ storage, section, search = '', agents, assign, play, remove, deleted: lastDeleted, target: sharedTarget }: {
+/** Built-in bodies a target can use (`builtin:<body>`), by their shown name. */
+const BUILTIN_NAMES: Record<string, string> = { robot: FALLBACK_BODY_NAME, human: 'Human', classic: 'Classic', simple: 'Simple', starter: 'Starter' };
+
+export function UserAvatarPanel({ storage, section, search = '', agents, assign, play, remove, deleted: lastDeleted, target: sharedTarget, current }: {
   storage: UserAvatarStorage; section: 'characters' | 'motions'; search?: string;
   /** One "Plays on" chosen by the caller (ITEMS-I4); the panel's own "Use for" otherwise. */
   target?: string | undefined;
@@ -17,6 +20,8 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
   remove?(id: string): Promise<{ result: 'deleted' | 'cancelled'; name: string }>;
   /** The last delete, from this card menu or from an agent; shown as a short status. */
   deleted?: { name: string; kind: UserAvatarMetadata['kind']; at: number } | undefined;
+  /** The character a target uses now: a library id, `builtin:<body>`, or null for the default body. */
+  current?(target: string): Promise<string | null>;
 }) {
   const [rows, setRows] = useState<UserAvatarMetadata[]>([]), [ownTarget, setTarget] = useState('self');
   const target = sharedTarget ?? ownTarget;
@@ -52,6 +57,10 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
   }, [storage, section]);
   useEffect(() => { if (lastDeleted && lastDeleted.kind === (section === 'characters' ? 'character' : 'motion')) { setDeleted(lastDeleted.name); setStatus(''); } }, [lastDeleted?.at]);
   useEffect(() => { if (!menu) return; const close = (event: Event) => { if (!(event.target as Element | null)?.closest?.('[data-card-menu]')) setMenu(null); }; const key = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenu(null); }; document.addEventListener('pointerdown', close); document.addEventListener('keydown', key); return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', key); }; }, [menu]);
+  // A host picker (Girru): only the character in use is shown, with one Change button that opens the host's picker.
+  const chooses = section === 'characters' && !!storage.choose;
+  const [inUse, setInUse] = useState<string | null | undefined>(undefined);
+  useEffect(() => { if (!chooses || !current) return; let on = true; void current(target).then(id => { if (on) setInUse(id); }, () => { if (on) setInUse(null); }); return () => { on = false; }; }, [chooses, target, rows]);
   useEffect(() => { alive.current = true; const refresh = () => { void storage.list().then(rows => { if (alive.current) setRows(rows); }).catch(error => { if (alive.current) setError(String(error)); }); }; refresh(); const stop = storage.subscribe?.(refresh); return () => { alive.current = false; serial.current++; stop?.(); }; }, [storage]);
   useEffect(() => {
     const grid = cardGrid.current;
@@ -121,6 +130,42 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
     finally { if (skipped.length && alive.current) setReport(lines => [...lines, ...skipped.map(file => `${file.name}: skipped (not an FBX, GLB, VRM or texture file).`)]); }
   });
   const dragging = dragItems > 0;
+  if (chooses) {
+    const row = inUse && !inUse.startsWith('builtin:') ? rows.find(item => item.id === inUse) : undefined;
+    const name = row ? row.name.split('__')[0]!.replace(/_/g, ' ') : inUse?.startsWith('builtin:') ? BUILTIN_NAMES[inUse.slice(8)] ?? FALLBACK_BODY_NAME : FALLBACK_BODY_NAME;
+    const change = () => void run(async () => {
+      setStatus('');
+      const who = target === 'self' ? 'My avatar' : agents.find(agent => agent.id === target)?.name ?? 'My avatar';
+      const picked = await storage.choose!({ target, name: who });
+      if (!picked || !alive.current) return;
+      let list = await storage.list();
+      let found = list.find(item => item.kind === 'character' && (item.id === picked || item.avatar === picked));
+      // A 3D file added in the host but not converted yet: GenVR converts it once now (as the waiting list does).
+      if (!found && storage.waiting && storage.waitingFile) {
+        const wait = (await storage.waiting()).find(item => item.avatar === picked);
+        if (wait) {
+          setStatus(`Preparing ${wait.name}…`);
+          const file = new File([await storage.waitingFile(wait.avatar)], `${wait.name.replace(/[\\/]/g, ' ').slice(0, 140)}.${wait.format === 'VRM' ? 'vrm' : 'glb'}`);
+          for (const asset of await importUserAvatar(file, 'character', [], false, wait.avatar)) await storage.put(asset);
+          list = await storage.list(); found = list.find(item => item.kind === 'character' && item.avatar === picked);
+        }
+      }
+      if (!found) throw new Error('This avatar cannot move in GenVR yet. Choose another one.');
+      await assign(target, found.id);
+      if (alive.current) { setRows(list); setInUse(found.id); setStatus(`Using ${found.name.split('__')[0]!.replace(/_/g, ' ')}`); }
+    });
+    return <section aria-label="User characters library" className="space-y-3 rounded-lg border-t border-ink/10 pt-3 text-ink">
+      <div><h3 className="flex items-center gap-1.5 text-xs font-bold"><PersonStanding size={15} />My character</h3>
+      <p className="mt-1 flex items-center gap-1 text-[10px] text-ink/50"><LockKeyhole size={11} />{storage.source ?? 'Private on this device'}</p></div>
+      {sharedTarget === undefined && agents.length ? <label className="block text-[11px] text-ink/60">Use for<select aria-label="User characters target" className="mt-1 w-full rounded-lg border border-ink/10 bg-paper p-2 text-xs text-ink" value={target} disabled={busy} onChange={event => setTarget(event.target.value)}><option value="self">My avatar</option>{agents.map(agent => <option key={agent.id} value={agent.id}>{agent.name}</option>)}</select></label> : null}
+      <div className="flex items-center gap-3 rounded-lg border border-ink/10 p-2" aria-label="Character in use">
+        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-ink/5">{row?.thumbnail ? <img src={row.thumbnail} alt={name} className="h-full w-full object-contain" /> : <PersonStanding size={30} strokeWidth={1.25} className="text-ink/50" />}</div>
+        <div className="min-w-0 flex-1"><span className="block truncate text-xs font-bold" title={name}>{inUse === undefined ? '…' : name}</span><span className="mt-0.5 block text-[10px] text-ink/50">In use</span></div>
+        <button type="button" aria-label="Change character" title="Choose another character" disabled={busy} onClick={change} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-ink px-2.5 py-2 text-xs font-bold text-paper disabled:opacity-40">{busy ? <LoaderCircle size={13} className="animate-spin" /> : <Repeat size={13} />}Change</button>
+      </div>
+      {status ? <p role="status" className="break-words text-[11px] leading-relaxed text-ink/60">{status}</p> : null}{error ? <p role="alert" className="text-xs text-red-600">{error}</p> : null}
+    </section>;
+  }
   return <section aria-label={`User ${section} library`} className={`space-y-3 rounded-lg border-t border-ink/10 pt-3 text-ink ${dragging ? 'ring-2 ring-sky-400' : ''}`}
     onDragEnter={event => { if (!busy && event.dataTransfer.types.includes('Files')) { event.preventDefault(); dragDepth.current++; setDragItems(event.dataTransfer.items.length || 1); } }}
     onDragOver={event => { if (!busy && event.dataTransfer.types.includes('Files')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } }}
