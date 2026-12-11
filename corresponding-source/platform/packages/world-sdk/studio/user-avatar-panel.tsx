@@ -138,6 +138,13 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
       const who = target === 'self' ? 'My avatar' : agents.find(agent => agent.id === target)?.name ?? 'My avatar';
       const picked = await storage.choose!({ target, name: who });
       if (!picked || !alive.current) return;
+      // One of GenVR's own bodies, picked in the host's window.
+      if (picked.startsWith('builtin:')) {
+        if (!BUILTIN_NAMES[picked.slice(8)]) throw new Error('This body is not offered in the Studio. Choose another one.');
+        await assign(target, picked);
+        if (alive.current) { setInUse(picked); setStatus(`Using ${BUILTIN_NAMES[picked.slice(8)]}`); }
+        return;
+      }
       let list = await storage.list();
       let found = list.find(item => item.kind === 'character' && (item.id === picked || item.avatar === picked));
       // A 3D file added in the host but not converted yet: GenVR converts it once now (as the waiting list does).

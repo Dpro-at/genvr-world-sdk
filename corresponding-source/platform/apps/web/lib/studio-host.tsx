@@ -11,6 +11,8 @@ export interface StudioHost {
   platform: boolean;
   avatarVoice?: import('@genvr/assistant').AssistantHost['avatarVoice'];
   userAvatarLibrary?: import('@genvr/assistant').AssistantHost['userAvatarLibrary'];
+  /** The host picks characters in its own window (My character › Change), so the Look tab shows no body tiles. */
+  hostPicker?: boolean;
   userAvatarControls?: (section: 'characters' | 'motions', search?: string, onSelfBody?: (id: `user.${string}` | 'classic') => void, target?: string) => ReactNode;
   presentationControls?: (section: 'motions' | 'expressions' | 'effects' | 'notifications' | 'cards', search?: string, target?: string) => ReactNode;
   /** The avatars moves can play on (ITEMS-I4): the user's own avatar is always "self". */

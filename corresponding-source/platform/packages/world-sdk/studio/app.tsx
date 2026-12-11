@@ -425,6 +425,7 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
   const test = (value: boolean) => { if (value) runtime.current?.setTool(null); setTesting(value); };
   const updateMetadata = (next: StudioProject) => { project.current = next; setMetadata(next); changed(); };
   return <StudioHostProvider value={{ platform: false,
+    hostPicker: !!library?.choose,
     userAvatarControls: library ? (section, search, _onSelfBody, target) => { return <>{section === 'motions' ? <MadeMotionsPanel moves={madeMoves} /> : null}<UserAvatarPanel storage={library} section={section} search={search} agents={presentationAgents} assign={assignUserAvatar} play={playUserMotion} remove={id => deleteUserAvatar(id, 'owner')} deleted={lastDeleted} target={target} current={async who => { const body = project.current.avatarBodies?.[who]; return body ? `builtin:${body}` : await library.assignment(initial.id, who); }} /></>; } : undefined,
     presentationControls: options.presentation?.enabled === false ? undefined : (section, search, target) => <PresentationControls controller={presentation} section={section} search={search} agents={presentationAgents} target={target} />,
     presentationTargets: () => presentationAgents,

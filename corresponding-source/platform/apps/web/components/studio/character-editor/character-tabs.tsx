@@ -36,7 +36,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
   const face = editor.info?.expressionSupported ? `${editor.info.expression}` : 'no face on this body';
   const body = <div className="space-y-3">
     {host.userAvatarControls ? <div>{host.userAvatarControls('characters', '', (b) => editor.change((r) => ({ ...r, body: b })))}</div> : null}
-    <BodySection editor={editor} />
+    {host.hostPicker ? null : <BodySection editor={editor} />}
     <div>
       <Summary icon={Ruler} title="Shape" value={`${Math.round(shape.height * 100)}% · ${editor.info?.height ? `${editor.info.height.toFixed(2)} m` : ''} · muscle ${shape.muscle >= 0 ? '+' : ''}${shape.muscle.toFixed(1)}`} open={() => setTab('shape')} />
       <Summary icon={Smile} title="Face" value={face} open={() => setTab('face')} />

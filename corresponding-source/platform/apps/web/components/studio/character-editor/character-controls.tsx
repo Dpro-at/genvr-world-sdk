@@ -1282,7 +1282,7 @@ export function CharacterControls({ editor }: { editor: CharacterEditor }) {
   return (
     <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-3 [scrollbar-width:none]">
       {host.userAvatarControls ? <EditorSection title="Characters">{host.userAvatarControls('characters', '', body => editor.change(recipe => ({ ...recipe, body })))}</EditorSection> : null}
-      <EditorSection title="Body"><BodySection editor={editor} /></EditorSection>
+      {host.hostPicker ? null : <EditorSection title="Body"><BodySection editor={editor} /></EditorSection>}
       <EditorSection title="Shape">
         <ShapeSection editor={editor} />
       </EditorSection>
