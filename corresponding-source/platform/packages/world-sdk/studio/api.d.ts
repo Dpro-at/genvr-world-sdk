@@ -43,3 +43,11 @@ export declare function mountAvatarLive(container: HTMLElement, options?: Avatar
 /** GV1c v2: the Studio's Items catalog on its own, for a host's market page. */
 export interface MarketOptions { catalog: { list(): Promise<unknown[]> }; onAdd?: (itemId: string) => void; style?: 'blocky' | 'realistic' | 'voxel' | 'anime'; }
 export declare function mountMarket(container: HTMLElement, options: MarketOptions): { dispose(): void };
+/** A host's preview of a GLB/VRM file before it becomes an avatar: converted as an import is, GenVR's own moves, nothing saved. */
+export interface AvatarFilePreviewOptions { data: ArrayBuffer; name?: string; framing?: 'full' | 'bust' | 'face'; }
+export interface AvatarFilePreview { readonly clips: readonly string[]; play(clip: string): void; turnView(degrees: number): void; zoomView(factor: number): void; dispose(): void; }
+export declare function mountAvatarFilePreview(container: HTMLElement, options: AvatarFilePreviewOptions): Promise<AvatarFilePreview>;
+/** GenVR's character stage for a host's avatar picture: one body, GenVR's lights and moves (loaded on first use). */
+export declare function createCharacterStage(options: Parameters<typeof import('@genvr/runtime/character').createCharacterStage>[0]): Promise<import('@genvr/runtime/character').CharacterStage>;
+/** A whole character recipe from a saved or partial one, GenVR's defaults filled in (throws when it is not a recipe). */
+export declare function readCharacterRecipe(value: unknown): import('@genvr/contracts').CharacterRecipe;

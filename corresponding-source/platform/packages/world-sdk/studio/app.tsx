@@ -624,3 +624,6 @@ export function mountAvatarLive(container: HTMLElement, options: AvatarLiveOptio
   openSettings(){if(!host)throw new Error('Settings need the host option.');settingsRequest++;draw();},speak(input:Parameters<AvatarSpeechPlayback['load']>[0]){if(!speech)throw new Error('Avatar speech player is loading.');return speech.load(input);},speechControl(command:string,value?:number){if(!speech)throw new Error('Avatar speech player is loading.');return speech.control(command,value);},snapshot:()=>({display:controller.snapshot().display,avatar:stage?.info,speech:speech?.snapshot()}),dispose(){unsubscribe?.();root.unmount();controller.dispose();}};
 }
 export { AVATAR_LIVE_LAYOUTS, avatarLiveEmbed } from '../src/avatar-live-embed';
+/** Hosts read a saved or partial character recipe with GenVR's defaults filled in. */
+export { readCharacterRecipe };
+export { createCharacterStage, mountAvatarFilePreview, type AvatarFilePreview, type AvatarFilePreviewOptions } from './avatar-file-preview';

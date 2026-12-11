@@ -41,6 +41,19 @@ export function vrmBoneTable(json: any): Map<number, string> {
   return out;
 }
 
+/**
+ * Plain GLB rigs that name the spine the humanoid way (Spine, Chest, UpperChest) without a VRM table: the chest
+ * bones get the Mixamo names the clips use. Only when the file has no Spine1 of its own; other names stay.
+ */
+export function humanoidChestNames(root: Object3D): void {
+  const bones = new Map<string, Object3D>();
+  root.traverse(node => { if ((node as Bone).isBone) bones.set(standard(node.name), node); });
+  if (bones.has('Spine1') || !bones.has('Spine') || !bones.has('Chest')) return;
+  bones.get('Chest')!.name = 'Spine1';
+  const upper = bones.get('UpperChest');
+  if (upper && !bones.has('Spine2')) upper.name = 'Spine2';
+}
+
 /** Parses only files selected by the user; remote textures and arbitrary filesystem paths are never fetched. */
 async function readScene(file: File, companions: readonly File[]): Promise<{ root: Group; clips: AnimationClip[]; release(): void; vrm?: boolean }> {
   if (!/\.(fbx|glb|vrm)$/i.test(file.name) || file.size > 256 * 1024 * 1024 || file.size < 24) throw new Error('Choose FBX, GLB or VRM, up to 256 MB. Extract ZIP downloads first.');
@@ -68,6 +81,7 @@ async function readScene(file: File, companions: readonly File[]): Promise<{ roo
       // VRM: humanoid bones get the Mixamo names, so the same skeleton check and clips apply.
       const table = vrmBoneTable((gltf.parser as any).json);
       if (table.size) gltf.scene.traverse(node => { const index = (gltf.parser as any).associations?.get(node)?.nodes; const name = typeof index === 'number' ? table.get(index) : undefined; if (name && (node as Bone).isBone) node.name = 'mixamorig' + name; });
+      else humanoidChestNames(gltf.scene);
       return { root: gltf.scene, clips: table.size ? [] : gltf.animations, release, vrm: table.size > 0 };
     }
     // FBX textures can finish loading after parse() returns.
@@ -125,6 +139,13 @@ export function canonicalCharacter(root: Group): { root: Group; joints: NonNulla
     }
     byName.set(name, bone); source.push(bone);
   });
+  // Rig helpers (control, IK and roll bones outside the Hips tree) that move no vertex are left out, so rigs made
+  // for animation tools (a HipsCtrl above Hips, foot IK targets) import like plain ones. A helper that moves
+  // part of the mesh stays and the root check below still refuses the rig.
+  const hips = byName.get('Hips');
+  const underHips = (bone: Object3D) => { for (let node: Object3D | null = bone; node; node = node.parent) if (node === hips) return true; return false; };
+  if (hips) for (let i = source.length - 1; i >= 0; i--) { const bone = source[i]!; if (!underHips(bone) && !(influence.get(bone) ?? 0)) { source.splice(i, 1); byName.delete(standard(bone.name)); } }
+  const kept = new Set<Object3D>(source);
   if (source.length > 128 || required.some(name => !byName.has(name))) throw new Error('Character needs a standard humanoid skeleton with no more than 128 joints.');
   const restPose = straightenArms(byName);
   root.updateMatrixWorld(true);
@@ -142,7 +163,7 @@ export function canonicalCharacter(root: Group): { root: Group; joints: NonNulla
   const origin = new Vector3((bounds.min.x + bounds.max.x) / 2, bounds.min.y, (bounds.min.z + bounds.max.z) / 2);
   const joints = source.map(bone => {
     let parent: Object3D | null = bone.parent;
-    while (parent && (!(parent as Bone).isBone || standard(parent.name) === standard(bone.name))) parent = parent.parent;
+    while (parent && (!(parent as Bone).isBone || standard(parent.name) === standard(bone.name) || !kept.has(parent))) parent = parent.parent;
     const at = bone.getWorldPosition(new Vector3()).sub(origin).multiplyScalar(scale);
     return { name: standard(bone.name), parent: parent ? standard(parent.name) : null, at: at.toArray() as [number, number, number] };
   });
