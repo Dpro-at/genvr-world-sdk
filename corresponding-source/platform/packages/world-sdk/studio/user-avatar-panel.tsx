@@ -5,6 +5,8 @@ import type { UserAvatarMetadata, UserAvatarStorage } from '../src/user-avatar-l
 import { userAvatarThumbnail } from './user-avatar-thumbnail';
 import { importUserAvatar } from './user-avatar-import';
 import { droppedFiles, IMPORT_FILE } from './dropped-files';
+import { AvatarSketch } from '../../../apps/web/components/avatar-sketch';
+import { DEFAULT_AVATAR_LOOK, type BodyId } from '@genvr/contracts';
 
 /** Built-in bodies a target can use (`builtin:<body>`), by their shown name. */
 const BUILTIN_NAMES: Record<string, string> = { robot: FALLBACK_BODY_NAME, human: 'Human', classic: 'Classic', simple: 'Simple', starter: 'Starter' };
@@ -60,6 +62,14 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
   // A host picker (Girru): only the character in use is shown, with one Change button that opens the host's picker.
   const chooses = section === 'characters' && !!storage.choose;
   const [inUse, setInUse] = useState<string | null | undefined>(undefined);
+  // The character in use gets its portrait once, so the side panel shows its picture.
+  const portraitTried = useRef(new Set<string>());
+  useEffect(() => {
+    if (!chooses || !inUse || inUse.startsWith('builtin:') || portraitTried.current.has(inUse)) return;
+    const row = rows.find(item => item.id === inUse); if (!row || row.thumbnail) return;
+    portraitTried.current.add(inUse);
+    void (async () => { try { const asset = await storage.get(inUse); if (asset && !asset.metadata.thumbnail) { await storage.put({ ...asset, metadata: { ...asset.metadata, thumbnail: await userAvatarThumbnail(asset.data) } }); if (alive.current) setRows(await storage.list()); } } catch { /* the icon stays */ } })();
+  }, [chooses, inUse, rows]);
   useEffect(() => { if (!chooses || !current) return; let on = true; void current(target).then(id => { if (on) setInUse(id); }, () => { if (on) setInUse(null); }); return () => { on = false; }; }, [chooses, target, rows]);
   useEffect(() => { alive.current = true; const refresh = () => { void storage.list().then(rows => { if (alive.current) setRows(rows); }).catch(error => { if (alive.current) setError(String(error)); }); }; refresh(); const stop = storage.subscribe?.(refresh); return () => { alive.current = false; serial.current++; stop?.(); }; }, [storage]);
   useEffect(() => {
@@ -166,7 +176,7 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
       <p className="mt-1 flex items-center gap-1 text-[10px] text-ink/50"><LockKeyhole size={11} />{storage.source ?? 'Private on this device'}</p></div>
       {sharedTarget === undefined && agents.length ? <label className="block text-[11px] text-ink/60">Use for<select aria-label="User characters target" className="mt-1 w-full rounded-lg border border-ink/10 bg-paper p-2 text-xs text-ink" value={target} disabled={busy} onChange={event => setTarget(event.target.value)}><option value="self">My avatar</option>{agents.map(agent => <option key={agent.id} value={agent.id}>{agent.name}</option>)}</select></label> : null}
       <div className="flex items-center gap-3 rounded-lg border border-ink/10 p-2" aria-label="Character in use">
-        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-ink/5">{row?.thumbnail ? <img src={row.thumbnail} alt={name} className="h-full w-full object-contain" /> : <PersonStanding size={30} strokeWidth={1.25} className="text-ink/50" />}</div>
+        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-ink/5">{row?.thumbnail ? <img src={row.thumbnail} alt={name} className="h-full w-full object-contain" /> : inUse !== undefined && !row ? <AvatarSketch look={{ ...DEFAULT_AVATAR_LOOK, body: (inUse?.startsWith('builtin:') ? inUse.slice(8) : 'robot') as BodyId }} className="h-full w-full" /> : <PersonStanding size={30} strokeWidth={1.25} className="text-ink/50" />}</div>
         <div className="min-w-0 flex-1"><span className="block truncate text-xs font-bold" title={name}>{inUse === undefined ? '…' : name}</span><span className="mt-0.5 block text-[10px] text-ink/50">In use</span></div>
         <button type="button" aria-label="Change character" title="Choose another character" disabled={busy} onClick={change} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-ink px-2.5 py-2 text-xs font-bold text-paper disabled:opacity-40">{busy ? <LoaderCircle size={13} className="animate-spin" /> : <Repeat size={13} />}Change</button>
       </div>
