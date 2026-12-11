@@ -18,12 +18,9 @@ describe('bodies offered for a new choice (board A12)', () => {
     expect(findBody('classic').id).toBe('classic');
     expect(AvatarLook.parse({ body: 'warrior' }).body).toBe('warrior');
   });
-  it('offers the man and the woman only once their local models are found (licence not settled, 2026-10-20)', () => {
-    expect(LOCAL_BODIES.map((body) => body.id)).toEqual(['rpm-male', 'rpm-female']);
+  it('has no local-only bodies, so nothing joins the picker later', () => {
+    expect(LOCAL_BODIES).toEqual([]);
     expect(offerLocalBody('robot')).toBe(false);
-    expect(offerLocalBody('rpm-female')).toBe(true);
-    expect(offerLocalBody('rpm-male')).toBe(true);
-    expect(offerLocalBody('rpm-male')).toBe(true);
-    expect(PICKABLE_BODIES.map((body) => body.id)).toEqual(['robot', 'rpm-male', 'rpm-female']);
+    expect(PICKABLE_BODIES.map((body) => body.id)).toEqual(['robot']);
   });
 });

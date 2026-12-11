@@ -194,7 +194,7 @@ describe('the lab view keeps the move in step with the run', () => {
 
 describe('lab character (board M17)', () => {
   const ID = 'user.mixamo.' + 'a'.repeat(64) + '.character';
-  const source = (avatar: string | null, list = [{ id: ID, name: 'rpm-male-blue', source: 'mine' as const, leg: 0.97 }]) => ({
+  const source = (avatar: string | null, list = [{ id: ID, name: 'my-character', source: 'mine' as const, leg: 0.97 }]) => ({
     list: async () => list, avatar: async () => avatar, body: async (id: string) => id as `user.${string}`,
   });
   it('follows the Avatar tab by default and runs with that character', async () => {
@@ -238,7 +238,7 @@ describe('lab character (board M17)', () => {
     const list = await runMotionLab(lab, { kind: 'characters' }, agent) as { characters: Array<{ id: string }> };
     expect(list.characters.map((c) => c.id)).toEqual(['robot', ID]);
     await runMotionLab(lab, { kind: 'who_set', who: ID }, agent);
-    expect(lab.character.name).toBe('rpm-male-blue');
+    expect(lab.character.name).toBe('my-character');
     await expect(runMotionLab(lab, { kind: 'who_set', who: 'warrior' }, agent)).rejects.toThrow(/No character/);
   });
   it('paces the clip with the leg length', () => {
