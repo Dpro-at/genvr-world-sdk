@@ -195,14 +195,14 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
   const [savedLayout, setLayout] = useStudioLayout(tab === 'filming' ? 'filming' : 'build');
   // A host's own chat (Mohamed): the Assistant tab comes first in the right dock and is the open tab when a place opens.
   useEffect(() => {
-    if (!options.chat) return;
+    if (!options.chat || options.chat.beside) return;
     const order: typeof savedLayout.order = savedLayout.order.filter(id => id !== 'assistant');
     order.splice(Math.max(0, order.indexOf('properties')), 0, 'assistant');
     setLayout({ ...savedLayout, order, active: { ...savedLayout.active, right: 'assistant' } });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial.id]);
   // Board W1: a host's own chat shows on every tab, Filming too; the website keeps its panels.
-  const layout = options.chat ? { ...savedLayout, chatEverywhere: true } : savedLayout;
+  const layout = options.chat ? { ...savedLayout, chatEverywhere: true, ...(options.chat.beside ? { chatBeside: true } : {}) } : savedLayout;
   const chatInfo = useSyncExternalStore(options.chatStore?.subscribe ?? noChat, options.chatStore?.get ?? emptyChat);
   const lastContext = useRef<StudioContext | null>(null);
   const place: StudioContext = { projectId: initial.id, name: metadata.title, tab,
@@ -584,6 +584,7 @@ export function mountStudio(container: HTMLElement, options: StudioOptions = {})
   root.render(<App options={mountedOptions} beforeClose={beforeClose} />);
   return {
     /** Board W1: what the host's chat shows now (its folder, who answers); needs the chat option. */
+    chatBeside: true as const,
     setChat(info: unknown) { if (!chatStore) throw new Error('Mount the Studio with the chat option first.'); chatStore.set(info); },
     async dispose() { if (!(await beforeClose.current())) return false; root.unmount(); restoreMotions?.(); restore(); mounted = false; return true; } };
 }

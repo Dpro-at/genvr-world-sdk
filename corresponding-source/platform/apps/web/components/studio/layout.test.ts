@@ -86,6 +86,13 @@ describe('Studio workspaces', () => {
     // Never saved: a stored layout comes back without it.
     expect(normalizeLayout(JSON.parse(JSON.stringify(withChat)), 'filming').chatEverywhere).toBeUndefined();
   });
+  it("drops the Assistant panel when the host's own chat sits beside the Studio", () => {
+    const beside = { ...defaultLayout('build'), chatEverywhere: true, chatBeside: true, active: { ...defaultLayout('build').active, right: 'assistant' as const } };
+    expect(dockPanels(beside, 'right')).not.toContain('assistant');
+    expect(panelShown(beside, 'assistant')).toBe(false);
+    expect(panelShown(beside, 'properties')).toBe(true);
+    expect(normalizeLayout(JSON.parse(JSON.stringify(beside)), 'build').chatBeside).toBeUndefined();
+  });
   it('puts World between Tools and Explorer in Build only, also in layouts saved before it (WORLD-W10)', () => {
     expect(dockPanels(defaultLayout('build'), 'left')).toEqual(['tab', 'world', 'outline']);
     expect(dockPanels(defaultLayout('filming'), 'left')).toEqual(['tab']);

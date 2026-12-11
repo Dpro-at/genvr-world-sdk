@@ -46,6 +46,8 @@ export interface StudioChatLine {
 
 /** Host options for its chat: the first info, and an optional picker for who answers. */
 export interface StudioChatOptions extends StudioChatInfo {
+  /** The host shows its own chat window beside the Studio, so the Studio has no Assistant panel. */
+  beside?: boolean;
   /** Opens the host's own picker for who answers. */
   chooseAnswerer?: () => void;
   /** Opens this same chat in the host's own chat window ("Open in Chat"). */
