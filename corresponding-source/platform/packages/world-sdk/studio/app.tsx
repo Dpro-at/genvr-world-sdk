@@ -245,8 +245,8 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
       if (job?.status === 'failed') throw new Error(job.error ?? 'Voice operation failed.');
     };
     return {
-      list: async target => { const library = await call({ action: 'voices' }) as { voices: Array<{ id: string; name: string; language?: string; voiceType?: string; model?: string; demoId?: string }>; assignments?: Record<string, string> };
-        return { voices: library.voices.map(v => ({ id: v.id, name: v.name, language: v.language, voiceType: v.voiceType, model: v.model, ready: !!v.demoId })), current: library.assignments?.[`${initial.id}:${target}`] ?? '' }; },
+      list: async target => { const library = await call({ action: 'voices' }) as { voices: Array<{ id: string; name: string; language?: string; voiceType?: string; model?: string; demoId?: string; authorization?: string }>; assignments?: Record<string, string> };
+        return { voices: library.voices.map(v => ({ id: v.id, name: v.name, language: v.language, voiceType: v.voiceType, model: v.model, ready: !!v.demoId || v.authorization === 'built-in', kind: v.demoId || v.authorization === 'publisher-demo' ? 'example' as const : v.authorization === 'built-in' ? 'ready' as const : 'mine' as const })), current: library.assignments?.[`${initial.id}:${target}`] ?? '' }; },
       use: async (target, voiceId) => { await call({ action: 'assign', voiceId, target, projectId: initial.id }); },
       preview: async (target, voiceId) => { await finish(await call({ action: 'preview', voiceId, target, projectId: initial.id })); },
       speak: async (target, voice, text, language) => { await finish(await call({ action: 'speak', model: voice.model, voiceId: voice.id, target, projectId: initial.id, text, language })); },

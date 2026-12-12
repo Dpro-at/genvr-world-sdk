@@ -1,10 +1,18 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Bookmark, Check, ChevronRight, Globe2, Info, Mic, Palette, PersonStanding, Play, Plus, Radio, Ruler, Save, Search, Smile, type LucideIcon } from 'lucide-react';
+import { BookOpen, Bookmark, Check, ChevronRight, Globe2, Info, Mic, Palette, PersonStanding, Play, Plus, Radio, Ruler, Save, Search, Smile, User, type LucideIcon } from 'lucide-react';
 import { EXPRESSIONS } from '@genvr/assistant';
 import { useStudioHost, type StudioVoice, type StudioVoicePicker } from '../../../lib/studio-host';
-import { baseLanguage, languageName, voiceGroups, voiceLanguages } from '../../../lib/voice-picker';
+import { VOICE_TABS, baseLanguage, languageName, voiceLanguages, voiceTabs, type VoiceTab } from '../../../lib/voice-picker';
+
+// A16d: the same three tabs and words as Girru › Settings › Voice.
+const TAB_WORDS: Record<VoiceTab, { label: string; hint: string; icon: LucideIcon }> = {
+  mine: { label: 'Mine', hint: 'My voices: made or copied by you', icon: User },
+  ready: { label: 'Ready', hint: 'Ready voices of the voice engines', icon: BookOpen },
+  examples: { label: 'Examples', hint: 'Language examples', icon: Globe2 },
+};
+const VOICE_TAB_KEY = 'genvr.voicePicker.tab';
 import type { CharacterEditor } from './use-character-editor';
 import { BodySection, ColorSection, FaceSection, RecipeSection, ShapeSection } from './character-controls';
 
@@ -24,6 +32,8 @@ function VoicePickerTab({ picker, avatarLive }: { picker: StudioVoicePicker; ava
   const target = 'self';
   const [voices, setVoices] = useState<StudioVoice[]>([]), [current, setCurrent] = useState(''), [loaded, setLoaded] = useState(false);
   const [lang, setLang] = useState('all'), [query, setQuery] = useState(''), [busy, setBusy] = useState(false);
+  const [tab, setTabState] = useState<VoiceTab>(() => { try { const t = localStorage.getItem(VOICE_TAB_KEY); return (VOICE_TABS as readonly string[]).includes(t ?? '') ? t as VoiceTab : 'mine'; } catch { return 'mine'; } });
+  const setTab = (t: VoiceTab) => { setTabState(t); try { localStorage.setItem(VOICE_TAB_KEY, t); } catch { /* storage off */ } };
   const [notice, setNotice] = useState<{ text: string; undo?: string } | null>(null), [error, setError] = useState('');
   const [line, setLine] = useState('Welcome to our new island.'), [lineLang, setLineLang] = useState('');
   const refresh = async () => { const r = await picker.list(target); setVoices(r.voices); setCurrent(r.current); setLoaded(true); };
@@ -34,7 +44,7 @@ function VoicePickerTab({ picker, avatarLive }: { picker: StudioVoicePicker; ava
     setNotice(undoTo && undoTo !== v.id ? { text: `${v.name} is this avatar's voice.`, undo: undoTo } : { text: `${v.name} is this avatar's voice.` });
   });
   const undo = (id: string) => { const was = voices.find((v) => v.id === id); if (was) void run(async () => { await picker.use(target, was.id); setCurrent(was.id); setNotice({ text: `Back to ${was.name}.` }); }); };
-  const { mine, ready } = voiceGroups(voices, lang, query), languages = voiceLanguages(voices), chosen = voices.find((v) => v.id === current);
+  const lists = voiceTabs(voices, lang, query), shown = lists[tab], otherTab = VOICE_TABS.find((t) => t !== tab && lists[t].length), languages = voiceLanguages(voices), chosen = voices.find((v) => v.id === current);
   const speakLang = lineLang || baseLanguage(chosen?.language) || 'en';
   const row = (v: StudioVoice) => <div key={v.id} className={`flex items-center gap-2 rounded-md px-1.5 py-1 ${current === v.id ? 'bg-ink/10' : 'hover:bg-ink/5'}`}>
     <button type="button" role="radio" aria-checked={current === v.id} disabled={busy} onClick={() => current !== v.id && use(v)} className="flex min-w-0 flex-1 items-center gap-2 text-left" title="Use this voice for the avatar">
@@ -52,11 +62,12 @@ function VoicePickerTab({ picker, avatarLive }: { picker: StudioVoicePicker; ava
         <select aria-label="Show only voices in one language" value={lang} onChange={(e) => setLang(e.target.value)} className="min-w-0 flex-1 bg-transparent py-1.5 font-semibold outline-none">
           <option value="all">All languages · {voices.length}</option>{languages.map(([code, n]) => <option key={code} value={code}>{languageName(code)} · {n}</option>)}</select></label>
     </div>
+    {voices.length ? <div role="tablist" aria-label="Kinds of voices" className="flex gap-0.5 rounded-lg border border-ink/10 bg-ink/5 p-0.5">{VOICE_TABS.map((t) => { const w = TAB_WORDS[t], Icon = w.icon; return <button key={t} type="button" role="tab" aria-selected={tab === t} title={`${w.hint} · ${lists[t].length}`} onClick={() => setTab(t)} className={`flex flex-1 items-center justify-center gap-1 rounded-md py-1 ${tab === t ? 'bg-paper font-semibold text-ink shadow-sm' : 'text-ink/60 hover:text-ink'}`}><Icon className="size-3.5" />{w.label}</button>; })}</div> : null}
     <div role="radiogroup" aria-label="Voices" className="space-y-0.5">
-      {mine.length ? <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-ink/50">My voices</p> : null}{mine.map(row)}
-      {ready.length ? <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-ink/50">Ready voices</p> : null}{ready.map(row)}
+      {shown.map(row)}
       {loaded && !voices.length ? <p className="text-ink/60">No voices yet. Make one in Settings.</p> : null}
-      {loaded && voices.length > 0 && !mine.length && !ready.length ? <p className="text-ink/60">{lang !== 'all' && !query.trim() ? `No voice in ${languageName(lang)} yet. ` : 'No voice matches. '}<button type="button" className="font-semibold underline" onClick={() => { setLang('all'); setQuery(''); }}>Show all voices</button></p> : null}
+      {loaded && voices.length > 0 && !shown.length && otherTab ? <p className="text-ink/60">Nothing here in {TAB_WORDS[tab].label}. <button type="button" className="font-semibold underline" onClick={() => setTab(otherTab)}>{lists[otherTab].length} in {TAB_WORDS[otherTab].label} →</button></p> : null}
+      {loaded && voices.length > 0 && !shown.length && !otherTab ? <p className="text-ink/60">{lang !== 'all' && !query.trim() ? `No voice in ${languageName(lang)} yet. ` : 'No voice matches. '}<button type="button" className="font-semibold underline" onClick={() => { setLang('all'); setQuery(''); }}>Show all voices</button></p> : null}
     </div>
     {notice ? <p role="status" className="flex items-center gap-2 rounded-md bg-ink/5 px-2 py-1.5"><span className="flex-1">{notice.text}</span>{notice.undo ? <button type="button" className="font-semibold underline" onClick={() => { const id = notice.undo!; setNotice(null); undo(id); }}>Undo</button> : null}</p> : null}
     {error ? <p role="alert" className="text-red-600">{error}</p> : null}

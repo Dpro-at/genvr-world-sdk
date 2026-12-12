@@ -8,7 +8,8 @@ import type { AvatarPresentationEvent } from '@genvr/assistant';
 import type { ChatModel } from '@genvr/assistant';
 
 /** One voice of the host's voice library; `ready` marks a ready-made language voice (not one the owner made). */
-export interface StudioVoice { id: string; name: string; language?: string; voiceType?: string; model?: string; ready: boolean }
+/** kind (A16d): mine = made or copied by the owner, ready = an engine's own voice, example = a language example. */
+export interface StudioVoice { id: string; name: string; language?: string; voiceType?: string; model?: string; ready: boolean; kind?: 'mine' | 'ready' | 'example' }
 export interface StudioVoicePicker {
   /** The library's voices and the one the target avatar uses now ('' when none). */
   list(target: string): Promise<{ voices: StudioVoice[]; current: string }>;
