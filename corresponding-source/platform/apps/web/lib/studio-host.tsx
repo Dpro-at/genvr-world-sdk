@@ -7,6 +7,18 @@ import type { AvatarLook } from '@genvr/contracts';
 import type { AvatarPresentationEvent } from '@genvr/assistant';
 import type { ChatModel } from '@genvr/assistant';
 
+/** One voice of the host's voice library; `ready` marks a ready-made language voice (not one the owner made). */
+export interface StudioVoice { id: string; name: string; language?: string; voiceType?: string; model?: string; ready: boolean }
+export interface StudioVoicePicker {
+  /** The library's voices and the one the target avatar uses now ('' when none). */
+  list(target: string): Promise<{ voices: StudioVoice[]; current: string }>;
+  use(target: string, voiceId: string): Promise<void>;
+  preview(target: string, voiceId: string): Promise<void>;
+  speak(target: string, voice: StudioVoice, text: string, language: string): Promise<void>;
+  /** Opens the host's voice settings (make, copy, engines, files). */
+  openSettings(): void;
+}
+
 export interface StudioHost {
   platform: boolean;
   avatarVoice?: import('@genvr/assistant').AssistantHost['avatarVoice'];
@@ -24,6 +36,11 @@ export interface StudioHost {
   avatarLive?: () => void;
   /** Opens the Avatar voice window (voice library, clone, models); the Avatar tab's Voice tab uses it. */
   openVoice?: () => void;
+  /**
+   * A16: a host with its own voice settings (Girru) makes the Voice tab a picker of its voice library: one list,
+   * click = this avatar uses the voice, with a link to the host's voice settings for making or copying voices.
+   */
+  voicePicker?: StudioVoicePicker;
   characterRecipe?: (recipe: import('@genvr/contracts').CharacterRecipe) => void;
   /** A host's own avatar library (Girru): Save in the avatar editor writes there, a new version each time, with Undo. */
   characterLibrary?: {

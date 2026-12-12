@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Bookmark, Check, ChevronRight, Info, Mic, Palette, PersonStanding, Radio, Ruler, Save, Smile, type LucideIcon } from 'lucide-react';
+import { Bookmark, Check, ChevronRight, Globe2, Info, Mic, Palette, PersonStanding, Play, Plus, Radio, Ruler, Save, Search, Smile, type LucideIcon } from 'lucide-react';
 import { EXPRESSIONS } from '@genvr/assistant';
-import { useStudioHost } from '../../../lib/studio-host';
+import { useStudioHost, type StudioVoice, type StudioVoicePicker } from '../../../lib/studio-host';
+import { baseLanguage, languageName, voiceGroups, voiceLanguages } from '../../../lib/voice-picker';
 import type { CharacterEditor } from './use-character-editor';
 import { BodySection, ColorSection, FaceSection, RecipeSection, ShapeSection } from './character-controls';
 
@@ -17,6 +18,63 @@ const Help = ({ text }: { text: string }) => <span title={text} aria-label={text
 /** The tab other parts of the studio ask for (a right-click on the avatar, the header). */
 let wanted: Tab | null = null; const listeners = new Set<(t: Tab) => void>();
 export const openAvatarTab = (tab: Tab) => { wanted = tab; listeners.forEach((l) => l(tab)); };
+
+/** Board A16: the Voice tab inside a host with its own voice settings (Girru). Making, copying and engines stay there. */
+function VoicePickerTab({ picker, avatarLive }: { picker: StudioVoicePicker; avatarLive?: () => void }) {
+  const target = 'self';
+  const [voices, setVoices] = useState<StudioVoice[]>([]), [current, setCurrent] = useState(''), [loaded, setLoaded] = useState(false);
+  const [lang, setLang] = useState('all'), [query, setQuery] = useState(''), [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ text: string; undo?: string } | null>(null), [error, setError] = useState('');
+  const [line, setLine] = useState('Welcome to our new island.'), [lineLang, setLineLang] = useState('');
+  const refresh = async () => { const r = await picker.list(target); setVoices(r.voices); setCurrent(r.current); setLoaded(true); };
+  useEffect(() => { void refresh().catch((e: unknown) => { setError(e instanceof Error ? e.message : 'Voices could not load.'); setLoaded(true); }); }, [picker]);
+  const run = async (work: () => Promise<void>) => { setBusy(true); setError(''); try { await work(); } catch (e) { setError(e instanceof Error ? e.message : 'Voice operation failed.'); } finally { setBusy(false); } };
+  const use = (v: StudioVoice, undoTo = current) => void run(async () => {
+    await picker.use(target, v.id); setCurrent(v.id); if (v.language) setLineLang(baseLanguage(v.language));
+    setNotice(undoTo && undoTo !== v.id ? { text: `${v.name} is this avatar's voice.`, undo: undoTo } : { text: `${v.name} is this avatar's voice.` });
+  });
+  const undo = (id: string) => { const was = voices.find((v) => v.id === id); if (was) void run(async () => { await picker.use(target, was.id); setCurrent(was.id); setNotice({ text: `Back to ${was.name}.` }); }); };
+  const { mine, ready } = voiceGroups(voices, lang, query), languages = voiceLanguages(voices), chosen = voices.find((v) => v.id === current);
+  const speakLang = lineLang || baseLanguage(chosen?.language) || 'en';
+  const row = (v: StudioVoice) => <div key={v.id} className={`flex items-center gap-2 rounded-md px-1.5 py-1 ${current === v.id ? 'bg-ink/10' : 'hover:bg-ink/5'}`}>
+    <button type="button" role="radio" aria-checked={current === v.id} disabled={busy} onClick={() => current !== v.id && use(v)} className="flex min-w-0 flex-1 items-center gap-2 text-left" title="Use this voice for the avatar">
+      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-ink/10"><Mic className="size-3" /></span>
+      <span className="min-w-0 flex-1"><b className="block truncate">{v.name}</b><span className="text-[10.5px] text-ink/55">{v.language ? languageName(baseLanguage(v.language)) : 'Language unspecified'}{v.voiceType ? ` · ${v.voiceType}` : ''}</span></span>
+    </button>
+    <button type="button" aria-label={`Play ${v.name}`} title="Play a sample" disabled={busy} onClick={() => void run(() => picker.preview(target, v.id))} className="inline-flex size-7 items-center justify-center rounded-md hover:bg-ink/10 disabled:opacity-35"><Play className="size-3.5" /></button>
+    {current === v.id ? <Check className="size-3.5 text-emerald-500" aria-label="In use" /> : null}
+  </div>;
+  return <div className="space-y-2 text-xs">
+    <p className="text-[10px] font-semibold uppercase tracking-wide text-ink/50">Voice of this avatar</p>
+    <div className="space-y-1.5">
+      <label className="flex min-w-0 items-center gap-1.5 rounded-md border border-ink/10 bg-paper px-2"><Search className="size-3.5 text-ink/45" /><input type="search" aria-label="Search voices" placeholder="Search voices" value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent py-1.5 outline-none" /></label>
+      <label className={`flex items-center gap-1.5 rounded-md border border-ink/10 px-2 ${lang !== 'all' ? 'bg-ink/10' : 'bg-paper'}`} title="Show only voices in one language"><Globe2 className="size-3.5 text-ink/55" />
+        <select aria-label="Show only voices in one language" value={lang} onChange={(e) => setLang(e.target.value)} className="min-w-0 flex-1 bg-transparent py-1.5 font-semibold outline-none">
+          <option value="all">All languages · {voices.length}</option>{languages.map(([code, n]) => <option key={code} value={code}>{languageName(code)} · {n}</option>)}</select></label>
+    </div>
+    <div role="radiogroup" aria-label="Voices" className="space-y-0.5">
+      {mine.length ? <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-ink/50">My voices</p> : null}{mine.map(row)}
+      {ready.length ? <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-ink/50">Ready voices</p> : null}{ready.map(row)}
+      {loaded && !voices.length ? <p className="text-ink/60">No voices yet. Make one in Settings.</p> : null}
+      {loaded && voices.length > 0 && !mine.length && !ready.length ? <p className="text-ink/60">{lang !== 'all' && !query.trim() ? `No voice in ${languageName(lang)} yet. ` : 'No voice matches. '}<button type="button" className="font-semibold underline" onClick={() => { setLang('all'); setQuery(''); }}>Show all voices</button></p> : null}
+    </div>
+    {notice ? <p role="status" className="flex items-center gap-2 rounded-md bg-ink/5 px-2 py-1.5"><span className="flex-1">{notice.text}</span>{notice.undo ? <button type="button" className="font-semibold underline" onClick={() => { const id = notice.undo!; setNotice(null); undo(id); }}>Undo</button> : null}</p> : null}
+    {error ? <p role="alert" className="text-red-600">{error}</p> : null}
+    <button type="button" className={button + ' w-full'} onClick={() => picker.openSettings()} title="Opens Settings › Voice: make or copy a voice, engines, files"><Plus className="size-3.5" />Make or copy a voice in Settings</button>
+    <div className="space-y-1.5 border-t border-ink/10 pt-2">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-ink/50">Try it</p>
+      <textarea aria-label="Line to say" dir="auto" rows={2} maxLength={600} value={line} onChange={(e) => setLine(e.target.value)} className="w-full resize-none rounded-md border border-ink/10 bg-paper px-2 py-1.5 outline-none focus:ring-1 focus:ring-ink/30" />
+      <div className="flex gap-1.5">
+        <button type="button" className={button + ' flex-1 bg-ink text-paper hover:bg-ink/90'} disabled={busy || !chosen || !line.trim()} onClick={() => chosen && void run(() => picker.speak(target, chosen, line, speakLang))}><Play className="size-3.5" />Speak</button>
+        <select aria-label="Speech language" value={speakLang} onChange={(e) => setLineLang(e.target.value)} className="rounded-md border border-ink/10 bg-paper px-1.5 font-semibold outline-none">
+          {[...new Set([speakLang, ...languages.map(([c]) => c)])].map((c) => <option key={c} value={c}>{c.toUpperCase()}</option>)}</select>
+      </div>
+      {!chosen && loaded ? <p className="text-ink/50">Choose a voice first.</p> : null}
+    </div>
+    <div className="flex items-center gap-2 border-t border-ink/10 pt-2"><span className="flex-1"><b className="block">Avatar Live</b><span className="text-ink/55">Talk to your avatar; the same settings as in Girru chat.</span></span>
+      <button type="button" className={button} disabled={!avatarLive} onClick={() => avatarLive?.()}><Radio className="size-3.5" />Open</button></div>
+  </div>;
+}
 
 /** A closed row that shows its value and opens its tab (design rule 10, board A1). */
 function Summary({ icon: Icon, title, value, open }: { icon: LucideIcon; title: string; value: string; open: () => void }) {
@@ -41,7 +99,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
       <Summary icon={Ruler} title="Shape" value={`${Math.round(shape.height * 100)}% · ${editor.info?.height ? `${editor.info.height.toFixed(2)} m` : ''} · muscle ${shape.muscle >= 0 ? '+' : ''}${shape.muscle.toFixed(1)}`} open={() => setTab('shape')} />
       <Summary icon={Smile} title="Face" value={face} open={() => setTab('face')} />
       <Summary icon={Palette} title="Colours" value={recipe.colors.top} open={() => setTab('colours')} />
-      <Summary icon={Mic} title="Voice" value="choose or clone" open={() => setTab('voice')} />
+      <Summary icon={Mic} title="Voice" value={host.voicePicker ? 'choose' : 'choose or clone'} open={() => setTab('voice')} />
     </div>
     <p className="text-[11px] text-ink/55">Right-click the avatar for colours, shape and the face close-up.</p>
   </div>;
@@ -54,7 +112,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
         className="rounded-lg border border-ink/10 py-2 text-xs font-semibold capitalize hover:bg-ink/5 aria-checked:border-ink aria-checked:bg-ink aria-checked:text-paper">{e}</button>)}</div>}
     <div className="border-t border-ink/10 pt-2"><FaceSection editor={editor} /></div>
   </div>;
-  const voiceTab = <div className="space-y-3 text-xs">
+  const voiceTab = host.voicePicker ? <VoicePickerTab picker={host.voicePicker} avatarLive={host.avatarLive} /> : <div className="space-y-3 text-xs">
     <p className="text-[10px] font-semibold uppercase tracking-wide text-ink/50">Voice of this avatar</p>
     <p className="text-ink/60">The voice window has the voice library, Clone my voice, models and a bar to try a line in any language.</p>
     <div className="grid grid-cols-2 gap-1.5">

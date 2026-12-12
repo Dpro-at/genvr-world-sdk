@@ -28,7 +28,7 @@ import { PresentationControls } from './presentation/controls';
 import { AvatarPresentation, type AvatarPresentationOptions } from '../src/avatar-presentation';
 import { PresentationViewport } from './presentation/viewport';
 import { createRoot } from 'react-dom/client';
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Monitor, Share2, Clapperboard, Download, FolderOpen, FlaskConical, House, Save, Settings2, Mic, X, ChevronUp } from 'lucide-react';
 import { LAB_ROBOT_LEG, LabController, newLabData, runMotionLab, type MotionSharePublisher } from '../../../apps/web/lib/motion-lab';
 import { createRuntime, DEFAULT_BRUSH, DEFAULT_RIVER, type GenvrRuntime, type ToolStatus } from '@genvr/runtime';
@@ -43,7 +43,8 @@ import { besideDefaults, studioGrid, useIsDesktop, useStudioLayout } from '../..
 import { DEFAULT_PREVIEW } from '../../../apps/web/components/studio/device-bar';
 import { DeviceEmulator } from '../../../apps/web/components/studio/device-emulator';
 import type { LogEntry } from '../../../apps/web/components/studio/console-panel';
-import { StudioHostProvider, useStudioHost } from '../../../apps/web/lib/studio-host';
+import { StudioHostProvider, useStudioHost, type StudioVoicePicker } from '../../../apps/web/lib/studio-host';
+import { openAvatarTab } from '../../../apps/web/components/studio/character-editor/character-tabs';
 import { createChatStore, sameContext, type StudioChatOptions, type StudioChatStore, type StudioContext } from '../../../apps/web/lib/studio-chat';
 import { setPlatformEnabled } from '../../../apps/web/lib/api';
 import { useStudioFilming } from '../../../apps/web/lib/use-studio-filming';
@@ -64,7 +65,10 @@ export interface StudioOptions { sharing?: StudioSharing; /** Board M14: publish
   /** A desktop host: the full editor (tabs, panels, Lab) in any window with a mouse, also when it is narrow. */
   desktopLayout?: boolean;
   /** Open with this market item ready to place: the Items tab shows it (Add to a place… from a host's market). */
-  placeItem?: string; }
+  placeItem?: string;
+  /** A16: a host with its own voice settings (with `liveBridge`): the Avatar Voice tab becomes a picker of the shared voice library and this opens the host's voice settings. */
+  voiceSettings?: () => void;
+}
 /** Options as the mounted Studio holds them: the host's latest chat info lives in a store. */
 type MountedOptions = StudioOptions & { chatStore?: StudioChatStore };
 const noChat = () => () => {}, emptyChat = () => null;
@@ -228,6 +232,27 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
     const response=await fetch(new URL('/studio-bridge/voice',options.liveBridge.url),{method:'POST',headers:{Authorization:`Bearer ${options.liveBridge.token}`,'Content-Type':'application/json'},body:JSON.stringify({...input,projectId:input.projectId??initial.id})});
     const body=await response.json(); if(!response.ok||body.error) throw new Error(body.error??'Voice operation failed.'); return body.result;
   };
+  // A16: the Voice tab as a picker of the host's voice library (Girru); the same bridge actions as the voice window.
+  const voicePicker = useMemo<StudioVoicePicker | undefined>(() => {
+    const bridge = options.liveBridge, openSettings = options.voiceSettings;
+    if (!bridge || !openSettings) return undefined;
+    const call = async (body: Record<string, unknown>) => {
+      const response = await fetch(new URL('/studio-bridge/voice', bridge.url), { method: 'POST', headers: { Authorization: `Bearer ${bridge.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const json = await response.json(); if (!response.ok || json.error) throw new Error(json.error ?? 'Voice request failed.'); return json.result;
+    };
+    const finish = async (job: { id?: string; status?: string; error?: string } | undefined) => {
+      for (let tries = 0; job?.status === 'running' && tries < 600; tries++) { await new Promise(resolve => setTimeout(resolve, 700)); job = await call({ action: 'job', jobId: job.id }); }
+      if (job?.status === 'failed') throw new Error(job.error ?? 'Voice operation failed.');
+    };
+    return {
+      list: async target => { const library = await call({ action: 'voices' }) as { voices: Array<{ id: string; name: string; language?: string; voiceType?: string; model?: string; demoId?: string }>; assignments?: Record<string, string> };
+        return { voices: library.voices.map(v => ({ id: v.id, name: v.name, language: v.language, voiceType: v.voiceType, model: v.model, ready: !!v.demoId })), current: library.assignments?.[`${initial.id}:${target}`] ?? '' }; },
+      use: async (target, voiceId) => { await call({ action: 'assign', voiceId, target, projectId: initial.id }); },
+      preview: async (target, voiceId) => { await finish(await call({ action: 'preview', voiceId, target, projectId: initial.id })); },
+      speak: async (target, voice, text, language) => { await finish(await call({ action: 'speak', model: voice.model, voiceId: voice.id, target, projectId: initial.id, text, language })); },
+      openSettings,
+    };
+  }, [options.liveBridge, options.voiceSettings, initial.id]);
   const filming = useStudioFilming(initial.id, runtime, container, log, () => !testing, `sdk-studio:${initial.id}`, false, avatarVoice, options.filmExample === false ? false : options.filmExample ?? '/film-examples/island-languages.genvrfilm');
   const latestFilm = useRef(filming); latestFilm.current = filming;
   const snapshot = () => readStudioProject({ ...project.current, ...(runtime.current?.snapshot() ?? {}) });
@@ -365,6 +390,8 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
 
   const [voicePlayerHost,setVoicePlayerHost]=useState<HTMLDivElement|null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  // A16: inside a host with voice settings the Voice buttons open Avatar › Voice (the picker), not a second voice window.
+  const showVoiceTab = () => { runtime.current?.setTool(null); setTab('avatar'); openAvatarTab('voice'); };
   const [liveConnected, setLiveConnected] = useState(false);
   const liveExecutor = useRef<(tool: string, args: unknown, signal: AbortSignal) => Promise<unknown>>(async () => { throw new Error('Studio is loading.'); });
   liveExecutor.current = async (tool, raw, signal) => {
@@ -441,6 +468,7 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
     shareStudio, share: openShare,
     avatarLive: () => { presentation.execute({kind:'display',open:true}); },
     ...(options.liveBridge ? { openVoice: () => setVoiceOpen(true) } : {}),
+    ...(voicePicker ? { voicePicker } : {}),
     ...(library?.recipes && library.saveRecipe && library.undoRecipe ? { characterLibrary: { source: library.source ?? 'In your avatar library', list: () => library.recipes!(), save: entry => library.saveRecipe!(entry), undo: avatar => library.undoRecipe!(avatar) } } : {}),
     characterRecipe: recipe => { const key=JSON.stringify(recipe); if(key!==liveRecipeKey.current){liveRecipeKey.current=key;setLiveRecipe(recipe);} },
     characterLook: look => { const key = JSON.stringify(look); if (runtime.current && key !== characterFingerprint.current) { runtime.current.setAvatarLook(look); characterFingerprint.current = key; } },
@@ -456,7 +484,7 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
         <span className="min-w-0 flex-1 truncate text-xs text-ink/60" role="status">{saved}</span>
         <IconButton label="Save project" disabled={!ready} onClick={() => void save()}><Save className="size-4" /></IconButton>
         <IconButton label="Export project" disabled={!ready} onClick={() => { try { download(snapshot()); } catch (error) { setError(message(error)); } }}><Download className="size-4" /></IconButton>
-        {options.liveBridge ? <IconButton label="Avatar voice" disabled={!ready} onClick={() => setVoiceOpen(value => !value)}><Mic className="size-4" /></IconButton> : null}
+        {options.liveBridge ? <IconButton label="Avatar voice" disabled={!ready} onClick={() => { if (voicePicker) showVoiceTab(); else setVoiceOpen(value => !value); }}><Mic className="size-4" /></IconButton> : null}
         <IconButton label="Place settings" disabled={!ready} onClick={() => setSettings(true)}><Settings2 className="size-4" /></IconButton>
         {!desktop ? <><IconButton label="Avatar Live" onClick={()=>presentation.execute({kind:'display',open:true})}><Monitor className="size-4"/></IconButton><IconButton label="Share" onClick={openShare}><Share2 className="size-4"/></IconButton></>:null}
         {!desktop ? <IconButton label="Filming" disabled={!ready} onClick={() => { runtime.current?.setTool(null); setTab('filming'); }}><Clapperboard className="size-4" /></IconButton> : null}
@@ -464,7 +492,7 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
       {error ? <div role="alert" className="flex items-center gap-2 bg-coral px-3 py-2 text-sm text-white"><span className="flex-1">{error}</span><button aria-label="Dismiss error" onClick={() => setError(null)}><X className="size-4" /></button></div> : null}
       {voiceOpen && options.liveBridge ? <VoicePanel connection={options.liveBridge} projectId={initial.id} agents={presentationAgents} playerHost={setVoicePlayerHost} close={()=>setVoiceOpen(false)} /> : null}
       {shareOpen?<ShareDialog projectId={initial.id} layout={presentationState.display.layout} display={presentationState.display} preview={sharePreview} initialSurface={presentationState.display.open?'avatar-live':'world'} preparing={sharePreparing} previewError={sharePreviewError} requestPreview={()=>{if(liveStage.current)void openShare();else{sharePreviewPending.current=true;presentation.execute({kind:'display',open:true});}}} sharing={options.sharing} close={()=>setShareOpen(false)}/>:null}
-      {presentationState.display.open ? <AvatarLive controller={presentation} recipe={liveRecipe} onStage={stage=>{liveStage.current=stage;if(stage&&sharePreviewPending.current){sharePreviewPending.current=false;void openShare();}}} projectId={initial.id} embedded={Boolean(embedLayout)} onShare={openShare} playerHost={setLivePlayerHost} worldViewport={container.current} onWorldRendered={canvas=>{const callback=worldPreview.current;if(callback){worldPreview.current=null;callback(canvas);}}} worldStorage={storage} currentProject={()=>project.current} characters={<LiveCharacters editor={sharedCharacter.current}/>} voice={<><QuickVoice filming={filming}/><button className="mt-3 rounded border border-ink/20 p-2 text-xs" onClick={()=>setVoiceOpen(true)}>Open voice generator</button></>}/> : null}
+      {presentationState.display.open ? <AvatarLive controller={presentation} recipe={liveRecipe} onStage={stage=>{liveStage.current=stage;if(stage&&sharePreviewPending.current){sharePreviewPending.current=false;void openShare();}}} projectId={initial.id} embedded={Boolean(embedLayout)} onShare={openShare} playerHost={setLivePlayerHost} worldViewport={container.current} onWorldRendered={canvas=>{const callback=worldPreview.current;if(callback){worldPreview.current=null;callback(canvas);}}} worldStorage={storage} currentProject={()=>project.current} characters={<LiveCharacters editor={sharedCharacter.current}/>} voice={<><QuickVoice filming={filming}/>{options.voiceSettings?<button className="mt-3 rounded border border-ink/20 p-2 text-xs" onClick={options.voiceSettings}>Voice settings</button>:<button className="mt-3 rounded border border-ink/20 p-2 text-xs" onClick={()=>setVoiceOpen(true)}>Open voice generator</button>}</>}/> : null}
       <main inert={presentationState.display.open||undefined} style={embedLayout?{display:'none'}:desktop ? studioGrid(layout, testing, tab === 'filming') : undefined} className="relative min-h-0 flex-1">
         <div className="relative min-h-0 min-w-0 overflow-hidden" style={desktop ? { gridArea: 'viewport', visibility: preview.model ? 'hidden' : undefined } : { height: '100%' }}>
           <div ref={container} className="h-full w-full" />
@@ -504,7 +532,7 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
           <span className="flex-1" />
           <button type="button" disabled={!ready} onClick={() => void save()} title="Save project (Ctrl+S)" className="inline-flex h-5 items-center gap-1 rounded px-1.5 hover:bg-ink/10 hover:text-ink disabled:opacity-40"><Save className="size-3" aria-hidden />Save</button>
           <button type="button" disabled={!ready} onClick={() => { try { download(snapshot()); } catch (error) { setError(message(error)); } }} title="Export project" className="inline-flex h-5 items-center gap-1 rounded px-1.5 hover:bg-ink/10 hover:text-ink disabled:opacity-40"><Download className="size-3" aria-hidden />Export</button>
-          {options.liveBridge ? <button type="button" disabled={!ready} aria-pressed={voiceOpen} onClick={() => setVoiceOpen(value => !value)} title="Avatar voice" className="inline-flex h-5 items-center gap-1 rounded px-1.5 hover:bg-ink/10 hover:text-ink disabled:opacity-40"><Mic className="size-3" aria-hidden />Voice</button> : null}
+          {options.liveBridge ? <button type="button" disabled={!ready} aria-pressed={voicePicker ? undefined : voiceOpen} onClick={() => { if (voicePicker) showVoiceTab(); else setVoiceOpen(value => !value); }} title="Avatar voice" className="inline-flex h-5 items-center gap-1 rounded px-1.5 hover:bg-ink/10 hover:text-ink disabled:opacity-40"><Mic className="size-3" aria-hidden />Voice</button> : null}
           <button type="button" disabled={!ready} onClick={() => setSettings(true)} title="Place settings" className="inline-flex h-5 items-center gap-1 rounded px-1.5 hover:bg-ink/10 hover:text-ink disabled:opacity-40"><Settings2 className="size-3" aria-hidden />Place settings</button>
           <button type="button" disabled={(!ready && !error) || filming.busy || filming.studio.rendering} onClick={() => void goHome()} title="My projects" className="inline-flex h-5 items-center gap-1 rounded px-1.5 hover:bg-ink/10 hover:text-ink disabled:opacity-40"><House className="size-3" aria-hidden />My projects</button>
         </footer>

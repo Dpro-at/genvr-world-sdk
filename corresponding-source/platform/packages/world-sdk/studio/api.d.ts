@@ -21,7 +21,10 @@ export interface StudioOptions { sharing?: import('./types/studio-sharing.js').S
   /** A desktop host: the full editor (tabs, panels, Lab) in any window with a mouse, also when it is narrow. */
   desktopLayout?: boolean;
   /** Open with this market item ready to place: the Items tab shows it. */
-  placeItem?: string; }
+  placeItem?: string;
+  /** A16: a host with its own voice settings (with `liveBridge`): the Avatar Voice tab becomes a picker of the shared voice library and this opens the host's voice settings. */
+  voiceSettings?: () => void;
+}
 /** The world open in the Studio. */
 export interface StudioContext { projectId: string; name: string; tab: 'build' | 'items' | 'avatar' | 'filming' | 'lab'; look: 'realistic' | 'blocky' | 'anime' | 'voxel'; kind: 'valley' | 'island' | 'plain' | 'mountains' | 'empty'; }
 /** What a host's chat shows about the place; `color` is #rrggbb. */
