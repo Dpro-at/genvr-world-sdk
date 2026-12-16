@@ -62,6 +62,8 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
   // A host picker (Girru): only the character in use is shown, with one Change button that opens the host's picker.
   const chooses = section === 'characters' && !!storage.choose;
   const [inUse, setInUse] = useState<string | null | undefined>(undefined);
+  /** The character in use before the last Change, for Undo (AV19b). */
+  const [undo, setUndo] = useState<{ id: string | null; name: string } | null>(null);
   // The character in use gets its portrait once, so the side panel shows its picture.
   const portraitTried = useRef(new Set<string>());
   useEffect(() => {
@@ -144,7 +146,8 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
     const row = inUse && !inUse.startsWith('builtin:') ? rows.find(item => item.id === inUse) : undefined;
     const name = row ? row.name.split('__')[0]!.replace(/_/g, ' ') : inUse?.startsWith('builtin:') ? BUILTIN_NAMES[inUse.slice(8)] ?? FALLBACK_BODY_NAME : FALLBACK_BODY_NAME;
     const change = () => void run(async () => {
-      setStatus('');
+      setStatus(''); setUndo(null);
+      const before = { id: inUse ?? null, name };
       const who = target === 'self' ? 'My avatar' : agents.find(agent => agent.id === target)?.name ?? 'My avatar';
       const picked = await storage.choose!({ target, name: who });
       if (!picked || !alive.current) return;
@@ -152,7 +155,7 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
       if (picked.startsWith('builtin:')) {
         if (!BUILTIN_NAMES[picked.slice(8)]) throw new Error('This body is not offered in the Studio. Choose another one.');
         await assign(target, picked);
-        if (alive.current) { setInUse(picked); setStatus(`Using ${BUILTIN_NAMES[picked.slice(8)]}`); }
+        if (alive.current) { setInUse(picked); setStatus(`Using ${BUILTIN_NAMES[picked.slice(8)]}`); if (picked !== before.id) setUndo(before); }
         return;
       }
       let list = await storage.list();
@@ -169,7 +172,12 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
       }
       if (!found) throw new Error('This avatar cannot move in GenVR yet. Choose another one.');
       await assign(target, found.id);
-      if (alive.current) { setRows(list); setInUse(found.id); setStatus(`Using ${found.name.split('__')[0]!.replace(/_/g, ' ')}`); }
+      if (alive.current) { setRows(list); setInUse(found.id); setStatus(`Using ${found.name.split('__')[0]!.replace(/_/g, ' ')}`); if (found.id !== before.id) setUndo(before); }
+    });
+    const undoChange = () => void run(async () => {
+      if (!undo) return;
+      await assign(target, undo.id);
+      if (alive.current) { setInUse(undo.id); setStatus(`Back to ${undo.name}`); setUndo(null); }
     });
     return <section aria-label="User characters library" className="space-y-3 rounded-lg border-t border-ink/10 pt-3 text-ink">
       <div><h3 className="flex items-center gap-1.5 text-xs font-bold"><PersonStanding size={15} />My character</h3>
@@ -178,9 +186,9 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
       <div className="flex items-center gap-3 rounded-lg border border-ink/10 p-2" aria-label="Character in use">
         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-ink/5">{row?.thumbnail ? <img src={row.thumbnail} alt={name} className="h-full w-full object-contain" /> : inUse !== undefined && !row ? <AvatarSketch look={{ ...DEFAULT_AVATAR_LOOK, body: (inUse?.startsWith('builtin:') ? inUse.slice(8) : 'robot') as BodyId }} className="h-full w-full" /> : <PersonStanding size={30} strokeWidth={1.25} className="text-ink/50" />}</div>
         <div className="min-w-0 flex-1"><span className="block truncate text-xs font-bold" title={name}>{inUse === undefined ? '…' : name}</span><span className="mt-0.5 block text-[10px] text-ink/50">In use</span></div>
-        <button type="button" aria-label="Change character" title="Choose another character" disabled={busy} onClick={change} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-ink px-2.5 py-2 text-xs font-bold text-paper disabled:opacity-40">{busy ? <LoaderCircle size={13} className="animate-spin" /> : <Repeat size={13} />}Change</button>
+        <button type="button" aria-label="Change avatar" title="Choose another avatar: the same window as Settings › Avatar" disabled={busy} onClick={change} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-ink px-2.5 py-2 text-xs font-bold text-paper disabled:opacity-40">{busy ? <LoaderCircle size={13} className="animate-spin" /> : <Repeat size={13} />}Change avatar…</button>
       </div>
-      {status ? <p role="status" className="break-words text-[11px] leading-relaxed text-ink/60">{status}</p> : null}{error ? <p role="alert" className="text-xs text-red-600">{error}</p> : null}
+      {status ? <p role="status" className="break-words text-[11px] leading-relaxed text-ink/60">{status}{undo ? <> · <button type="button" disabled={busy} onClick={undoChange} className="font-bold text-ink underline disabled:opacity-40">Undo</button></> : null}</p> : null}{error ? <p role="alert" className="text-xs text-red-600">{error}</p> : null}
     </section>;
   }
   return <section aria-label={`User ${section} library`} className={`space-y-3 rounded-lg border-t border-ink/10 pt-3 text-ink ${dragging ? 'ring-2 ring-sky-400' : ''}`}

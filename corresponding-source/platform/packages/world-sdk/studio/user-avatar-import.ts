@@ -119,6 +119,15 @@ function straightenArms(byName: Map<string, Bone>): 't-from-a' | undefined {
 }
 
 /** Canonical world-aligned bind axes let native clips and imported motion share the existing runtime. */
+/**
+ * The character's own height in metres, so short and tall people stay as made (AV19b): a file in metres
+ * (0.5–2.6) keeps its height, one in centimetres (50–260) is converted, anything else is drawn 1.8 m tall.
+ */
+export function realHeight(raw: number): number {
+  const metres = raw >= .5 && raw <= 2.6 ? raw : raw >= 50 && raw <= 260 ? raw / 100 : 1.8;
+  return Math.round(metres * 1000) / 1000;
+}
+
 export function canonicalCharacter(root: Group): { root: Group; joints: NonNullable<UserAvatarMetadata['joints']>; height: number; restPose?: 't-from-a' } {
   const meshes: SkinnedMesh[] = [];
   root.traverse(node => { if ((node as SkinnedMesh).isSkinnedMesh) meshes.push(node as SkinnedMesh); });
@@ -158,7 +167,7 @@ export function canonicalCharacter(root: Group): { root: Group; joints: NonNulla
   }
   const rawHeight = bounds.max.y - bounds.min.y;
   if (!Number.isFinite(rawHeight) || rawHeight <= 0) throw new Error('Character bounds are invalid.');
-  const height = 1.8, scale = height / rawHeight;
+  const height = realHeight(rawHeight), scale = height / rawHeight;
   if (height < .3 || height > 4) throw new Error('Character must be 0.3–4 metres tall after centimetre conversion.');
   const origin = new Vector3((bounds.min.x + bounds.max.x) / 2, bounds.min.y, (bounds.min.z + bounds.max.z) / 2);
   const joints = source.map(bone => {

@@ -1,6 +1,6 @@
 import { Bone, BufferAttribute, BufferGeometry, Group, MeshStandardMaterial, Skeleton, SkinnedMesh, Vector3 } from 'three';
 import { expect, it } from 'vitest';
-import { canonicalCharacter } from '../studio/user-avatar-import';
+import { canonicalCharacter, realHeight } from '../studio/user-avatar-import';
 it('normalizes numbered namespaces, duplicate hierarchy aliases and character height', () => {
   const root = new Group(), bones: Bone[] = [];
   const add = (name: string, parent?: Bone) => { const bone = new Bone(); bone.name = 'mixamorig12' + name; (parent ?? root).add(bone); bones.push(bone); return bone; };
@@ -13,12 +13,21 @@ it('normalizes numbered namespaces, duplicate hierarchy aliases and character he
   geometry.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(12), 4)); geometry.setAttribute('skinWeight', new BufferAttribute(new Float32Array([1,0,0,0, 1,0,0,0, 1,0,0,0]), 4));
   const mesh = new SkinnedMesh(geometry, new MeshStandardMaterial()); root.add(mesh); root.updateMatrixWorld(true); mesh.bind(new Skeleton(bones));
   const character = canonicalCharacter(root);
-  expect(character.height).toBe(1.8);
+  expect(character.height).toBe(2); // 200 centimetres: the character's own height, in metres
   expect(character.joints.filter(joint => joint.name === 'Hips')).toHaveLength(1);
   expect(character.joints.find(joint => joint.name === 'Spine')?.parent).toBe('Hips');
   expect(character.joints.every(joint => joint.parent !== joint.name)).toBe(true);
   const output = character.root.children[0] as SkinnedMesh;
-  expect(output.geometry.getAttribute('position').getY(2)).toBeCloseTo(1.8);
+  expect(output.geometry.getAttribute('position').getY(2)).toBeCloseTo(2);
+});
+
+it('keeps a character\'s real height: metres stay, centimetres convert, odd sizes become 1.8 m', () => {
+  expect(realHeight(1.62)).toBe(1.62);
+  expect(realHeight(1.95)).toBe(1.95);
+  expect(realHeight(155)).toBe(1.55);
+  expect(realHeight(7)).toBe(1.8);
+  expect(realHeight(.05)).toBe(1.8);
+  expect(realHeight(1000)).toBe(1.8);
 });
 
 /** A metre-scale humanoid whose arms hang `drop` degrees below the shoulder line; one vertex rides each hand. */
