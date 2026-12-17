@@ -14,6 +14,8 @@ import type {
   CharacterShading,
   CharacterStage,
   CharacterStageInfo,
+  ExportCount,
+  ExportOptions,
   CharacterViewMode,
 } from '@genvr/runtime/character';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -39,6 +41,11 @@ export interface CharacterVersion {
 }
 
 /** Board A25b Cover picture: framing, background and pose of the picture. */
+/** Board A25b Take pictures: the fixed cameras round the character, in degrees (90 = its left side). */
+export const VIEW_TURN = { front: 0, 'three-quarter': 45, side: 90, back: 180 } as const;
+export type CharacterView = keyof typeof VIEW_TURN;
+export const CHARACTER_VIEWS = Object.keys(VIEW_TURN) as CharacterView[];
+
 export interface CoverOptions {
   framing: 'full' | 'bust' | 'face';
   background: 'studio' | 'clear';
@@ -102,6 +109,14 @@ export interface CharacterEditor {
   save: (as?: string) => Promise<{ name: string; created: boolean } | null>;
   /** Board A25b Cover picture: a new picture of the open, saved character (no new version). */
   takeCover: (options: CoverOptions) => Promise<void>;
+  /** Board A25b Take pictures: the views (front, side, back…) at the cover's camera, kept in the character's folder. */
+  takeViews: (options: CoverOptions & { views: readonly CharacterView[] }) => Promise<string[]>;
+  /** Board A25 Export character: one GLB kept in the character's own folder on this computer. */
+  exportModel: (options: ExportOptions) => Promise<{ file: string; bytes: number; count: ExportCount }>;
+  /** Board A25 project ZIP: recipe, cover, views and models of the character in one file in its folder. */
+  packProject: () => Promise<{ file: string; bytes: number; files: string[] }>;
+  /** True when the body is a model imported on this computer (its files never leave it). */
+  importedBody: boolean;
   /** Board A25 Show in folder: the character's folder (or the whole folder) in Finder / Explorer; null when not possible. */
   reveal: ((id?: string) => Promise<void>) | null;
   /** Board A30 right-click: Forget keeps the files (returns what Undo needs); Rename keeps the versions. */
@@ -266,8 +281,8 @@ export function useCharacterEditor(): CharacterEditor {
   }, []);
 
   /** The stage picture for My characters; "studio" paints a soft backdrop behind the character. */
-  const picture = useCallback(async (framing: CoverOptions['framing'], background: CoverOptions['background']) => {
-    const raw = await stage.current?.capturePreview({ width: 256, height: 256, framing });
+  const picture = useCallback(async (framing: CoverOptions['framing'], background: CoverOptions['background'], size = 256, turn = 0, limit = 270_000) => {
+    const raw = await stage.current?.capturePreview({ width: size, height: size, framing, ...(turn ? { turn } : {}) });
     if (!raw) return undefined;
     let out = raw;
     if (background === 'studio') {
@@ -275,16 +290,17 @@ export function useCharacterEditor(): CharacterEditor {
       image.src = raw;
       await image.decode();
       const canvas = document.createElement('canvas');
-      canvas.width = 256; canvas.height = 256;
+      canvas.width = size; canvas.height = size;
       const paint = canvas.getContext('2d');
       if (paint) {
-        const backdrop = paint.createRadialGradient(128, 110, 20, 128, 128, 190);
+        const k = size / 256;
+        const backdrop = paint.createRadialGradient(128 * k, 110 * k, 20 * k, 128 * k, 128 * k, 190 * k);
         backdrop.addColorStop(0, '#4a4e57'); backdrop.addColorStop(1, '#1c1e23');
-        paint.fillStyle = backdrop; paint.fillRect(0, 0, 256, 256); paint.drawImage(image, 0, 0, 256, 256);
+        paint.fillStyle = backdrop; paint.fillRect(0, 0, size, size); paint.drawImage(image, 0, 0, size, size);
         out = canvas.toDataURL('image/png');
       }
     }
-    return /^data:image\/(webp|png);base64,/.test(out) && out.length < 270_000 ? out : undefined;
+    return /^data:image\/(webp|png);base64,/.test(out) && out.length < limit ? out : undefined;
   }, []);
 
   const save = useCallback(async (as?: string): Promise<{ name: string; created: boolean } | null> => {
@@ -422,6 +438,54 @@ export function useCharacterEditor(): CharacterEditor {
     await reloadLibrary().catch(() => {});
   }, [saved, recipe, library, clip, picture, reloadLibrary]);
 
+  /** The open character as saved in the folder; files made from it go into its folder. */
+  const savedHere = useCallback((what: string) => {
+    const same = saved.find((entry) => entry.recipe.name === recipe.name);
+    if (!same) throw new Error(`Save the character first; ${what} belong to a saved character.`);
+    return same;
+  }, [saved, recipe.name]);
+
+  const takeViews = useCallback(async ({ framing, background, pose, views }: CoverOptions & { views: readonly CharacterView[] }) => {
+    const same = savedHere('views');
+    if (!library?.keep) throw new Error('Views need the characters folder.');
+    const was = clip, relax = pose === 'relaxed' && was !== 'Idle';
+    if (relax) { stage.current?.play('Idle'); await new Promise((done) => window.setTimeout(done, 600)); }
+    const files: string[] = [];
+    try {
+      for (const view of views) {
+        const shot = await picture(framing, background, 512, VIEW_TURN[view], 3_000_000);
+        if (!shot || !shot.startsWith('data:image/png')) throw new Error(`The ${view} picture could not be taken.`);
+        files.push((await library.keep(same.id, 'view', `${view}-${framing}`, shot)).file);
+      }
+    } finally {
+      if (relax) stage.current?.play(was);
+    }
+    return files;
+  }, [savedHere, library, clip, picture]);
+
+  const exportModel = useCallback(async (options: ExportOptions) => {
+    const same = savedHere('exports');
+    if (!library?.keep) throw new Error('Export needs the characters folder.');
+    const now = stage.current;
+    if (!now) throw new Error('The character is not on the stage yet.');
+    const made = await now.exportModel(options);
+    const bytes = new Uint8Array(made.glb);
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    // One Studio message carries 16 MB: the model goes in parts of 8 MB of text.
+    const data = btoa(text), size = 8 * 1024 * 1024, parts = Math.max(1, Math.ceil(data.length / size));
+    const name = `${same.id.replace(/-[0-9a-f]{6}$/, '')}-${options.detail}`.slice(0, 60);
+    let kept: { file: string; bytes: number } | null = null;
+    for (let part = 0; part < parts; part++) kept = await library.keep(same.id, 'model', name, data.slice(part * size, (part + 1) * size), { part, parts });
+    return { ...kept!, count: made.count };
+  }, [savedHere, library]);
+
+  const packProject = useCallback(async () => {
+    const same = savedHere('projects');
+    if (!library?.pack) throw new Error('The project ZIP needs the characters folder.');
+    return library.pack(same.id);
+  }, [savedHere, library]);
+
   const reveal = useMemo(() => (library?.reveal ? async (id?: string) => { await library.reveal!(id); } : null), [library]);
 
   const forget = useCallback(async (id: string) => {
@@ -523,6 +587,10 @@ export function useCharacterEditor(): CharacterEditor {
     saved,
     save,
     takeCover,
+    takeViews,
+    exportModel,
+    packProject,
+    importedBody: recipe.body.startsWith('user.'),
     reveal,
     forget,
     restore,

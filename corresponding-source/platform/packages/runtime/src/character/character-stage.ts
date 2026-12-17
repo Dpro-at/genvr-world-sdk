@@ -57,6 +57,7 @@ import {
 import type { RigBone } from '@genvr/core-library';
 import { clipTilt, createGenvrAvatar, fixedClip, type GenvrAvatar } from '../avatar.js';
 import { FACE_DIRECTIONS, ViewCube, type ViewFace } from '../view-cube.js';
+import { exportGlb, exportTree, type ExportCount, type ExportOptions } from './character-export.js';
 import { boneRoles, shapedBody, shapeSkin, type BoneRole, type ShapeBone, type ShapeOutput } from './shape.js';
 import { measureBody, type BodyMeasurements } from './measure.js';
 import { sculptFace, type FaceAnchor, type FaceFrame } from './face-sculpt.js';
@@ -155,7 +156,10 @@ export interface CharacterStage {
   unproject(x: number, y: number, through: readonly number[]): [number, number, number];
   /** Manual eyelid inspection: null restores automatic blinking. */
   setEyeClosure(amount: number | null): void;
-  capturePreview(options?: {width:number;height:number;framing:'full'|'bust'|'face';anchor?:number}): Promise<string>;
+  /** `turn`: degrees the camera goes round the character (90 its left side, 180 its back). */
+  capturePreview(options?: {width:number;height:number;framing:'full'|'bust'|'face';anchor?:number;turn?:number}): Promise<string>;
+  /** Board A25 Export character: the character as one GLB in its rest pose, and what is in it. The stage is not changed. */
+  exportModel(options: ExportOptions): Promise<{ glb: ArrayBuffer; count: ExportCount }>;
   setEnvironment(environment: Object3D | null): void;
   frameAvatar(framing: 'full' | 'bust' | 'face', horizontalAnchor?: number): void;
   resetView(): void;
@@ -1572,12 +1576,27 @@ export async function createCharacterStage({
       const oldCamera=camera.clone(),oldTarget=controls.target.clone(),oldPortrait=portrait,oldAnchor=portraitAnchor,oldRenderTarget=renderer.getRenderTarget();
       const target=new RenderTarget(width,heightPx,{type:UnsignedByteType});target.texture.colorSpace=SRGBColorSpace;
       let pixels:Promise<import('three').TypedArray>;
-      try{portraitSize={width,height:heightPx};camera.aspect=width/heightPx;camera.updateProjectionMatrix();frameAvatar(options?.framing??portrait??'full',options?.anchor??portraitAnchor);renderer.setRenderTarget(target);renderer.render(scene,camera);pixels=renderer.readRenderTargetPixelsAsync(target,0,0,width,heightPx);}
+      try{portraitSize={width,height:heightPx};camera.aspect=width/heightPx;camera.updateProjectionMatrix();frameAvatar(options?.framing??portrait??'full',options?.anchor??portraitAnchor);if(options?.turn){const offset=camera.position.clone().sub(controls.target).applyAxisAngle(new Vector3(0,1,0),options.turn*Math.PI/180);camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);}renderer.setRenderTarget(target);renderer.render(scene,camera);pixels=renderer.readRenderTargetPixelsAsync(target,0,0,width,heightPx);}
       catch(error){target.dispose();throw error;}
       finally{renderer.setRenderTarget(oldRenderTarget);portraitSize=null;camera.copy(oldCamera);controls.target.copy(oldTarget);portrait=oldPortrait;portraitAnchor=oldAnchor;controls.update();}
       try{const source=await pixels;const bytes=previewRGBA(source as Uint8Array,width,heightPx,backend==='WebGL');
         const canvas=document.createElement('canvas');canvas.width=width;canvas.height=heightPx;canvas.getContext('2d')!.putImageData(new ImageData(bytes,width,heightPx),0,0);return canvas.toDataURL('image/png');
       }finally{target.dispose();}
+    },
+    async exportModel(options) {
+      if (disposed) throw new Error('Character stage closed.');
+      const mesh = avatar.mesh;
+      if (!mesh?.skeleton) throw new Error('This body has no skeleton to export.');
+      const idle = clips.find((one) => one.name === recipe.animations.idle) ?? clips.find((one) => one.name === 'Idle') ?? null;
+      const own = base && base.mesh === mesh ? base : null;
+      const made = exportTree({
+        root: avatar.root,
+        skeleton: mesh.skeleton,
+        ...(own ? { body: { mesh, geometry: own.owned, material: own.material, undressed: dressed && dressed.mesh === mesh ? { index: dressed.index, groups: dressed.groups } : null } } : {}),
+        options,
+        idle,
+      });
+      return { glb: await exportGlb(made.tree, made.animations, options.detail), count: made.count };
     },
     setEnvironment(next) { if (environment) scene.remove(environment); environment = next; if (next) scene.add(next); },
     frameAvatar,

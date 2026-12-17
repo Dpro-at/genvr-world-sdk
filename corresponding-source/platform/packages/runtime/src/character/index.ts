@@ -36,3 +36,4 @@ export {
   type MusclePaint,
   type PaintStroke,
 } from './human/paint.js';
+export { EXPORT_DETAILS, EXPORT_DETAIL_SHARE, EXPORT_TEXTURE_SIZE, MAX_EXPORT_BYTES, exportGlb, exportTree, restMatrices, simplifyGeometry, type ExportCount, type ExportDetail, type ExportOptions } from './character-export.js';

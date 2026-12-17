@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Archive, Check, ChevronDown, Copy, Download, FolderOpen, History, Image as ImageIcon, Pencil, Plus, Save, Search, Upload, type LucideIcon } from 'lucide-react';
-import type { CharacterEditor, CharacterVersion, CoverOptions, SavedRecipe } from './use-character-editor';
+import { Archive, Box, Check, ChevronDown, Copy, Download, FileArchive, FolderOpen, History, Image as ImageIcon, Pencil, Plus, Save, Search, Upload, type LucideIcon } from 'lucide-react';
+import { EXPORT_DETAILS, MAX_EXPORT_BYTES, type ExportDetail, type ExportOptions } from '@genvr/runtime/character';
+import { CHARACTER_VIEWS, type CharacterEditor, type CharacterVersion, type CoverOptions, type SavedRecipe } from './use-character-editor';
 
 /** The sheets Save ▾ and the saved list open (board A25b). */
-export type SaveSheet = { kind: 'versions'; id: string; name: string } | { kind: 'cover' } | { kind: 'saveAs' } | null;
+export type SaveSheet = { kind: 'versions'; id: string; name: string } | { kind: 'cover' } | { kind: 'saveAs' } | { kind: 'export' } | null;
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
 const keyName = (key: string, shift = false) => (isMac ? `${shift ? '⇧' : ''}⌘${key}` : `Ctrl+${shift ? 'Shift+' : ''}${key}`);
@@ -64,9 +65,12 @@ function MenuItem({ icon: Icon, label, keys, disabled, why, onClick }: { icon: L
   </button>;
 }
 
+/** "3.2 MB", "820 KB". */
+export const sizeText = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+
 /**
- * Board A25 Save ▾: Save · Save as… · Versions… · Take cover picture… · Export recipe · Import recipe · Show in folder.
- * Export character (one model file) comes with phase P8. ⌘S / Ctrl+S saves the character while the Avatar tab is open.
+ * Board A25 Save ▾: Save · Save as… · Versions… · Take cover picture… · Export character… · Export project (ZIP) ·
+ * Export recipe · Import recipe · Show in folder. ⌘S / Ctrl+S saves and ⌘E / Ctrl+E exports while the Avatar tab is open.
  */
 export function SaveMenu({ editor, isSaved, openSheet, onMessage }: { editor: CharacterEditor; isSaved: boolean; openSheet: (sheet: SaveSheet) => void; onMessage: (text: string, undo?: () => void) => void }) {
   const [open, setOpen] = useState(false);
@@ -85,7 +89,10 @@ export function SaveMenu({ editor, isSaved, openSheet, onMessage }: { editor: Ch
   useEffect(() => {
     // Capture phase: inside the Avatar tab ⌘S saves the character, not the whole place.
     const key = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's' || event.altKey) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === 'e' && !event.shiftKey) { event.preventDefault(); event.stopImmediatePropagation(); latest.current.openSheet({ kind: 'export' }); return; }
+      if (key !== 's') return;
       event.preventDefault(); event.stopImmediatePropagation();
       if (event.shiftKey) latest.current.openSheet({ kind: 'saveAs' }); else latest.current.save();
     };
@@ -105,6 +112,10 @@ export function SaveMenu({ editor, isSaved, openSheet, onMessage }: { editor: Ch
       <div className="my-1 border-t border-ink/10" />
       <MenuItem icon={History} label="Versions…" disabled={!current || !inFolder} why="Save the character in the Characters folder first" onClick={run(() => current && openSheet({ kind: 'versions', id: current.id, name: current.recipe.name }))} />
       <MenuItem icon={ImageIcon} label="Take cover picture…" disabled={!current || !inFolder} why="Save the character in the Characters folder first" onClick={run(() => openSheet({ kind: 'cover' }))} />
+      <div className="my-1 border-t border-ink/10" />
+      <MenuItem icon={Box} label="Export character…" keys={keyName('E')} disabled={!current || !inFolder} why="Save the character in the Characters folder first" onClick={run(() => openSheet({ kind: 'export' }))} />
+      <MenuItem icon={FileArchive} label="Export project (ZIP)" disabled={!current || !inFolder} why="Save the character in the Characters folder first"
+        onClick={run(() => { editor.packProject().then((made) => onMessage(`Project ZIP kept in the character's folder (${sizeText(made.bytes)}, ${made.files.length} files).`)).catch((e: unknown) => onMessage(errorText(e, 'The ZIP could not be made.'))); })} />
       <div className="my-1 border-t border-ink/10" />
       <MenuItem icon={Download} label="Export recipe" onClick={run(() => downloadRecipe(editor))} />
       <MenuItem icon={Upload} label="Import recipe" onClick={run(pick)} />
@@ -184,18 +195,61 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
 /** Board A25b Cover picture: fixed cameras; the picture is used in My characters and when an agent shows the character. */
 export function CoverSheet({ editor, close, onMessage }: { editor: CharacterEditor; close: () => void; onMessage: (text: string) => void }) {
   const [options, setOptions] = useState<CoverOptions>({ framing: 'full', background: 'studio', pose: 'current' });
+  const [views, setViews] = useState<'cover' | 'views'>('cover');
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const set = <K extends keyof CoverOptions>(key: K) => (value: CoverOptions[K]) => setOptions((o) => ({ ...o, [key]: value }));
   const take = () => {
     setBusy(true); setError(null);
-    editor.takeCover(options).then(() => { onMessage(`New cover picture for "${editor.recipe.name}".`); close(); })
+    editor.takeCover(options)
+      .then(() => (views === 'views' ? editor.takeViews({ ...options, views: CHARACTER_VIEWS }) : []))
+      .then((kept) => { onMessage(kept.length ? `New cover picture and ${kept.length} views for "${editor.recipe.name}", in its folder.` : `New cover picture for "${editor.recipe.name}".`); close(); })
       .catch((e: unknown) => setError(errorText(e, 'The picture could not be taken.'))).finally(() => setBusy(false));
   };
   return <Sheet title="Cover picture" note="Used as the picture in My characters and when an agent shows this character."
-    footer={<><button type="button" className={quiet} onClick={close}>Cancel</button><button type="button" className={main} disabled={busy} onClick={take}>{busy ? 'Taking…' : 'Take picture'}</button></>}>
+    footer={<><button type="button" className={quiet} onClick={close}>Cancel</button><button type="button" className={main} disabled={busy} onClick={take}>{busy ? 'Taking…' : views === 'views' ? 'Take pictures' : 'Take picture'}</button></>}>
     <Choice label="Camera" value={options.framing} options={[['full', 'Full body'], ['bust', 'Half body'], ['face', 'Head']]} onChange={set('framing')} />
     <Choice label="Background" value={options.background} options={[['studio', 'Studio'], ['clear', 'Clear']]} onChange={set('background')} />
     <Choice label="Look" value={options.pose} options={[['current', 'Current pose'], ['relaxed', 'Relaxed']]} onChange={set('pose')} />
+    <Choice label="Pictures" value={views} options={[['cover', 'Cover only'], ['views', 'Cover + 4 views']]} onChange={setViews} />
+    {views === 'views' ? <p className="text-[11px] text-ink/55">Front, three-quarter, side and back at this camera, kept as pictures in the character's folder.</p> : null}
+    {error ? <p role="alert" className="text-[11px] font-semibold text-ink">{error}</p> : null}
+  </Sheet>;
+}
+
+/**
+ * Board A25 Export character: one GLB in the character's folder on this computer. Detail Full/Medium/Light, and what
+ * goes in: face shapes, clothes, the idle move. The size is checked against what one Studio message carries.
+ */
+export function ExportSheet({ editor, close, onMessage }: { editor: CharacterEditor; close: () => void; onMessage: (text: string) => void }) {
+  const [options, setOptions] = useState<ExportOptions>({ detail: 'full', face: true, clothes: true, idle: true });
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const saved = editor.saved.some((entry) => entry.recipe.name === editor.recipe.name);
+  const info = editor.info;
+  const go = () => {
+    setBusy(true); setError(null); setDone(null);
+    editor.exportModel(options).then((made) => {
+      const line = `${made.count.bones} bones · ${Math.round(made.count.triangles / 100) / 10}k triangles${made.count.faceShapes ? ` · ${made.count.faceShapes} face shapes` : ''}${made.count.move ? ` · ${made.count.move}` : ''} · ${sizeText(made.bytes)}`;
+      setDone(line);
+      onMessage(`Exported "${editor.recipe.name}" into its folder: ${line}.`);
+    }).catch((e: unknown) => setError(errorText(e, 'The model could not be exported.'))).finally(() => setBusy(false));
+  };
+  const include = (key: 'face' | 'clothes' | 'idle', label: string, why?: string) => (
+    <label className={`flex items-center gap-2 text-[11px] font-semibold ${why ? 'text-ink/40' : 'text-ink/75'}`} title={why}>
+      <input type="checkbox" checked={options[key] && !why} disabled={Boolean(why)} onChange={(e) => setOptions((o) => ({ ...o, [key]: e.target.checked }))} className="accent-current" />{label}
+    </label>);
+  return <Sheet title={`Export ${editor.recipe.name}`} note="One model file (GLB) in the character's folder on this computer. Show in folder finds it."
+    footer={<><button type="button" className={quiet} onClick={close}>{done ? 'Close' : 'Cancel'}</button>
+      <button type="button" className={main} disabled={busy || !saved} title={saved ? undefined : 'Save the character first'} onClick={go}>{busy ? 'Exporting…' : 'Export'}</button></>}>
+    <Choice<ExportDetail> label="Detail" value={options.detail} options={EXPORT_DETAILS.map((d) => [d, d === 'full' ? 'Full' : d === 'medium' ? 'Medium' : 'Light'] as [ExportDetail, string])} onChange={(detail) => setOptions((o) => ({ ...o, detail }))} />
+    <div className="flex flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-wide text-ink/50">Includes</span>
+      {include('face', 'Face shapes', info && !info.expressionSupported ? 'This body has no face shapes' : undefined)}
+      {include('clothes', 'Clothes')}
+      {include('idle', 'Idle move')}
+    </div>
+    <p className="text-[11px] text-ink/55">{info ? `${info.bones} bones · about ${Math.round((info.faces * (options.detail === 'full' ? 1 : options.detail === 'medium' ? 0.5 : 0.25)) / 100) / 10}k triangles` : 'Counting…'} · at most {MAX_EXPORT_BYTES / 1048576} MB</p>
+    {editor.importedBody ? <p className="text-[11px] font-semibold text-ink/70">Made from a model imported on this computer: the file stays on this computer.</p> : null}
+    {done ? <p role="status" className="text-[11px] font-semibold text-ink">Exported: {done}</p> : null}
     {error ? <p role="alert" className="text-[11px] font-semibold text-ink">{error}</p> : null}
   </Sheet>;
 }

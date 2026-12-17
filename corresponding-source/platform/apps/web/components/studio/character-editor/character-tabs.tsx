@@ -19,7 +19,7 @@ import { MeasureView } from './body-measure';
 import { FaceTab } from './face-edit';
 import { HairTab } from './hair-edit';
 import { ClothesTab } from './clothes-edit';
-import { CoverSheet, SaveAsSheet, SaveMenu, SavedCharacters, VersionsSheet, type SaveSheet } from './save-menu';
+import { CoverSheet, ExportSheet, SaveAsSheet, SaveMenu, SavedCharacters, VersionsSheet, type SaveSheet } from './save-menu';
 
 type Tab = 'look' | 'shape' | 'face' | 'hair' | 'clothes' | 'colours' | 'voice' | 'saved';
 const TABS: ReadonlyArray<{ id: Tab; label: string; icon: LucideIcon }> = [
@@ -177,6 +177,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
       {sheet?.kind === 'versions' ? <VersionsSheet key={sheet.id} editor={editor} id={sheet.id} name={sheet.name} close={() => setSheet(null)} onMessage={say} /> : null}
       {sheet?.kind === 'cover' ? <CoverSheet editor={editor} close={() => setSheet(null)} onMessage={say} /> : null}
       {sheet?.kind === 'saveAs' ? <SaveAsSheet editor={editor} close={() => setSheet(null)} onMessage={say} /> : null}
+      {sheet?.kind === 'export' ? <ExportSheet editor={editor} close={() => setSheet(null)} onMessage={say} /> : null}
       {content[tab]}</div>
   </div>;
 }

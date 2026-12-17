@@ -22,6 +22,8 @@ export function characterFolderLibrary(bridge: LiveStudioOptions): Library {
     versions: avatar => call('versions', { avatar }),
     version: (avatar, version) => call('version', { avatar, version }),
     cover: (avatar, cover) => call('cover', { avatar, cover }),
+    keep: (avatar, kind, name, data, part) => call('keep', { avatar, kind, name, data, ...(part ? { part: part.part, parts: part.parts } : {}) }),
+    pack: avatar => call('pack', { avatar }),
     reveal: avatar => call('reveal', avatar ? { avatar } : {}),
     forget: avatar => call('forget', { avatar }),
     restore: kept => call('restore', { kept }),

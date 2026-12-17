@@ -7,6 +7,8 @@ import {
 } from '../components/studio/character-editor/pose-edit';
 import { FaceKey, POSE_FACES, READY_POSES, type ReadyPose } from '@genvr/contracts';
 import { labStandPose } from '@genvr/runtime';
+import { EXPORT_DETAILS, type ExportDetail } from '@genvr/runtime/character';
+import { CHARACTER_VIEWS, type CharacterView } from '../components/studio/character-editor/use-character-editor';
 import { GARMENT_FITS, GARMENT_STYLES, OUTFIT_SLOTS, READY_OUTFITS, type Garment, type OutfitSlot, type ReadyOutfit } from '@genvr/contracts';
 import { BEARD_CARD_STYLES, BROW_CARD_STYLES, HAIR_CARD_STYLES, HAIR_COLOURS, type HairDo } from '@genvr/contracts';
 import { facePointLabel, facePointOf, newPointId, withFacePoint, withoutFacePoint } from '../components/studio/character-editor/face-points';
@@ -22,7 +24,7 @@ export const avatarStudioBridge = {
 };
 
 type Input = {
-  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set' | 'hair' | 'hair_set' | 'clothes' | 'clothes_set' | 'clothes_check' | 'pose' | 'pose_set' | 'pose_keep' | 'pose_forget' | 'motion_play' | 'face_track';
+  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set' | 'hair' | 'hair_set' | 'clothes' | 'clothes_set' | 'clothes_check' | 'pose' | 'pose_set' | 'pose_keep' | 'pose_forget' | 'motion_play' | 'face_track' | 'views' | 'export_model' | 'export_project';
   /** Board M19: a made motion (My motions id or name), its key 1–8 or the base move it replaces, once or loop. */
   motion?: string | undefined; slot?: number | undefined; replaces?: 'Idle' | 'Walk' | 'Run' | 'Jump' | undefined; once?: boolean | undefined;
   recipe?: Record<string, unknown> | undefined; view?: CharacterEditor['view'] | undefined; shading?: CharacterEditor['shading'] | undefined;
@@ -47,6 +49,9 @@ type Input = {
   pose_id?: string | undefined; release?: boolean | undefined; pose_name?: string | undefined; keep_face?: boolean | undefined;
   speed?: number | undefined; reverse?: boolean | undefined; paused?: boolean | undefined; time?: number | undefined;
   face_keys?: Array<{ at: number; face: string }> | null | undefined; confirm?: boolean | undefined;
+  /** Board A25: Export character (detail and what goes in), views at the cover's camera. */
+  detail?: string | undefined; with_face?: boolean | undefined; with_clothes?: boolean | undefined; with_idle?: boolean | undefined;
+  views?: string[] | undefined;
   expression?: 'neutral' | 'smile' | 'angry' | 'sad' | 'surprised' | 'thinking' | undefined; clip?: string | undefined;
 };
 
@@ -401,6 +406,25 @@ export function runAvatarStudio(input: Input): unknown {
     case 'cover': {
       const options = { framing: input.framing ?? 'full', background: input.background ?? 'studio', pose: input.pose ?? 'current' } as const;
       return editor.takeCover(options).then(() => ({ cover: editor.recipe.name, ...options }));
+    }
+    case 'views': {
+      const views = (input.views ?? CHARACTER_VIEWS) as CharacterView[];
+      const unknown = views.filter((view) => !(CHARACTER_VIEWS as string[]).includes(view));
+      if (unknown.length || !views.length) throw new Error(`Views are ${CHARACTER_VIEWS.join(', ')}.`);
+      const options = { framing: input.framing ?? 'full', background: input.background ?? 'studio', pose: input.pose ?? 'current' } as const;
+      return editor.takeViews({ ...options, views }).then((files) => ({ views: files, ...options }));
+    }
+    case 'export_model': {
+      // Board A25: Export is the owner's; an agent asks first and sends confirm only after the owner said yes.
+      if (input.confirm !== true) throw new Error('Exporting the character is the owner\'s choice: ask them, then send confirm: true.');
+      const detail = (input.detail ?? 'full') as ExportDetail;
+      if (!(EXPORT_DETAILS as readonly string[]).includes(detail)) throw new Error(`detail is ${EXPORT_DETAILS.join(', ')}.`);
+      return editor.exportModel({ detail, face: input.with_face ?? true, clothes: input.with_clothes ?? true, idle: input.with_idle ?? true })
+        .then((made) => ({ file: made.file, bytes: made.bytes, ...made.count, staysOnThisComputer: true }));
+    }
+    case 'export_project': {
+      if (input.confirm !== true) throw new Error('Exporting the project is the owner\'s choice: ask them, then send confirm: true.');
+      return editor.packProject().then((made) => ({ ...made, staysOnThisComputer: true }));
     }
     case 'measure': return measured(editor);
     case 'face': return faceOf(editor);

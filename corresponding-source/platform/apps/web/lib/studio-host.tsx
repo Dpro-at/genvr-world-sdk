@@ -56,6 +56,10 @@ export interface StudioHost {
     version?(avatar: string, version: string): Promise<{ version: string; savedAt: number; name: string; recipe: unknown }>;
     /** Board A25b Cover picture: a new picture for a saved character, without a new version. */
     cover?(avatar: string, cover: string): Promise<{ avatar: string }>;
+    /** Board A25 Export character / Take pictures: a GLB (base64, sent in parts) or a view PNG kept in the character's own folder. */
+    keep?(avatar: string, kind: 'model' | 'view', name: string, data: string, part?: { part: number; parts: number }): Promise<{ file: string; bytes: number }>;
+    /** Board A25 project ZIP: recipe, cover, views and models of one character in one file in its folder. */
+    pack?(avatar: string): Promise<{ file: string; bytes: number; files: string[] }>;
     /** Board A25 Show in folder (owner only): the character's folder, or the whole folder, in Finder / Explorer. */
     reveal?(avatar?: string): Promise<{ shown: boolean }>;
     /** Board A30 right-click Forget: out of the list, kept on disk; restore is its Undo. */

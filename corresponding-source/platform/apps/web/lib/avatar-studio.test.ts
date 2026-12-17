@@ -229,5 +229,23 @@ describe('avatar_studio (AV-01)', () => {
     expect(editor.recipe.faceTracks).toEqual({});
     off();
   });
+  it('takes the four views, and exports a model or the project only after the owner said yes (A25)', async () => {
+    const editor = {
+      ...fakeEditor(),
+      takeViews: vi.fn(async () => ['nilo-abcdef/views/front-full.png']),
+      exportModel: vi.fn(async () => ({ file: 'nilo-abcdef/export/nilo-light.glb', bytes: 900, count: { bones: 52, triangles: 3000, faceShapes: 52, meshes: 1, move: 'Idle' } })),
+      packProject: vi.fn(async () => ({ file: 'nilo-abcdef/export/nilo.zip', bytes: 2000, files: ['nilo.character.json'] })),
+    };
+    const off = avatarStudioBridge.register(editor as unknown as CharacterEditor);
+    expect(await runAvatarStudio({ action: 'views', views: ['front'] })).toMatchObject({ views: ['nilo-abcdef/views/front-full.png'], framing: 'full' });
+    expect(() => runAvatarStudio({ action: 'views', views: ['top'] as never })).toThrow(/Views are/);
+    expect(() => runAvatarStudio({ action: 'export_model', detail: 'light' })).toThrow(/owner's choice/);
+    expect(() => runAvatarStudio({ action: 'export_model', detail: 'tiny' as never, confirm: true })).toThrow(/detail is/);
+    expect(editor.exportModel).not.toHaveBeenCalled();
+    expect(await runAvatarStudio({ action: 'export_model', detail: 'light', with_face: false, confirm: true })).toMatchObject({ bones: 52, staysOnThisComputer: true });
+    expect(editor.exportModel).toHaveBeenCalledWith({ detail: 'light', face: false, clothes: true, idle: true });
+    expect(() => runAvatarStudio({ action: 'export_project' })).toThrow(/owner's choice/);
+    expect(await runAvatarStudio({ action: 'export_project', confirm: true })).toMatchObject({ file: 'nilo-abcdef/export/nilo.zip', staysOnThisComputer: true });
+    off();
+  });
 });
-
