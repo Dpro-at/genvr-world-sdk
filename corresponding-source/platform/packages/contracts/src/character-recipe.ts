@@ -1,6 +1,7 @@
 import { normalizeCharacterRig } from './character-rig-compatibility.js';
 import { z } from 'zod';
 import { BODY_MEASURES, BODY_MEASURE_INFO, BODY_SIZES, type BodyMeasure } from './body-measures.js';
+import { FacePoint, MAX_FACE_POINTS } from './face-edit.js';
 import {
   BodyId,
   BUILD_KEYS,
@@ -100,6 +101,8 @@ export const CharacterShape = z
       .default({}),
     /** Sizes held while other values change (board A31 pins): metres, by measure or `height`. */
     pins: z.partialRecord(z.enum(BODY_SIZES as [string, ...string[]]), z.number().min(0.02).max(4)).default({}),
+    /** Points moved on the face (boards A35/A36), in the head's own frame; any body with a head. */
+    facePoints: z.array(FacePoint).max(MAX_FACE_POINTS).default([]),
   })
   .strict();
 
@@ -128,6 +131,7 @@ export const NORMAL_CHARACTER_SHAPE: CharacterShape = {
   face: {},
   measures: {},
   pins: {},
+  facePoints: [],
 };
 
 /**

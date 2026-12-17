@@ -24,6 +24,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { CharacterEditor } from './use-character-editor';
 import { openAvatarTab } from './character-tabs';
+import { FaceOverlay } from './face-edit';
 
 /**
  * Stage backdrops (owner, CHAR-02: pick a background the character stands out on). `theme` follows the site's
@@ -204,6 +205,7 @@ export function CharacterStageView({
         </div>
       ) : null}
       <div ref={container} data-character-stage className="absolute inset-0" />
+      {compact ? null : <FaceOverlay editor={editor} />}
       {host.presentationOverlay?.()}
       {failed ? (
         <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm font-semibold text-ink/60">

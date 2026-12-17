@@ -14,8 +14,9 @@ const TAB_WORDS: Record<VoiceTab, { label: string; hint: string; icon: LucideIco
 };
 const VOICE_TAB_KEY = 'genvr.voicePicker.tab';
 import type { CharacterEditor } from './use-character-editor';
-import { BodySection, ColorSection, FaceSection, FolderQuestion, RecipeSection, ShapeSection } from './character-controls';
+import { BodySection, ColorSection, FolderQuestion, RecipeSection, ShapeSection } from './character-controls';
 import { MeasureView } from './body-measure';
+import { FaceTab } from './face-edit';
 import { CoverSheet, SaveAsSheet, SaveMenu, SavedCharacters, VersionsSheet, type SaveSheet } from './save-menu';
 
 type Tab = 'look' | 'shape' | 'face' | 'colours' | 'voice' | 'saved';
@@ -139,15 +140,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
     </div>
     <p className="text-[11px] text-ink/55">Right-click the avatar for colours, shape and the face close-up.</p>
   </div>;
-  const faceTab = <div className="space-y-3">
-    <div className="flex items-center gap-2"><span className="flex-1 text-[10px] font-semibold uppercase tracking-wide text-ink/50">Expression · try it on the face</span>
-      <button type="button" className="inline-flex size-7 items-center justify-center rounded-md hover:bg-ink/10" aria-label="Face close-up" title="Face close-up" onClick={() => editor.stage.current?.focusFace()}><Smile className="size-4" /></button></div>
-    {editor.info?.expressionSupported === false ? <p className="text-xs text-ink/60">This body has no face controls. Bodies marked “face” (for example Starter) have them.</p>
-      : <div role="radiogroup" aria-label="Expression" className="grid grid-cols-3 gap-1">{EXPRESSIONS.map((e) => <button key={e} type="button" role="radio" aria-checked={editor.info?.expression === e}
-        onClick={() => { if (host.presentAvatar) host.presentAvatar({ kind: 'expression', target: 'self', expression: e, duration: 60000 }); else editor.stage.current?.presentExpression(e); }}
-        className="rounded-lg border border-ink/10 py-2 text-xs font-semibold capitalize hover:bg-ink/5 aria-checked:border-ink aria-checked:bg-ink aria-checked:text-paper">{e}</button>)}</div>}
-    <div className="border-t border-ink/10 pt-2"><FaceSection editor={editor} /></div>
-  </div>;
+  const faceTab = <FaceTab editor={editor} />;
   const voiceTab = host.voicePicker ? <VoicePickerTab picker={host.voicePicker} avatarLive={host.avatarLive} /> : <div className="space-y-3 text-xs">
     <p className="text-[10px] font-semibold uppercase tracking-wide text-ink/50">Voice of this avatar</p>
     <p className="text-ink/60">The voice window has the voice library, Clone my voice, models and a bar to try a line in any language.</p>

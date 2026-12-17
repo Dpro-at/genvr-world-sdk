@@ -91,4 +91,32 @@ describe('avatar_studio (AV-01)', () => {
     expect(editor.applyBuild).toHaveBeenCalledWith('heavy');
     off();
   });
+  it('moves face points in mm, mirrors them, tries expressions and says a line (A35–A37)', () => {
+    const editor = fakeEditor();
+    const setFaceShapes = vi.fn(), setMouth = vi.fn();
+    Object.assign(editor.stage.current, { facePoints: () => ({ frame: { height: 0.25 }, points: [] }), setFaceShapes, setMouth });
+    (editor as { info: unknown }).info = { contract: { arkit: 52, speech: 'jaw' } };
+    const off = avatarStudioBridge.register(editor as unknown as CharacterEditor);
+    runAvatarStudio({ action: 'face_point', point: 'noseTip', move_mm: [0, -2.5, 5] });
+    const tip = editor.recipe.shape.facePoints.find((p) => p.id === 'noseTip')!;
+    expect(tip.move[1]).toBeCloseTo(-0.01, 4);
+    expect(tip.move[2]).toBeCloseTo(0.02, 4);
+    const read = runAvatarStudio({ action: 'face' }) as { points: Array<{ point: string; move_mm: number[] }>; headHeightMm: number };
+    expect(read.headHeightMm).toBe(250);
+    expect(read.points[0]!.move_mm).toEqual([0, -2.5, 5]);
+    // A named point back at rest leaves the recipe.
+    runAvatarStudio({ action: 'face_point', point: 'noseTip', move_mm: [0, 0, 0] });
+    expect(editor.recipe.shape.facePoints).toHaveLength(0);
+    runAvatarStudio({ action: 'face_point', point: 'new', u: 0.8, v: -0.3, move_mm: [1, 0, 0] });
+    expect(editor.recipe.shape.facePoints[0]!.id).toBe('p1');
+    expect(() => runAvatarStudio({ action: 'face_point', point: 'new', move_mm: [1, 0, 0] })).toThrow(/u .*v/);
+    runAvatarStudio({ action: 'face_clear' });
+    expect(editor.recipe.shape.facePoints).toEqual([]);
+    runAvatarStudio({ action: 'face_try', face_expression: 'smile', strength: 0.5 });
+    expect(setFaceShapes.mock.calls.at(-1)![0].mouthSmileLeft).toBeCloseTo(0.4, 5);
+    const said = runAvatarStudio({ action: 'say', line: 'Hello' }) as { seconds: number };
+    expect(said.seconds).toBeGreaterThan(0);
+    off();
+  });
 });
+

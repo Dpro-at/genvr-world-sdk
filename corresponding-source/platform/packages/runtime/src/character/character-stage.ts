@@ -45,7 +45,7 @@ import {
   type SkinnedMesh,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { MUSCLE_GROUPS, MUSCLE_ZONE_COLORS, checkCharacterContract, recipeLook, summarizeCharacterContract, type BodySize, type CharacterContractSummary, type CharacterRecipe, type CharacterShape } from '@genvr/contracts';
+import { MUSCLE_GROUPS, MUSCLE_ZONE_COLORS, checkCharacterContract, FACE_LANDMARK_NAMES, featurePoints, landmarkPoint, recipeLook, summarizeCharacterContract, type BodySize, type CharacterContractSummary, type CharacterRecipe, type CharacterShape } from '@genvr/contracts';
 import {
   CORE_ANIMATIONS,
   findBody,
@@ -58,6 +58,7 @@ import { clipTilt, createGenvrAvatar, fixedClip, type GenvrAvatar } from '../ava
 import { FACE_DIRECTIONS, ViewCube, type ViewFace } from '../view-cube.js';
 import { boneRoles, shapedBody, shapeSkin, type BoneRole, type ShapeBone, type ShapeOutput } from './shape.js';
 import { measureBody, type BodyMeasurements } from './measure.js';
+import { sculptFace, type FaceAnchor, type FaceFrame } from './face-sculpt.js';
 import { startMusclePaint, type MusclePaintMode } from './muscle-paint-mode.js';
 import type { MusclePaint } from './human/paint.js';
 import { armsOnlyIndex, viewModeSetup, type CharacterShading, type CharacterViewMode } from './view-modes.js';
@@ -156,6 +157,22 @@ export interface CharacterStage {
   /** Board A31 Show tapes: tapes and rulers on the body and a height ruler beside it; `focus` is drawn brighter. */
   setTapes(on: boolean, focus?: BodySize | null): void;
   /**
+   * Face points now (boards A35/A36): each point (and its mirror) on the drawn face in world space, and the head's
+   * frame; null on a body without a face to shape.
+   */
+  facePoints(): { frame: FaceFrame; points: Array<Omit<FaceAnchor, 'base' | 'at' | 'of'> & { world: [number, number, number] }> } | null;
+  /**
+   * A drag on the stage as a move of a face point, in head heights along the head's own axes (across, up, out of the
+   * face): across the screen from `from` to `to` (pixels), or out of the face with `depth` (Shift).
+   */
+  faceDrag(world: readonly number[], from: readonly [number, number], to: readonly [number, number], depth: boolean): [number, number, number];
+  /** Face-shape weights shown on the face over the clip (expression tries, blink, gaze); null for none. */
+  setFaceShapes(weights: Readonly<Record<string, number>> | null): void;
+  /** Shows every named face point (not only the moved ones) in `facePoints` while the Points view is open. */
+  setFaceMarks(on: boolean): void;
+  /** Where a screen point (pixels) falls on the face, in the head's frame (u across, v up); null off the face. */
+  faceSpot(x: number, y: number): { u: number; v: number } | null;
+  /**
    * The muscle paint tool (generated bodies): the character is replaced by the default boy, static, to paint
    * muscles on; `stopPaint` brings the character back.
    */
@@ -231,6 +248,10 @@ export async function createCharacterStage({
 }): Promise<CharacterStage> {
   let disposed=false;
   let eyeClosure = -1;
+  let face: { frame: FaceFrame; anchors: FaceAnchor[]; bone: number } | null = null;
+  let faceShapes: Readonly<Record<string, number>> | null = null;
+  let faceMarks = false;
+  const faceShapeKeys = new Set<string>();
   let currentExpression: AvatarExpression = 'neutral';
   const renderer = new WebGPURenderer({ antialias: true, alpha: true, forceWebGL });
   await renderer.init();
@@ -505,6 +526,31 @@ export async function createCharacterStage({
       },
       recipe.shape,
     );
+    // Face points (boards A35/A36) on a mesh body; our generated body has its own face shapes for the controls.
+    const generated = Boolean(base.mesh.userData.humanMaterial);
+    const fromControls = generated ? [] : featurePoints(recipe.shape.face);
+    const own = recipe.shape.facePoints;
+    // With the Points view open, the named points not moved yet are drawn too (they change nothing).
+    const marks = faceMarks ? FACE_LANDMARK_NAMES.filter((id) => !own.some((point) => point.id === id)).map((id) => landmarkPoint(id)) : [];
+    const points = [...fromControls, ...own, ...marks];
+    face = null;
+    if (base.hasModel && !generated) {
+      const bones = base.bones.map((bone, i) => {
+        const e = out.bind[i]!.elements;
+        return { role: bone.role, ...(bone.name ? { name: bone.name } : {}), at: [e[12]!, e[13]!, e[14]!] as const };
+      });
+      const sculpted = sculptFace(
+        { positions: out.positions, skinIndex: base.source.getAttribute('skinIndex').array, skinWeight: base.source.getAttribute('skinWeight').array, bones },
+        points,
+      );
+      const headBone = base.bones.findIndex((bone) => bone.role === 'head' && bone.name !== undefined && /Head$/.test(bone.name));
+      if (sculpted)
+        face = {
+          frame: sculpted.frame,
+          anchors: sculpted.anchors.filter((anchor) => anchor.of >= fromControls.length),
+          bone: Math.max(0, headBone >= 0 ? headBone : base.roles.indexOf('head')),
+        };
+    }
     measured = measureOut(out);
     const target = base.owned.getAttribute('position') as BufferAttribute;
     (target.array as Float32Array).set(out.positions);
@@ -861,6 +907,36 @@ export async function createCharacterStage({
   };
   const tmp = new Vector3();
 
+  /** Face-shape weights of the editor's tries on every mesh of the body that has them; shapes it set before go back to 0. */
+  const applyFaceShapes = () => {
+    const weights = faceShapes ?? {};
+    avatar.root.traverse((object) => {
+      const mesh = object as SkinnedMesh;
+      const names = mesh.morphTargetDictionary, influences = mesh.morphTargetInfluences;
+      if (!names || !influences) return;
+      for (const key of faceShapeKeys) { const i = names[key]; if (i !== undefined && !(key in weights)) influences[i] = 0; }
+      for (const [key, value] of Object.entries(weights)) { const i = names[key]; if (i !== undefined) influences[i] = Math.max(0, Math.min(1, value)); }
+    });
+    faceShapeKeys.clear();
+    for (const key of Object.keys(weights)) faceShapeKeys.add(key);
+  };
+  /** Bind space to world for the head (the same chain the skinning uses). */
+  const headToWorld = () => {
+    if (!base || !face) return null;
+    const bone = base.mesh.skeleton.bones[face.bone];
+    if (!bone) return null;
+    return bone.matrixWorld.clone().multiply(base.mesh.skeleton.boneInverses[face.bone]!).multiply(base.mesh.bindMatrix);
+  };
+  /** A screen point (pixels) on the plane through `through` that faces the camera. */
+  const screenToWorld = (x: number, y: number, through: readonly number[]): [number, number, number] => {
+    const width = Math.max(1, container.clientWidth), heightPx = Math.max(1, container.clientHeight);
+    const dir = new Vector3((x / width) * 2 - 1, -(y / heightPx) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
+    const normal = camera.getWorldDirection(new Vector3());
+    const point = new Vector3(through[0] ?? 0, through[1] ?? 0, through[2] ?? 0);
+    const t = point.sub(camera.position).dot(normal) / (dir.dot(normal) || 1e-6);
+    const hit = camera.position.clone().addScaledVector(dir, t);
+    return [hit.x, hit.y, hit.z];
+  };
   let painting: MusclePaintMode | null = null;
   renderer.setAnimationLoop(() => {
     clock.update();
@@ -881,6 +957,7 @@ export async function createCharacterStage({
       }
     // Screen eyes look at whoever watches the stage.
     if (!paused) { avatar.updateSprings(delta); avatar.setGazeTarget(camera.position); avatar.updateExpression(delta); }
+    if (faceShapes || faceShapeKeys.size) applyFaceShapes();
     const material = base?.material;
     const face = (Array.isArray(material) ? material[0] : material)?.userData.face as FaceUniforms | undefined;
     if (face) face.eyeClosure.value = eyeClosure;
@@ -932,6 +1009,53 @@ export async function createCharacterStage({
     measureShape(shape) {
       const out = shapeOf(shape);
       return (out && measureOut(out)?.sizes) ?? {};
+    },
+    facePoints() {
+      const toWorld = headToWorld();
+      if (!face || !toWorld) return null;
+      const v = new Vector3();
+      return {
+        frame: face.frame,
+        points: face.anchors.map(({ id, side, pinned, at }) => {
+          v.set(at[0], at[1], at[2]).applyMatrix4(toWorld);
+          return { id, side, pinned, world: [v.x, v.y, v.z] as [number, number, number] };
+        }),
+      };
+    },
+    faceDrag(world, from, to, depth) {
+      const toWorld = headToWorld();
+      if (!face || !toWorld) return [0, 0, 0];
+      const a = new Vector3(...screenToWorld(from[0], from[1], world));
+      const b = new Vector3(...screenToWorld(to[0], to[1], world));
+      const delta = b.sub(a);
+      const back = toWorld.clone().invert();
+      // Directions only: the head's turn and scale, not its place.
+      back.setPosition(0, 0, 0);
+      const local = delta.applyMatrix4(back);
+      if (depth) {
+        // Up the screen brings the point out of the face; across does nothing.
+        const out = local.y;
+        local.set(0, 0, out);
+      }
+      const unit = face.frame.height || 1;
+      return [local.x / unit, local.y / unit, local.z / unit];
+    },
+    setFaceMarks(on) {
+      if (faceMarks === on) return;
+      faceMarks = on;
+      refresh();
+    },
+    faceSpot(x, y) {
+      const toWorld = headToWorld();
+      if (!face || !toWorld) return null;
+      const { frame } = face;
+      const front = new Vector3(frame.centre, frame.eyeY, frame.front).applyMatrix4(toWorld);
+      const hit = new Vector3(...screenToWorld(x, y, [front.x, front.y, front.z])).applyMatrix4(toWorld.clone().invert());
+      const u = (hit.x - frame.centre) / frame.half, v = (hit.y - frame.eyeY) / frame.height;
+      return Math.abs(u) <= 2.5 && Math.abs(v) <= 1 ? { u, v } : null;
+    },
+    setFaceShapes(weights) {
+      faceShapes = weights && Object.keys(weights).length ? { ...weights } : null;
     },
     setTapes(on, focus = null) {
       if (on === tapesOn && focus === tapeFocus) return;
@@ -1029,15 +1153,7 @@ export async function createCharacterStage({
         return tmp.z > 1 || tmp.z < -1 ? null : [((tmp.x + 1) / 2) * width, ((1 - tmp.y) / 2) * heightPx];
       });
     },
-    unproject(x, y, through) {
-      const width = Math.max(1, container.clientWidth), heightPx = Math.max(1, container.clientHeight);
-      const dir = new Vector3((x / width) * 2 - 1, -(y / heightPx) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
-      const normal = camera.getWorldDirection(new Vector3());
-      const point = new Vector3(through[0] ?? 0, through[1] ?? 0, through[2] ?? 0);
-      const t = point.sub(camera.position).dot(normal) / (dir.dot(normal) || 1e-6);
-      const hit = camera.position.clone().addScaledVector(dir, t);
-      return [hit.x, hit.y, hit.z];
-    },
+    unproject: (x, y, through) => screenToWorld(x, y, through),
     setClipTime(seconds) {
       if (!action || !Number.isFinite(seconds)) return;
       action.time = ((seconds % action.getClip().duration) + action.getClip().duration) % action.getClip().duration;

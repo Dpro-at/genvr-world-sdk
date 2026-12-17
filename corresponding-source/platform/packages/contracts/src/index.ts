@@ -21,6 +21,7 @@ export * from './avatar-look.js';
 export * from './character-contract.js';
 export * from './character-recipe.js';
 export * from './body-measures.js';
+export * from './face-edit.js';
 export * from './mouth.js';
 export * from './assistant.js';
 export * from './mcp.js';

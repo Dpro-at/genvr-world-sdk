@@ -594,7 +594,7 @@ const FACE_PART_LABEL: Record<FacePart, string> = {
   head: 'Head',
 };
 /** Each face control: its label and what the two ends of the slider do. */
-const FACE_LABEL: Record<FaceFeature, { label: string; title: string }> = {
+export const FACE_LABEL: Record<FaceFeature, { label: string; title: string }> = {
   eyeSize: { label: 'Size', title: 'Smaller eyes to the left, bigger to the right' },
   eyeOpen: { label: 'Opening', title: 'Narrower eyes to the left, more open to the right' },
   eyeSpacing: { label: 'Spacing', title: 'Eyes closer together to the left, further apart to the right' },
@@ -646,7 +646,7 @@ const HAIR_ROWS: ReadonlyArray<{ slot: keyof HumanHair; title: string; styles: r
 ];
 
 /** Real hair, eyebrows and beard (owner, HAIR-01): one choice per part (or none) and the hair colour for all. */
-function HairChoices({ editor }: { editor: CharacterEditor }) {
+export function HairChoices({ editor }: { editor: CharacterEditor }) {
   const { recipe } = editor;
   const set = (slot: keyof HumanHair, style: string | undefined) =>
     editor.change((current) => {
@@ -702,7 +702,7 @@ function HairChoices({ editor }: { editor: CharacterEditor }) {
  * (the photo is never sent or kept), and the face controls are set to the nearest face our head can make. The
  * previous face can be put back.
  */
-function FaceFromPhoto({ editor }: { editor: CharacterEditor }) {
+export function FaceFromPhoto({ editor }: { editor: CharacterEditor }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);

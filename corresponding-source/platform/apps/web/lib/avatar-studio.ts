@@ -1,4 +1,5 @@
-import { BODY_BUILD_NAMES, BODY_MEASURE_GROUPS, BODY_SIZES, parseCharacterRecipe, NORMAL_CHARACTER_SHAPE, type BodyBuild, type BodySize, type CharacterRecipe } from '@genvr/contracts';
+import { BODY_BUILD_NAMES, BODY_MEASURE_GROUPS, BODY_SIZES, FACE_EXPRESSION_NAMES, FACE_LANDMARK_NAMES, FACE_PARTS, MAX_FACE_POINTS, expressionWeights, parseCharacterRecipe, NORMAL_CHARACTER_SHAPE, textMouthCues, type BodyBuild, type BodySize, type CharacterRecipe, type FaceExpression } from '@genvr/contracts';
+import { facePointLabel, facePointOf, newPointId, withFacePoint, withoutFacePoint } from '../components/studio/character-editor/face-points';
 import { HIDDEN_BODY_IDS, PICKABLE_BODIES } from '@genvr/core-library';
 import type { CharacterEditor } from '../components/studio/character-editor/use-character-editor';
 import { madeMovesBridge } from './made-moves';
@@ -11,7 +12,7 @@ export const avatarStudioBridge = {
 };
 
 type Input = {
-  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview';
+  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say';
   /** Board M19: a made motion (My motions id or name), its key 1–8 or the base move it replaces, once or loop. */
   motion?: string | undefined; slot?: number | undefined; replaces?: 'Idle' | 'Walk' | 'Run' | 'Jump' | undefined; once?: boolean | undefined;
   recipe?: Record<string, unknown> | undefined; view?: CharacterEditor['view'] | undefined; shading?: CharacterEditor['shading'] | undefined;
@@ -19,6 +20,10 @@ type Input = {
   framing?: 'full' | 'bust' | 'face' | undefined; background?: 'studio' | 'clear' | undefined; pose?: 'current' | 'relaxed' | undefined;
   /** Board A31 sizes: a size, a value in centimetres, a pin, a ready build. */
   size?: BodySize | undefined; cm?: number | undefined; pin?: boolean | undefined; build?: BodyBuild | undefined;
+  /** Boards A35–A37: a face point (a name from face, or `new` for an own point) and its values in mm and degrees. */
+  point?: string | undefined; u?: number | undefined; v?: number | undefined; move_mm?: [number, number, number] | undefined; turn?: number | undefined;
+  scale?: number | undefined; reach_mm?: number | undefined; pinned?: boolean | undefined; both?: boolean | undefined;
+  face_expression?: FaceExpression | undefined; strength?: number | undefined; gaze?: [number, number] | undefined; line?: string | undefined;
   expression?: 'neutral' | 'smile' | 'angry' | 'sad' | 'surprised' | 'thinking' | undefined; clip?: string | undefined;
 };
 
@@ -54,6 +59,26 @@ const measured = (editor: CharacterEditor) => {
     builds: BODY_BUILD_NAMES,
   };
 };
+
+/** Boards A35–A37: the face as an agent reads it, moves in mm on this head. */
+const headMm = (editor: CharacterEditor) => (editor.stage.current?.facePoints()?.frame.height ?? 0) * 1000;
+const faceOf = (editor: CharacterEditor) => {
+  const mm = headMm(editor);
+  const round = (n: number) => Math.round(n * 10) / 10;
+  return {
+    canShapePoints: mm > 0,
+    headHeightMm: mm ? Math.round(mm) : null,
+    features: editor.recipe.shape.face,
+    featureParts: FACE_PARTS,
+    points: editor.recipe.shape.facePoints.map((p) => ({
+      point: p.id, label: facePointLabel(p.id), u: p.u, v: p.v, move_mm: p.move.map((n) => round(n * mm)), turn: p.turn, scale: p.size, reach_mm: round(p.reach * mm), pinned: p.pinned, both: p.both,
+    })),
+    namedPoints: FACE_LANDMARK_NAMES,
+    maxPoints: MAX_FACE_POINTS,
+    expressions: FACE_EXPRESSION_NAMES,
+  };
+};
+let faceTry: ReturnType<typeof setTimeout> | null = null;
 
 /** Runs one avatar_studio call on the Avatar tab; throws with a reason a person or agent can act on. */
 export function runAvatarStudio(input: Input): unknown {
@@ -120,6 +145,63 @@ export function runAvatarStudio(input: Input): unknown {
       return editor.takeCover(options).then(() => ({ cover: editor.recipe.name, ...options }));
     }
     case 'measure': return measured(editor);
+    case 'face': return faceOf(editor);
+    case 'face_point': {
+      const mm = headMm(editor);
+      if (!mm) throw new Error('This body has no modelled face to move points on; use set shape.face on our generated body.');
+      if (!input.point) throw new Error('Send point: a name from face namedPoints, an own point id, or new (with u and v).');
+      const id = input.point === 'new' ? newPointId(editor.recipe) : input.point;
+      const start = facePointOf(editor.recipe, id) ?? (input.point === 'new' ? { id, u: 0, v: 0, move: [0, 0, 0] as [number, number, number], turn: 0, size: 1, reach: 0.08, pinned: false, both: true } : null);
+      if (!start) throw new Error(`No face point ${input.point}; call face for the names.`);
+      if (input.point === 'new' && (input.u === undefined || input.v === undefined)) throw new Error('A new point needs u (across, half eye widths) and v (up from the eyes, head heights).');
+      const next = {
+        ...start,
+        ...(input.u !== undefined ? { u: input.u } : {}),
+        ...(input.v !== undefined ? { v: input.v } : {}),
+        ...(input.move_mm ? { move: input.move_mm.map((n) => n / mm) as [number, number, number] } : {}),
+        ...(input.turn !== undefined ? { turn: input.turn } : {}),
+        ...(input.scale !== undefined ? { size: input.scale } : {}),
+        ...(input.reach_mm !== undefined ? { reach: input.reach_mm / mm } : {}),
+        ...(input.pinned !== undefined ? { pinned: input.pinned } : {}),
+        ...(input.both !== undefined ? { both: input.both } : {}),
+      };
+      editor.change((r: CharacterRecipe) => withFacePoint(r, next));
+      const r1 = (n: number) => Math.round(n * 10) / 10;
+      return { point: id, label: facePointLabel(id), move_mm: next.move.map((n) => r1(n * mm)), turn: next.turn, scale: next.size, reach_mm: r1(next.reach * mm), pinned: next.pinned, both: next.both };
+    }
+    case 'face_point_reset': {
+      if (!input.point) throw new Error('Send point.');
+      editor.change((r: CharacterRecipe) => withoutFacePoint(r, input.point!));
+      return { reset: input.point };
+    }
+    case 'face_clear': editor.change((r: CharacterRecipe) => ({ ...r, shape: { ...r.shape, face: {}, facePoints: [] } })); return { face: 'as made' };
+    case 'face_try': {
+      const name = input.face_expression ?? 'neutral';
+      if (!FACE_EXPRESSION_NAMES.includes(name)) throw new Error(`Send face_expression: one of ${FACE_EXPRESSION_NAMES.join(', ')}.`);
+      const stage = editor.stage.current;
+      if (!stage) throw new Error('The stage is not ready yet.');
+      if (!editor.info?.contract.arkit) throw new Error('This body has no face shapes; use expression (smile, angry, sad, surprised, thinking) instead.');
+      const strength = Math.max(0, Math.min(1, input.strength ?? 0.7));
+      stage.setFaceShapes(name === 'neutral' && !input.gaze ? null : expressionWeights(name, strength, input.gaze ?? [0, 0]));
+      return { trying: name, strength, gaze: input.gaze ?? [0, 0], note: 'Shown on the Avatar tab only; not saved with the character.' };
+    }
+    case 'blink': {
+      const stage = editor.stage.current;
+      if (!stage || !editor.info?.contract.arkit) throw new Error('This body has no face shapes to blink with.');
+      if (faceTry) clearTimeout(faceTry);
+      stage.setFaceShapes({ eyeBlinkLeft: 1, eyeBlinkRight: 1 });
+      faceTry = setTimeout(() => { stage.setFaceShapes(null); faceTry = null; }, 180);
+      return { blinked: true };
+    }
+    case 'say': {
+      const text = (input.line ?? '').trim();
+      if (!text) throw new Error('Send line: the words to show on the mouth.');
+      const stage = editor.stage.current;
+      if (!stage) throw new Error('The stage is not ready yet.');
+      const cues = textMouthCues(text);
+      for (const cue of cues) setTimeout(() => stage.setMouth(cue.shape), cue.at * 1000);
+      return { saying: text, seconds: Math.round(cues[cues.length - 1]!.at * 100) / 100, speech: editor.info?.contract.speech ?? 'none', note: 'The mouth only, without sound; the Voice tab speaks with a voice.' };
+    }
     case 'set_size': {
       const size = sizeOf(input.size);
       if (!(input.cm !== undefined && input.cm > 0)) throw new Error('Send cm: the size in centimetres.');
