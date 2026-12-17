@@ -270,6 +270,8 @@ export const AvatarLook = z.object({
   shoes: Hex.default('#f2f2ee'),
   /** A fantasy skin material of the Core Library (lava cracks, galaxy, ...) over the skin; absent: plain skin. */
   skinMaterial: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
+  /** Iris colour of a generated body (absent: its own brown). */
+  eyes: Hex.optional(),
   /** Anime Shape of a generated body's face, 0..1 (absent: 0). */
   animeShape: z.number().min(0).max(1).optional(),
   /** Muscle and fat of a generated body (absent: the body as made). */

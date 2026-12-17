@@ -456,11 +456,16 @@ export function humanDetail(full: BufferGeometry, detail: 'full' | 'lite'): Buff
 }
 
 /** Recolours a generated body's own material (skin and shorts; owner, CHAR-02: skin colour per character). */
-export function setHumanColors(material: Material, skin: string, shorts: string, brow?: string): void {
+export function setHumanColors(material: Material, skin: string, shorts: string, brow?: string, eyes?: string): void {
   (material.userData.skin as { value: Color } | undefined)?.value.set(skin);
   (material.userData.shorts as { value: Color } | undefined)?.value.set(shorts);
-  if (brow) (material.userData.face as FaceUniforms | undefined)?.browColor.value.set(brow);
+  const face = material.userData.face as FaceUniforms | undefined;
+  if (brow) face?.browColor.value.set(brow);
+  face?.eyeColor.value.set(eyes ?? HUMAN_EYES);
 }
+
+/** The iris colour of a generated body as made. */
+export const HUMAN_EYES = '#704a32';
 
 /**
  * Mouth shapes (the game's lip sync visemes, contracts `MOUTH_SHAPES`) as the drawn mouth's opening and width:

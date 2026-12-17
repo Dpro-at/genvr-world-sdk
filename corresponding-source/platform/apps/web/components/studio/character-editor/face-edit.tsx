@@ -19,6 +19,7 @@ import type { CharacterEditor } from './use-character-editor';
 import { NumberControl } from './body-measure';
 import { FACE_LABEL, FaceFromPhoto, HairChoices } from './character-controls';
 import { facePointLabel, facePointOf, newPointId, withFacePoint, withoutFacePoint } from './face-points';
+import { SkinView } from './skin-edit';
 
 /**
  * The Face tab (boards A35–A37): Shape (regions and their controls, ready face shapes), Points (named points on the
@@ -498,9 +499,9 @@ function ExpressionsView({ editor }: { editor: CharacterEditor }) {
   );
 }
 
-/** The Face tab: three views of one face. */
+/** The Face tab: four views of one face. */
 export function FaceTab({ editor }: { editor: CharacterEditor }) {
-  const [view, setView] = useState<'shape' | 'points' | 'expressions'>('shape');
+  const [view, setView] = useState<'shape' | 'points' | 'skin' | 'expressions'>('shape');
   const generated = findBody(editor.recipe.body).generated === 'human';
   const [canShape, setCanShape] = useState(false);
   // A body can be shaped when the stage finds a modelled face on it (checked again when the body changes).
@@ -509,7 +510,7 @@ export function FaceTab({ editor }: { editor: CharacterEditor }) {
     <div className="space-y-2.5">
       <div className="flex items-center gap-1.5">
         <div role="tablist" aria-label="Face views" className="flex flex-1 gap-0.5 rounded-lg border border-ink/10 bg-ink/5 p-0.5 text-xs">
-          {([['shape', 'Shape', 'Face shapes, regions and their controls'], ['points', 'Points', 'Move, turn and scale points on the face'], ['expressions', 'Expressions', 'Try expressions, the eyes and a line']] as const).map(([id, label, hint]) => (
+          {([['shape', 'Shape', 'Face shapes, regions and their controls'], ['points', 'Points', 'Move, turn and scale points on the face'], ['skin', 'Skin', 'Skin tone, eyes, lips and makeup'], ['expressions', 'Expressions', 'Try expressions, the eyes and a line']] as const).map(([id, label, hint]) => (
             <button key={id} type="button" role="tab" aria-selected={view === id} title={hint} onClick={() => setView(id)}
               className={`flex-1 rounded-md py-1 ${view === id ? 'bg-paper font-semibold text-ink shadow-sm' : 'text-ink/60 hover:text-ink'}`}>{label}</button>
           ))}
@@ -520,6 +521,7 @@ export function FaceTab({ editor }: { editor: CharacterEditor }) {
       </div>
       {view === 'shape' ? <ShapeView editor={editor} canShape={canShape} generated={generated} /> : null}
       {view === 'points' ? <PointsView editor={editor} canShape={canShape} /> : null}
+      {view === 'skin' ? <SkinView editor={editor} /> : null}
       {view === 'expressions' ? <ExpressionsView editor={editor} /> : null}
     </div>
   );

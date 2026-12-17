@@ -1,4 +1,5 @@
-import { BODY_BUILD_NAMES, BODY_MEASURE_GROUPS, BODY_SIZES, FACE_EXPRESSION_NAMES, FACE_LANDMARK_NAMES, FACE_PARTS, MAX_FACE_POINTS, expressionWeights, parseCharacterRecipe, NORMAL_CHARACTER_SHAPE, textMouthCues, type BodyBuild, type BodySize, type CharacterRecipe, type FaceExpression } from '@genvr/contracts';
+import { EYE_COLOURS, MAKEUP_COLOURS, SKIN_FINISHES, SKIN_UNDERTONES, skinToneColor, skinToneOf, type SkinFinish, type SkinUndertone, BODY_BUILD_NAMES, BODY_MEASURE_GROUPS, BODY_SIZES, FACE_EXPRESSION_NAMES, FACE_LANDMARK_NAMES, FACE_PARTS, MAX_FACE_POINTS, expressionWeights, parseCharacterRecipe, NORMAL_CHARACTER_SHAPE, textMouthCues, type BodyBuild, type BodySize, type CharacterRecipe, type FaceExpression } from '@genvr/contracts';
+import { withMakeup, withSkinTone } from '../components/studio/character-editor/skin-edit';
 import { facePointLabel, facePointOf, newPointId, withFacePoint, withoutFacePoint } from '../components/studio/character-editor/face-points';
 import { HIDDEN_BODY_IDS, PICKABLE_BODIES } from '@genvr/core-library';
 import type { CharacterEditor } from '../components/studio/character-editor/use-character-editor';
@@ -12,7 +13,7 @@ export const avatarStudioBridge = {
 };
 
 type Input = {
-  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say';
+  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set';
   /** Board M19: a made motion (My motions id or name), its key 1–8 or the base move it replaces, once or loop. */
   motion?: string | undefined; slot?: number | undefined; replaces?: 'Idle' | 'Walk' | 'Run' | 'Jump' | undefined; once?: boolean | undefined;
   recipe?: Record<string, unknown> | undefined; view?: CharacterEditor['view'] | undefined; shading?: CharacterEditor['shading'] | undefined;
@@ -24,8 +25,81 @@ type Input = {
   point?: string | undefined; u?: number | undefined; v?: number | undefined; move_mm?: [number, number, number] | undefined; turn?: number | undefined;
   scale?: number | undefined; reach_mm?: number | undefined; pinned?: boolean | undefined; both?: boolean | undefined;
   face_expression?: FaceExpression | undefined; strength?: number | undefined; gaze?: [number, number] | undefined; line?: string | undefined;
+  /** Board A21: skin tone (a step 1–10 and undertone, or any colour, or `as made`), finish, eye colour, makeup. */
+  tone_step?: number | undefined; undertone?: SkinUndertone | undefined; skin_color?: string | undefined; finish?: SkinFinish | undefined;
+  eye_color?: string | undefined;
+  lips?: MakeupInput; blush?: MakeupInput; eye_shadow?: MakeupInput;
   expression?: 'neutral' | 'smile' | 'angry' | 'sad' | 'surprised' | 'thinking' | undefined; clip?: string | undefined;
 };
+
+type MakeupInput = { color?: string | undefined; amount?: number | undefined } | null | undefined;
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** What Face › Skin shows (board A21), and what this body takes. */
+function skinOf(editor: CharacterEditor, recipe: CharacterRecipe = editor.recipe) {
+  const paint = editor.stage.current?.skinPaint() ?? { kind: 'none' as const, painted: null };
+  const texture = paint.kind === 'texture';
+  return {
+    takes: paint.kind === 'texture' ? 'skin tone, finish, eyes, lips, blush, eye shadow (painted on the body picture)'
+      : paint.kind === 'generated' ? 'skin tone, eye colour (and the fantasy skins in colors.skinMaterial)'
+      : paint.kind === 'blocks' ? 'skin tone only (the face is a picture)' : 'nothing yet: the body is loading',
+    ...(texture && paint.painted === false ? { problem: 'No face was found on this body picture; skin and makeup cannot be painted.' } : {}),
+    skin: texture && !recipe.colors.retoneSkin ? 'as made' : { color: recipe.colors.skin, tone: skinToneOf(recipe.colors.skin) },
+    finish: recipe.makeup.finish,
+    eyes: recipe.colors.eyes || 'as made',
+    makeup: { lips: recipe.makeup.lips ?? null, blush: recipe.makeup.blush ?? null, eye_shadow: recipe.makeup.eyes ?? null },
+    choices: {
+      tone_step: '1 (very light) .. 10 (very deep)', undertone: SKIN_UNDERTONES, finish: SKIN_FINISHES,
+      eye_color: EYE_COLOURS.map((eye) => eye.id), lips: MAKEUP_COLOURS.lips, blush: MAKEUP_COLOURS.blush, eye_shadow: MAKEUP_COLOURS.eyes,
+    },
+  };
+}
+
+/** The recipe with the skin input applied; throws for what this body does not take. */
+function withSkin(editor: CharacterEditor, input: Input): CharacterRecipe {
+  const kind = editor.stage.current?.skinPaint().kind ?? 'none';
+  if (kind === 'none') throw new Error('The body is still loading; try again in a moment.');
+  let next = editor.recipe;
+  const texture = kind === 'texture';
+  if (input.skin_color === 'as made') {
+    if (!texture) throw new Error('Only a body with its own picture has a skin as made; send a tone_step or skin_color.');
+    next = { ...next, colors: { ...next.colors, retoneSkin: false } };
+  } else if (input.skin_color !== undefined) {
+    if (!HEX.test(input.skin_color)) throw new Error('skin_color is a colour like #c08962, or "as made".');
+    next = withSkinTone(next, input.skin_color);
+  } else if (input.tone_step !== undefined || input.undertone !== undefined) {
+    const step = input.tone_step ?? skinToneOf(next.colors.skin)?.step ?? 5;
+    if (!Number.isInteger(step) || step < 1 || step > 10) throw new Error('tone_step is 1 (very light) to 10 (very deep).');
+    if (input.undertone !== undefined && !SKIN_UNDERTONES.includes(input.undertone)) throw new Error(`undertone is one of ${SKIN_UNDERTONES.join(', ')}.`);
+    next = withSkinTone(next, skinToneColor(step, input.undertone ?? skinToneOf(next.colors.skin)?.undertone ?? 'neutral'));
+  }
+  const pictureOnly = (what: string) => { if (!texture) throw new Error(`${what} needs a body with its own picture (an imported or ready mesh body); this body takes ${skinOf(editor).takes}.`); };
+  if (input.finish !== undefined) {
+    pictureOnly('The skin finish');
+    if (!SKIN_FINISHES.includes(input.finish)) throw new Error(`finish is one of ${SKIN_FINISHES.join(', ')}.`);
+    next = { ...next, makeup: { ...next.makeup, finish: input.finish } };
+  }
+  if (input.eye_color !== undefined) {
+    if (kind === 'blocks') throw new Error('This body has no eyes to colour (its face is a picture).');
+    const eye = input.eye_color === 'as made' ? '' : EYE_COLOURS.find((one) => one.id === input.eye_color)?.color ?? input.eye_color;
+    if (eye && !HEX.test(eye)) throw new Error(`eye_color is one of ${EYE_COLOURS.map((one) => one.id).join(', ')}, a colour like #3f6ea8, or "as made".`);
+    next = { ...next, colors: { ...next.colors, eyes: eye.toLowerCase() } };
+  }
+  for (const [key, part] of [['lips', 'lips'], ['blush', 'blush'], ['eye_shadow', 'eyes']] as const) {
+    const layer = input[key];
+    if (layer === undefined) continue;
+    pictureOnly('Makeup');
+    if (layer === null || layer.amount === 0) { next = withMakeup(next, part, null); continue; }
+    const color = layer.color ?? next.makeup[part]?.color ?? MAKEUP_COLOURS[part][0]!;
+    if (!HEX.test(color)) throw new Error(`${key}.color is a colour like #b4555a.`);
+    const amount = layer.amount ?? next.makeup[part]?.amount ?? 0.6;
+    if (!(amount >= 0 && amount <= 1)) throw new Error(`${key}.amount is 0 (none) to 1 (full).`);
+    next = withMakeup(next, part, { color, amount });
+  }
+  if (next === editor.recipe) throw new Error('Send tone_step/undertone, skin_color, finish, eye_color, lips, blush or eye_shadow.');
+  return next;
+}
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** Recipe parts merge into the current recipe one level deep inside objects (shape.muscles, shape.face, colors…). */
@@ -146,6 +220,12 @@ export function runAvatarStudio(input: Input): unknown {
     }
     case 'measure': return measured(editor);
     case 'face': return faceOf(editor);
+    case 'skin': return skinOf(editor);
+    case 'skin_set': {
+      const next = withSkin(editor, input);
+      editor.change(() => next);
+      return skinOf(editor, next);
+    }
     case 'face_point': {
       const mm = headMm(editor);
       if (!mm) throw new Error('This body has no modelled face to move points on; use set shape.face on our generated body.');

@@ -118,5 +118,26 @@ describe('avatar_studio (AV-01)', () => {
     expect(said.seconds).toBeGreaterThan(0);
     off();
   });
+  it('sets skin tone, eyes and makeup by what the body takes (A21)', () => {
+    const editor = fakeEditor();
+    const off = avatarStudioBridge.register(editor as never);
+    let kind: 'texture' | 'blocks' = 'texture';
+    Object.assign(editor.stage.current, { skinPaint: () => ({ kind, painted: true }) });
+    expect(runAvatarStudio({ action: 'skin' })).toMatchObject({ skin: 'as made', eyes: 'as made' });
+    runAvatarStudio({ action: 'skin_set', tone_step: 7, undertone: 'cool', eye_color: 'blue', lips: { amount: 0.4 }, finish: 'matte' });
+    expect(editor.recipe.colors).toMatchObject({ retoneSkin: true, eyes: '#3f6ea8' });
+    expect(editor.recipe.colors.skin).toMatch(/^#[0-9a-f]{6}$/);
+    expect(editor.recipe.makeup).toMatchObject({ finish: 'matte', lips: { color: '#b4555a', amount: 0.4 } });
+    runAvatarStudio({ action: 'skin_set', lips: null, skin_color: 'as made', eye_color: 'as made' });
+    expect(editor.recipe.makeup.lips).toBeUndefined();
+    expect(editor.recipe.colors).toMatchObject({ retoneSkin: false, eyes: '' });
+    expect(() => runAvatarStudio({ action: 'skin_set', tone_step: 11 })).toThrow(/1 \(very light\) to 10/);
+    kind = 'blocks';
+    expect(() => runAvatarStudio({ action: 'skin_set', eye_color: 'green' })).toThrow(/no eyes/);
+    expect(() => runAvatarStudio({ action: 'skin_set', blush: { amount: 0.3 } })).toThrow(/own picture/);
+    runAvatarStudio({ action: 'skin_set', skin_color: '#8b5242' });
+    expect(editor.recipe.colors.skin).toBe('#8b5242');
+    off();
+  });
 });
 

@@ -1,5 +1,6 @@
 import { normalizeCharacterRig } from './character-rig-compatibility.js';
 import { z } from 'zod';
+import { CharacterMakeup } from './skin-look.js';
 import { BODY_MEASURES, BODY_MEASURE_INFO, BODY_SIZES, type BodyMeasure } from './body-measures.js';
 import { FacePoint, MAX_FACE_POINTS } from './face-edit.js';
 import {
@@ -187,6 +188,10 @@ export const CharacterColors = z
     tint: Hex.default('#ffffff'),
     /** A fantasy skin material id (Core Library `SKIN_MATERIALS`); empty: the plain skin colour. */
     skinMaterial: z.string().regex(/^[a-z0-9-]{0,40}$/).default(''),
+    /** Mesh bodies: true recolours the skin of their own texture to `skin`; false keeps it as made (board A21). */
+    retoneSkin: z.boolean().default(false),
+    /** Iris colour; empty keeps the body's own eyes. */
+    eyes: z.union([Hex, z.literal('')]).default(''),
   })
   .strict();
 export type CharacterColors = z.infer<typeof CharacterColors>;
@@ -227,6 +232,8 @@ export const CharacterRecipe = z
     style: z.enum(CHARACTER_STYLES).default('anime'),
     shape: CharacterShape.default(NORMAL_CHARACTER_SHAPE),
     colors: CharacterColors.default(CharacterColors.parse({})),
+    /** Skin finish, lips, blush and eye shadow (board A21). */
+    makeup: CharacterMakeup.default({ finish: 'as-made' }),
     /** Hair, eyebrows and beard of a generated body (HAIR-01); coloured with `colors.hair`. */
     hair: HumanHair.default({}),
     clothes: z
@@ -314,6 +321,7 @@ export function recipeLook(recipe: CharacterRecipe): AvatarLook {
     pants: recipe.colors.bottom,
     shoes: recipe.colors.shoes,
     ...(recipe.colors.skinMaterial ? { skinMaterial: recipe.colors.skinMaterial } : {}),
+    ...(recipe.colors.eyes ? { eyes: recipe.colors.eyes } : {}),
     ...(recipe.style === 'anime' && recipe.shape.anime > 0 ? { animeShape: recipe.shape.anime } : {}),
     ...(Object.keys(recipeBuild(recipe.shape)).length ? { build: recipeBuild(recipe.shape) } : {}),
     ...(Object.keys(recipe.hair).length ? { humanHair: { ...recipe.hair } } : {}),

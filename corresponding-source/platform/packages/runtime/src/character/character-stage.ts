@@ -59,6 +59,7 @@ import { FACE_DIRECTIONS, ViewCube, type ViewFace } from '../view-cube.js';
 import { boneRoles, shapedBody, shapeSkin, type BoneRole, type ShapeBone, type ShapeOutput } from './shape.js';
 import { measureBody, type BodyMeasurements } from './measure.js';
 import { sculptFace, type FaceAnchor, type FaceFrame } from './face-sculpt.js';
+import { paintIsPlain, skinPainter, type SkinPaint, type SkinPainter } from './skin-paint.js';
 import { startMusclePaint, type MusclePaintMode } from './muscle-paint-mode.js';
 import type { MusclePaint } from './human/paint.js';
 import { armsOnlyIndex, viewModeSetup, type CharacterShading, type CharacterViewMode } from './view-modes.js';
@@ -172,6 +173,12 @@ export interface CharacterStage {
   setFaceMarks(on: boolean): void;
   /** Where a screen point (pixels) falls on the face, in the head's frame (u across, v up); null off the face. */
   faceSpot(x: number, y: number): { u: number; v: number } | null;
+  /**
+   * How skin, eyes and makeup reach this body (board A21): `texture` repaints a mesh body's own picture, `generated`
+   * sets our generated body's colours (skin, eyes), `blocks` paints a block body's skin, `none` while nothing is drawn.
+   * `painted` is false when a texture body had no face the painter could find.
+   */
+  skinPaint(): { kind: 'texture' | 'generated' | 'blocks' | 'none'; painted: boolean | null };
   /**
    * The muscle paint tool (generated bodies): the character is replaced by the default boy, static, to paint
    * muscles on; `stopPaint` brings the character back.
@@ -780,6 +787,53 @@ export async function createCharacterStage({
     for (const listener of listeners) listener(now);
   };
 
+  // Skin, eyes and makeup on a mesh body's own texture (board A21): made on first use, per drawn mesh.
+  let painter: SkinPainter | null = null, painterFor: SkinnedMesh | null = null, painterTried = false, paintedAs = '';
+  const paintSkin = () => {
+    if (!base || !base.hasModel || base.mesh.userData.humanMaterial) return;
+    const want: SkinPaint = { skin: recipe.colors.retoneSkin ? recipe.colors.skin : null, eyes: recipe.colors.eyes || null, makeup: recipe.makeup };
+    if (painterFor !== base.mesh) {
+      painter?.dispose();
+      painter = null;
+      painterFor = base.mesh;
+      painterTried = false;
+      paintedAs = '';
+    }
+    const key = JSON.stringify(want);
+    if (key === paintedAs) return;
+    if (!painter) {
+      if (paintIsPlain(want) || painterTried) return;
+      painterTried = true;
+      const source = base.source;
+      const position = source.getAttribute('position'), uv = source.getAttribute('uv');
+      if (!uv) return;
+      const index = source.index ? source.index.array : Uint32Array.from({ length: position.count }, (_, i) => i);
+      const triangles = index.length / 3;
+      const material = new Uint16Array(triangles);
+      for (const group of source.groups)
+        for (let t = Math.floor(group.start / 3), end = Math.min(triangles, Math.floor((group.start + group.count) / 3)); t < end; t++)
+          material[t] = group.materialIndex ?? 0;
+      painter = skinPainter(
+        base.mesh,
+        {
+          positions: Float32Array.from(position.array as ArrayLike<number>),
+          uv: uv.array as ArrayLike<number>,
+          index,
+          skinIndex: source.getAttribute('skinIndex').array,
+          skinWeight: source.getAttribute('skinWeight').array,
+          bones: base.bones.map((bone) => {
+            const e = bone.bind.elements;
+            return { role: bone.role, ...(bone.name ? { name: bone.name } : {}), at: [e[12]!, e[13]!, e[14]!] as const };
+          }),
+        },
+        (t) => material[t]!,
+      );
+      if (!painter) return;
+    }
+    painter.apply(want);
+    paintedAs = key;
+  };
+
   /** After any change of the avatar: capture a new mesh or geometry, reshape, restyle, and tell the page. */
   const refresh = () => {
     if (
@@ -792,6 +846,7 @@ export async function createCharacterStage({
       capture();
     reshape();
     applyView();
+    paintSkin();
     emit();
   };
 
@@ -1045,6 +1100,12 @@ export async function createCharacterStage({
       faceMarks = on;
       refresh();
     },
+    skinPaint() {
+      if (!base) return { kind: 'none', painted: null };
+      if (base.mesh.userData.humanMaterial) return { kind: 'generated', painted: null };
+      if (!base.hasModel) return { kind: 'blocks', painted: null };
+      return { kind: 'texture', painted: painter ? true : painterTried ? false : null };
+    },
     faceSpot(x, y) {
       const toWorld = headToWorld();
       if (!face || !toWorld) return null;
@@ -1238,6 +1299,7 @@ export async function createCharacterStage({
       tapeMaterial.dispose();
       tapeFocusMaterial.dispose();
       painting?.dispose();
+      painter?.dispose();
       renderer.setAnimationLoop(null);
       resize.disconnect();
       viewCube?.dispose();

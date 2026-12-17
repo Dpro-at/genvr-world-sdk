@@ -98,6 +98,8 @@ export interface AvatarLook {
   wear?: readonly string[];
   /** A fantasy skin material (Core Library `SKIN_MATERIALS` id) on a generated body. */
   skinMaterial?: string | undefined;
+  /** Iris colour of a generated body (its own brown when missing). */
+  eyes?: string | undefined;
   /** Anime Shape of a generated body's face, 0..1. */
   animeShape?: number | undefined;
   /** Muscle and fat of a generated body (contracts `BUILD_KEYS`; absent keys 0). */
@@ -826,7 +828,10 @@ export function createGenvrAvatar(
     }
     made.userData.ownMaterial = Boolean(model);
     // Kept apart from `material`: the editor swaps in view materials (clay, wireframe) and back.
-    if (current.generated === 'human') made.userData.humanMaterial = made.material;
+    if (current.generated === 'human') {
+      made.userData.humanMaterial = made.material;
+      setHumanColors(made.material as Material, next.skin, next.pants, next.hair, next.eyes);
+    }
     made.name = 'avatar-body';
     made.castShadow = true;
     made.frustumCulled = false;
@@ -1092,7 +1097,7 @@ export function createGenvrAvatar(
           swap(body, next);
           return true;
         }
-        setHumanColors(own, next.skin, next.pants, next.hair);
+        setHumanColors(own, next.skin, next.pants, next.hair, next.eyes);
         syncHair();
         return false;
       }

@@ -87,7 +87,7 @@ export function faceFrame(input: FaceSculptInput): { frame: FaceFrame; mask: Flo
 }
 
 /** The skin point under a face point: the front-most head vertex near its place on the face. */
-function anchorOf(positions: Float32Array, head: Uint32Array, mask: Float32Array, frame: FaceFrame, u: number, v: number): [number, number, number] {
+export function faceAnchorAt(positions: Float32Array, head: Uint32Array, mask: Float32Array, frame: FaceFrame, u: number, v: number): [number, number, number] {
   const x = frame.centre + u * frame.half, y = frame.eyeY + v * frame.height;
   for (let radius = frame.height * 0.025, tries = 0; tries < 5; radius *= 2, tries++) {
     let best = -1, bestZ = -Infinity;
@@ -112,7 +112,7 @@ export function sculptFace(input: FaceSculptInput, points: readonly FacePoint[])
   // Every point's place is found on the face before anything moves, so points never chase each other.
   const all = points.flatMap((point, of) => {
     const sides: Array<1 | -1> = point.both && Math.abs(point.u) > 0.02 ? [1, -1] : [1];
-    return sides.map((side) => ({ point, of, side, base: anchorOf(positions, head, mask, frame, point.u * side, point.v) }));
+    return sides.map((side) => ({ point, of, side, base: faceAnchorAt(positions, head, mask, frame, point.u * side, point.v) }));
   });
   const pins = all.filter((one) => one.point.pinned);
   const H = frame.height;

@@ -65,7 +65,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { fitFace } from '../../../lib/face-fit/fit';
 import { PHOTO_PROBLEM_TEXT, readFace } from '../../../lib/face-fit/landmarker';
 import { animationIcon } from '../../../lib/animation-icons';
-import { CLOTHES_PALETTE, FANTASY_SKINS, LOOK_PALETTES } from '../../../lib/character-palettes';
+import { CLOTHES_PALETTE, LOOK_PALETTES } from '../../../lib/character-palettes';
 import { AvatarSketch } from '../../avatar-sketch';
 import type { CharacterEditor } from './use-character-editor';
 import { MusclePaintPanel } from './muscle-paint-panel';
@@ -857,17 +857,6 @@ const PART_LABEL: Record<CharacterColorPart, string> = {
   tint: 'Tint',
 };
 
-/**
- * Skin tones by look (owner, CHAR-02: every colour, with realistic, anime and cartoon skins, and fantasy skins),
- * from the shared palettes in lib/character-palettes.ts. The picker gives any other colour.
- */
-const SKIN_GROUPS: { name: string; colors: string[] }[] = [
-  { name: 'Realistic', colors: LOOK_PALETTES.realistic.skin },
-  { name: 'Anime', colors: LOOK_PALETTES.anime.skin },
-  { name: 'Cartoon', colors: LOOK_PALETTES.cartoon.skin },
-  { name: 'Fantasy', colors: FANTASY_SKINS.map((skin) => skin.base) },
-];
-
 const PALETTES: Record<CharacterColorPart, string[]> = {
   skin: ['#fde7d6', '#f6d2b8', '#f0c4a6', '#e2a983', '#c98d63', '#a86b45', '#7f4d31', '#5a3522'],
   hair: LOOK_PALETTES.realistic.hair,
@@ -883,19 +872,15 @@ export function ColorSection({ editor }: { editor: CharacterEditor }) {
   // Our generated body (CHAR-02) takes a skin colour; its base shorts are a test garment (clothes come later).
   const generated = findBody(recipe.body).generated === 'human';
   const mesh = !generated && (Boolean(findBody(recipe.body).model) || recipe.body.startsWith('user.'));
+  // Skin, eyes and makeup live in Face › Skin (board A21).
   const parts: CharacterColorPart[] = generated
-    ? ['skin']
+    ? ['hair']
     : mesh
       ? ['tint']
-      : ['skin', 'hair', 'top', 'bottom', 'shoes'];
+      : ['hair', 'top', 'bottom', 'shoes'];
   const [chosen, setChosen] = useState<CharacterColorPart>('top');
   const part = parts.includes(chosen) ? chosen : parts[0]!;
-  // A plain skin colour takes the place of a fantasy skin material.
-  const set = (color: string) =>
-    editor.change((current) => ({
-      ...current,
-      colors: { ...current.colors, [part]: color, ...(part === 'skin' ? { skinMaterial: '' } : {}) },
-    }));
+  const set = (color: string) => editor.change((current) => ({ ...current, colors: { ...current.colors, [part]: color } }));
   return (
     <div className="flex flex-col gap-3">
       {mesh ? (
@@ -903,9 +888,9 @@ export function ColorSection({ editor }: { editor: CharacterEditor }) {
           This body has one texture: the tint colours all of it. Colour areas come with the new body.
         </p>
       ) : generated ? (
-        <p className="text-xs font-semibold text-ink/60">Skin colour</p>
+        <p className="text-xs font-semibold text-ink/60">Hair colour</p>
       ) : (
-        <div role="radiogroup" aria-label="Colour area" className="grid grid-cols-5 gap-1">
+        <div role="radiogroup" aria-label="Colour area" className="grid grid-cols-4 gap-1">
           {parts.map((entry) => (
             <button
               key={entry}
@@ -924,7 +909,7 @@ export function ColorSection({ editor }: { editor: CharacterEditor }) {
           ))}
         </div>
       )}
-      {(part === 'skin' ? SKIN_GROUPS : [{ name: '', colors: PALETTES[part] }]).map((group) => (
+      {[{ name: '', colors: PALETTES[part] }].map((group) => (
         <div key={group.name} className="flex flex-col gap-2">
           {group.name ? <p className="text-[11px] font-bold text-ink/50">{group.name}</p> : null}
           <div className="grid grid-cols-6 justify-items-center gap-y-2">
@@ -960,7 +945,7 @@ export function ColorSection({ editor }: { editor: CharacterEditor }) {
           />
         </label>
       </div>
-      {generated ? <SkinMaterialSection editor={editor} /> : null}
+      <p className="text-[11px] text-ink/50">Skin, eyes and makeup are in Face › Skin.</p>
     </div>
   );
 }
@@ -1007,7 +992,7 @@ const swatchSize = (material: SkinMaterial) => (material.pattern === 'scales' ? 
  * Fantasy skin materials (owner + ChatGPT, CHAR-02): lava cracks, galaxy, moss stone, ... from the Core Library,
  * drawn by the engine as patterns on the skin. Each swatch shows the material's base and pattern colours.
  */
-function SkinMaterialSection({ editor }: { editor: CharacterEditor }) {
+export function SkinMaterialSection({ editor }: { editor: CharacterEditor }) {
   const chosen = editor.recipe.colors.skinMaterial;
   const pick = (id: string) =>
     editor.change((current) => ({ ...current, colors: { ...current.colors, skinMaterial: id } }));
