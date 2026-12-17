@@ -2,6 +2,11 @@ import { EYE_COLOURS, MAKEUP_COLOURS, SKIN_FINISHES, SKIN_UNDERTONES, skinToneCo
 import { withMakeup, withSkinTone } from '../components/studio/character-editor/skin-edit';
 import { withHairColour, withHairDo } from '../components/studio/character-editor/hair-edit';
 import { withGarment, withReadyOutfit } from '../components/studio/character-editor/clothes-edit';
+import {
+  POSE_JOINTS, chooseReadyPose, keepNow, mirrorPose, poseState, releasePose, setJointAngles, setPoseStrength, showKept, withFaceTrack, withoutPose,
+} from '../components/studio/character-editor/pose-edit';
+import { FaceKey, POSE_FACES, READY_POSES, type ReadyPose } from '@genvr/contracts';
+import { labStandPose } from '@genvr/runtime';
 import { GARMENT_FITS, GARMENT_STYLES, OUTFIT_SLOTS, READY_OUTFITS, type Garment, type OutfitSlot, type ReadyOutfit } from '@genvr/contracts';
 import { BEARD_CARD_STYLES, BROW_CARD_STYLES, HAIR_CARD_STYLES, HAIR_COLOURS, type HairDo } from '@genvr/contracts';
 import { facePointLabel, facePointOf, newPointId, withFacePoint, withoutFacePoint } from '../components/studio/character-editor/face-points';
@@ -17,7 +22,7 @@ export const avatarStudioBridge = {
 };
 
 type Input = {
-  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set' | 'hair' | 'hair_set' | 'clothes' | 'clothes_set' | 'clothes_check';
+  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set' | 'hair' | 'hair_set' | 'clothes' | 'clothes_set' | 'clothes_check' | 'pose' | 'pose_set' | 'pose_keep' | 'pose_forget' | 'motion_play' | 'face_track';
   /** Board M19: a made motion (My motions id or name), its key 1–8 or the base move it replaces, once or loop. */
   motion?: string | undefined; slot?: number | undefined; replaces?: 'Idle' | 'Walk' | 'Run' | 'Jump' | undefined; once?: boolean | undefined;
   recipe?: Record<string, unknown> | undefined; view?: CharacterEditor['view'] | undefined; shading?: CharacterEditor['shading'] | undefined;
@@ -37,6 +42,11 @@ type Input = {
   hair_tips?: number | undefined; hair_color?: string | undefined; brows?: string | undefined; beard?: string | undefined;
   outfit?: string | undefined; wear_slot?: string | undefined; garment?: string | null | undefined; garment_color?: string | undefined;
   fit?: string | undefined; garment_length?: number | undefined; shown?: boolean | undefined;
+  /** Board A24: ready pose, strength, mirror, joint angles (slider names), kept poses, playback and the face track. */
+  ready_pose?: string | undefined; pose_strength?: number | undefined; mirror?: boolean | undefined; angles?: Record<string, number> | undefined;
+  pose_id?: string | undefined; release?: boolean | undefined; pose_name?: string | undefined; keep_face?: boolean | undefined;
+  speed?: number | undefined; reverse?: boolean | undefined; paused?: boolean | undefined; time?: number | undefined;
+  face_keys?: Array<{ at: number; face: string }> | null | undefined; confirm?: boolean | undefined;
   expression?: 'neutral' | 'smile' | 'angry' | 'sad' | 'surprised' | 'thinking' | undefined; clip?: string | undefined;
 };
 
@@ -180,6 +190,55 @@ function withClothes(editor: CharacterEditor, input: Input): CharacterRecipe {
   }
   if (input.shown !== undefined) change.hidden = !input.shown;
   return withGarment(next, slot, change);
+}
+
+function poseOf(editor: CharacterEditor) {
+  const state = poseState();
+  const stand = labStandPose();
+  const angles = state.sliders
+    ? Object.fromEntries(Object.entries(state.sliders).filter(([key, value]) => Math.abs(value - (stand[key] ?? 0)) >= 0.5).map(([key, value]) => [key, Math.round(value * 10) / 10]))
+    : null;
+  const move = editor.stage.current?.playback() ?? null;
+  return {
+    on_body: state.view === 'pose' ? (state.sliders ? 'pose' : state.shown ? 'kept pose' : 'move') : 'move',
+    ...(state.view === 'pose' && state.sliders ? { ready_pose: state.ready, pose_strength: state.strength, mirrored: state.mirrored, angles } : {}),
+    ...(state.shown ? { shown: state.shown } : {}),
+    ...(state.stopped.length ? { stopped: state.stopped } : {}),
+    kept: editor.recipe.poses.map((pose) => ({ id: pose.id, name: pose.name, kind: pose.frame ? 'frame' : 'pose', face: pose.face ?? 'body only', ...(pose.from ? { from: pose.from } : {}) })),
+    ...(move ? { playback: { move: move.move, speed: move.speed, reverse: move.reverse, paused: move.paused, time: Math.round(move.time * 100) / 100, duration: Math.round(move.duration * 100) / 100 } } : {}),
+    ...(move?.move ? { face_track: editor.recipe.faceTracks[move.move] ?? [] } : {}),
+    choices: {
+      ready_poses: READY_POSES,
+      joints: Object.fromEntries(POSE_JOINTS.map((joint) => [joint.label, joint.controls.map((control) => control.key)])),
+      faces: POSE_FACES,
+      speed: '0.1..3',
+    },
+  };
+}
+
+function setPose(editor: CharacterEditor, input: Input) {
+  const stopped: string[] = [];
+  if (input.release) {
+    releasePose();
+    return poseOf(editor);
+  }
+  if (input.pose_id !== undefined) {
+    showKept(editor, input.pose_id);
+    return poseOf(editor);
+  }
+  if (input.ready_pose !== undefined) {
+    if (!(READY_POSES as readonly string[]).includes(input.ready_pose)) throw new Error(`Unknown ready pose "${input.ready_pose}". Pick one of: ${READY_POSES.join(', ')}.`);
+    stopped.push(...chooseReadyPose(input.ready_pose as ReadyPose));
+  }
+  if (input.pose_strength !== undefined) {
+    if (input.pose_strength < 0 || input.pose_strength > 1.5) throw new Error('pose_strength goes from 0 (standing) to 1.5.');
+    stopped.push(...setPoseStrength(input.pose_strength));
+  }
+  if (input.mirror) mirrorPose();
+  if (input.angles) stopped.push(...setJointAngles(input.angles));
+  if (input.ready_pose === undefined && input.pose_strength === undefined && !input.mirror && !input.angles)
+    throw new Error('Send ready_pose, pose_strength, mirror, angles, pose_id or release.');
+  return { ...poseOf(editor), ...(stopped.length ? { stopped: [...new Set(stopped)], note: 'Stopped where a body can go.' } : {}) };
 }
 
 function withSkin(editor: CharacterEditor, input: Input): CharacterRecipe {
@@ -350,6 +409,48 @@ export function runAvatarStudio(input: Input): unknown {
       const next = withClothes(editor, input);
       editor.change(() => next);
       return clothesOf(editor, next);
+    }
+    case 'pose': return poseOf(editor);
+    case 'pose_set': return setPose(editor, input);
+    case 'pose_keep': {
+      if (input.pose_name !== undefined && !input.pose_name.trim()) throw new Error('pose_name cannot be empty.');
+      const id = keepNow(editor, { ...(input.pose_name ? { name: input.pose_name.trim().slice(0, 60) } : {}), ...(input.keep_face !== undefined ? { face: input.keep_face } : {}) });
+      return { ...poseOf(editor), kept_now: id };
+    }
+    case 'pose_forget': {
+      const pose = editor.recipe.poses.find((one) => one.id === input.pose_id);
+      if (!pose) throw new Error(`No kept pose "${input.pose_id ?? ''}". Ask pose for the list.`);
+      if (input.confirm !== true) throw new Error(`Forgetting "${pose.name}" cannot be undone from here: send confirm: true if the owner asked for it.`);
+      editor.change((recipe) => withoutPose(recipe, pose.id));
+      return { forgot: pose.name };
+    }
+    case 'motion_play': {
+      const stage = editor.stage.current;
+      if (!stage) throw new Error('The Avatar tab has no stage yet.');
+      if (input.clip) {
+        if (!stage.clips.includes(input.clip)) throw new Error(`Unknown move "${input.clip}". list_avatar_motions names them.`);
+        releasePose();
+        editor.play(input.clip);
+      }
+      if (input.speed !== undefined && (input.speed < 0.1 || input.speed > 3)) throw new Error('speed goes from 0.1 to 3.');
+      const now = stage.playback();
+      if (input.speed !== undefined || input.reverse !== undefined) stage.setPlayback(input.speed ?? now.speed, input.reverse ?? now.reverse);
+      if (input.time !== undefined) { stage.setPaused(true); stage.setClipTime(Math.max(0, input.time)); }
+      if (input.paused !== undefined) stage.setPaused(input.paused);
+      return poseOf(editor).playback ?? { playing: null };
+    }
+    case 'face_track': {
+      const move = input.clip ?? editor.stage.current?.playback().move;
+      if (!move) throw new Error('Name the move (clip) or play one first.');
+      if (input.face_keys === undefined) return { move, face_track: editor.recipe.faceTracks[move] ?? [] };
+      const keys = input.face_keys === null ? null : input.face_keys.map((key) => {
+        const parsed = FaceKey.safeParse(key);
+        if (!parsed.success) throw new Error(`A face key is {at: 0..1, face: ${POSE_FACES.join('|')}}.`);
+        return parsed.data;
+      });
+      if (keys && keys.length > 16) throw new Error('A face track has at most 16 keys.');
+      editor.change((recipe) => withFaceTrack(recipe, move, keys));
+      return { move, face_track: keys ?? [] };
     }
     case 'clothes_check': {
       const stage = editor.stage.current;

@@ -184,5 +184,50 @@ describe('avatar_studio (AV-01)', () => {
     expect(editor.recipe.outfit).toEqual({});
     off();
   });
+  it('A24: ready poses, joint angles, kept frames, playback and face tracks', () => {
+    const editor = fakeEditor();
+    const stage = {
+      clips: ['Idle', 'Wave'],
+      state: { move: 'Wave', speed: 1, reverse: false, paused: false, time: 0.7, duration: 2 },
+      playback: () => ({ ...stage.state }),
+      setPlayback: vi.fn((speed: number, reverse: boolean) => Object.assign(stage.state, { speed, reverse })),
+      setPaused: vi.fn((paused: boolean) => { stage.state.paused = paused; }),
+      setClipTime: vi.fn((time: number) => { stage.state.time = time; }),
+      keepFrame: () => ({ frame: { bones: { RightArm: [0, 0, 0.38, 0.92] }, root: [0, 0, 0] }, face: 'smile', move: 'Wave', time: 0.7 }),
+    };
+    Object.assign(editor.stage.current, stage);
+    const off = avatarStudioBridge.register(editor as never);
+    expect(runAvatarStudio({ action: 'pose' })).toMatchObject({ on_body: 'move', kept: [], playback: { move: 'Wave' } });
+    const kept = runAvatarStudio({ action: 'pose_keep', pose_name: 'Wave hello' }) as { kept_now: string };
+    expect(editor.recipe.poses).toHaveLength(1);
+    expect(editor.recipe.poses[0]).toMatchObject({ id: kept.kept_now, name: 'Wave hello', face: 'smile', from: { move: 'Wave', time: 0.7 } });
+    runAvatarStudio({ action: 'pose_keep', keep_face: false });
+    expect(editor.recipe.poses[1]!.face).toBeUndefined();
+    const posed = runAvatarStudio({ action: 'pose_set', ready_pose: 'wave', pose_strength: 0.5 }) as { on_body: string; angles: Record<string, number> };
+    expect(posed.on_body).toBe('pose');
+    expect(posed.angles['R.arm.up']).toBeGreaterThan(0);
+    const stopped = runAvatarStudio({ action: 'pose_set', angles: { 'R.elbow.bend': 200 } }) as { stopped: string[]; angles: Record<string, number> };
+    expect(stopped.stopped).toContain('R.elbow.bend');
+    expect(stopped.angles['R.elbow.bend']).toBeLessThanOrEqual(160);
+    expect(() => runAvatarStudio({ action: 'pose_set', angles: { 'tail.wag': 5 } })).toThrow(/not a joint angle/);
+    expect(() => runAvatarStudio({ action: 'pose_set', ready_pose: 'dab' })).toThrow(/Unknown ready pose/);
+    expect(() => runAvatarStudio({ action: 'pose_set' })).toThrow(/Send ready_pose/);
+    runAvatarStudio({ action: 'pose_keep' });
+    expect(editor.recipe.poses[2]!.sliders).toBeDefined();
+    expect(runAvatarStudio({ action: 'pose_set', release: true })).toMatchObject({ on_body: 'move' });
+    expect(() => runAvatarStudio({ action: 'pose_forget', pose_id: kept.kept_now })).toThrow(/confirm: true/);
+    runAvatarStudio({ action: 'pose_forget', pose_id: kept.kept_now, confirm: true });
+    expect(editor.recipe.poses).toHaveLength(2);
+    runAvatarStudio({ action: 'motion_play', speed: 0.5, reverse: true, time: 1.2 });
+    expect(stage.setPlayback).toHaveBeenLastCalledWith(0.5, true);
+    expect(stage.state).toMatchObject({ paused: true, time: 1.2 });
+    expect(() => runAvatarStudio({ action: 'motion_play', clip: 'Moonwalk' })).toThrow(/Unknown move/);
+    runAvatarStudio({ action: 'face_track', face_keys: [{ at: 0.85, face: 'surprised' }, { at: 0.4, face: 'smile' }] });
+    expect(editor.recipe.faceTracks.Wave).toEqual([{ at: 0.4, face: 'smile' }, { at: 0.85, face: 'surprised' }]);
+    expect(() => runAvatarStudio({ action: 'face_track', face_keys: [{ at: 0.5, face: 'bored' }] })).toThrow(/face key/);
+    runAvatarStudio({ action: 'face_track', face_keys: null });
+    expect(editor.recipe.faceTracks).toEqual({});
+    off();
+  });
 });
 

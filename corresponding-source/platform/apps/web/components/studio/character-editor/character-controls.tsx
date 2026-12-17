@@ -69,6 +69,7 @@ import { CLOTHES_PALETTE, LOOK_PALETTES } from '../../../lib/character-palettes'
 import { AvatarSketch } from '../../avatar-sketch';
 import type { CharacterEditor } from './use-character-editor';
 import { MusclePaintPanel } from './muscle-paint-panel';
+import { MovesOrPose, PlaybackBar, PoseView, usePoseState } from './pose-edit';
 
 export function EditorSection({ title, children }: { title: string; children: ReactNode }) {
   const icons: Record<string, LucideIcon> = { Characters: PersonStanding, Body: PersonStanding, Shape: Ruler, Face: ScanFace, Colours: Palette, 'Character recipe': Save };
@@ -1093,6 +1094,7 @@ export function MovesSection({
         <button type="button" disabled={!savable(chosen.id)} aria-pressed={favourites.has(chosen.id)} aria-label={favourites.has(chosen.id) ? 'Remove from favourites' : 'Add to favourites'} title="Favourite" onClick={() => toggleFavourite(chosen.id)} className="rounded-md p-1.5 hover:bg-ink/10 disabled:opacity-35"><Star className={`size-4 ${favourites.has(chosen.id) ? 'fill-current' : ''}`} /></button>
         <button type="button" disabled={!savable(chosen.id) || chosen.id === idle} onClick={() => useAsIdle(chosen.id)} className="rounded-md border border-ink/10 px-2 py-1 font-semibold hover:bg-ink/10 disabled:opacity-35">Use as idle</button>
       </div> : null}
+      {chosen ? <PlaybackBar editor={editor} /> : null}
       <p className="text-[11px] text-ink/60">{filtered.length} {category === 'Facial expressions' ? 'expressions' : 'items'}{category === 'Favourites' && !filtered.length ? ' · Play a move, then ★ it.' : ' · Some moves match multiple categories.'}</p>
     </> : null}
     <div role="radiogroup" aria-label="Moves" className={`grid gap-1.5 ${columns}`}>
@@ -1355,9 +1357,11 @@ export function CharacterControls({ editor }: { editor: CharacterEditor }) {
 /** The right dock of the Studio's Avatar tab: moves to play. */
 export function CharacterMoves({ editor }: { editor: CharacterEditor }) {
   const host = useStudioHost();
+  const pose = usePoseState();
   return (
     <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pt-1 pb-3 [scrollbar-width:none]">
-      <MovesSection editor={editor} />
+      <MovesOrPose />
+      {pose.view === 'pose' ? <PoseView editor={editor} /> : <MovesSection editor={editor} />}
       {host.userAvatarControls?.('motions')}
       {host.presentationControls?.('motions')}
     </div>

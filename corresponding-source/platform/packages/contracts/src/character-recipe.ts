@@ -1,3 +1,4 @@
+import { FaceTracks, KeptPose, MAX_KEPT_POSES } from './avatar-pose.js';
 import { normalizeCharacterRig } from './character-rig-compatibility.js';
 import { z } from 'zod';
 import { CharacterMakeup } from './skin-look.js';
@@ -236,6 +237,10 @@ export const CharacterRecipe = z
     colors: CharacterColors.default(CharacterColors.parse({})),
     /** Clothes made from the body by our own code (board A23): one garment per slot. */
     outfit: Outfit.default({}),
+    /** Poses kept with the character (board A24): from the pose sliders or a frame of a move. */
+    poses: z.array(KeptPose).max(MAX_KEPT_POSES).default([]),
+    /** A face track per move (board A24): the face changes as the move plays. */
+    faceTracks: FaceTracks.default({}),
     /** Hair, brows and beard as cards on any body with a head (board A22); "own" keeps the body's own. */
     hairdo: HairDo.default({ style: 'own', length: 1, volume: 0, curl: 0, tips: 0, brows: 'own', beard: 'own' }),
     /** Skin finish, lips, blush and eye shadow (board A21). */

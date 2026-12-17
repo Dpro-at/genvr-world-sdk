@@ -46,7 +46,7 @@ import {
   type SkinnedMesh,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { MUSCLE_GROUPS, MUSCLE_ZONE_COLORS, checkCharacterContract, FACE_LANDMARK_NAMES, featurePoints, landmarkPoint, recipeLook, summarizeCharacterContract, wornGarments, type OutfitSlot, type BodySize, type CharacterContractSummary, type CharacterRecipe, type CharacterShape } from '@genvr/contracts';
+import { MUSCLE_GROUPS, MUSCLE_ZONE_COLORS, checkCharacterContract, FACE_LANDMARK_NAMES, featurePoints, landmarkPoint, recipeLook, summarizeCharacterContract, wornGarments, faceAt, type OutfitSlot, type BodySize, type CharacterContractSummary, type CharacterRecipe, type CharacterShape } from '@genvr/contracts';
 import {
   CORE_ANIMATIONS,
   findBody,
@@ -134,6 +134,19 @@ export interface CharacterStage {
    * goes back to the playing clip.
    */
   setHeldPose(pose: { bones: Readonly<Record<string, readonly number[]>>; root: readonly number[] } | null): void;
+  /**
+   * Board A24 playback: speed (0.1..3) and backwards for the playing move; `time` and `duration` of the move in
+   * seconds (where it is now).
+   */
+  setPlayback(speed: number, reverse: boolean): void;
+  playback(): { move: string | null; speed: number; reverse: boolean; paused: boolean; time: number; duration: number };
+  /**
+   * Board A24 Keep this frame: every bone's turn as drawn now (by joint name, prefix taken off), where the hips are,
+   * the face shown, and the move and time it came from.
+   */
+  keepFrame(): { frame: { bones: Record<string, [number, number, number, number]>; root: [number, number, number] }; face: AvatarExpression; move: string | null; time: number };
+  /** Holds the character in a kept frame (bones missing on this body stay as they are); null goes back to the move. */
+  setKeptFrame(frame: { bones: Readonly<Record<string, readonly number[]>>; root: readonly number[] } | null): void;
   /** Where joints of the drawn character are (world metres), by joint name (`RightHand`). */
   jointPositions(names: readonly string[]): Record<string, [number, number, number]>;
   /** World points to pixels in the stage's container (null: behind the camera). */
@@ -683,6 +696,7 @@ export async function createCharacterStage({
   };
 
   let motionRequest = 0;
+  let playSpeed = 1, playReverse = false;
   const restart = (name: string, time = 0) => {
     motionRequest++;
     const clip = clips.find((entry) => entry.name === name) ?? clips.find((entry) => entry.name === 'Idle');
@@ -695,6 +709,7 @@ export async function createCharacterStage({
     avatar.pose.rotation.x = clipTilt(clip.name);
     action = mixer.clipAction(clip);
     action.setLoop(LoopRepeat, Infinity);
+    action.timeScale = playSpeed * (playReverse ? -1 : 1);
     action.play();
     action.time = time % Math.max(clip.duration, 1e-3);
     startCompanion();
@@ -1125,6 +1140,48 @@ export async function createCharacterStage({
   };
   const tmp = new Vector3();
 
+  // Board A24: a kept frame held on the body (after the mixer each frame, like the held pose).
+  let kept: { bones: Readonly<Record<string, readonly number[]>>; root: readonly number[] } | null = null;
+  const applyKept = () => {
+    if (!kept || !base) return;
+    const bones = jointBones();
+    for (const [name, q] of Object.entries(kept.bones)) {
+      const bone = bones.get(name);
+      if (!bone || q.length !== 4) continue;
+      if (!touched.has(bone)) touched.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
+      bone.quaternion.set(q[0]!, q[1]!, q[2]!, q[3]!).normalize();
+    }
+    const root = base.body.joints[0], rootBone = root ? bones.get(root.name) : undefined;
+    if (rootBone && kept.root.length === 3) {
+      if (!touched.has(rootBone)) touched.set(rootBone, { q: rootBone.quaternion.clone(), p: rootBone.position.clone() });
+      rootBone.position.set(kept.root[0]!, kept.root[1]!, kept.root[2]!);
+    }
+  };
+  const letGo = () => {
+    const live = new Set(avatar.skeleton.bones);
+    for (const [bone, rest] of touched) if (live.has(bone)) { bone.quaternion.copy(rest.q); bone.position.copy(rest.p); }
+    touched.clear();
+    mixer.update(0);
+  };
+  // Board A24 face track: the face follows the playing move's track in the recipe.
+  let trackFace: AvatarExpression | null = null;
+  const followFaceTrack = () => {
+    if (held || kept || !action) return;
+    const track = recipe.faceTracks?.[clipName];
+    if (!track?.length) {
+      if (trackFace !== null) { trackFace = null; currentExpression = 'neutral'; avatar.setExpression('neutral'); }
+      return;
+    }
+    const duration = action.getClip().duration || 1;
+    const t = (((action.time % duration) + duration) % duration) / duration;
+    const face = faceAt(track, t) as AvatarExpression;
+    if (face !== trackFace && (face === 'neutral' || avatar.expressionSupported)) {
+      trackFace = face;
+      currentExpression = face;
+      avatar.setExpression(face);
+    }
+  };
+
   /** Face-shape weights of the editor's tries on every mesh of the body that has them; shapes it set before go back to 0. */
   const applyFaceShapes = () => {
     const weights = faceShapes ?? {};
@@ -1162,10 +1219,12 @@ export async function createCharacterStage({
     const firstPerson = mode === 'first-person';
     for (const [bone, q] of saved) bone.quaternion.copy(q);
     saved.clear();
-    if (!paused && !held) { mixer.update(delta); companion?.mixer.update(delta); }
+    if (!paused && !held && !kept) { mixer.update(delta); companion?.mixer.update(delta); }
     // A body may swap its meshes or materials after it loads: keep the companion see-through.
     companion?.seeThrough();
     applyHeld();
+    applyKept();
+    followFaceTrack();
     avatar.root.updateMatrixWorld(true);
     if (firstPerson && handsUp)
       for (const bone of upperArms()) {
@@ -1174,7 +1233,9 @@ export async function createCharacterStage({
         bone.quaternion.premultiply(forward(side));
       }
     // Screen eyes look at whoever watches the stage.
-    if (!paused) { avatar.updateSprings(delta); avatar.setGazeTarget(camera.position); avatar.updateExpression(delta); }
+    if (!paused) { avatar.updateSprings(delta); avatar.setGazeTarget(camera.position); }
+    // The face keeps following its expression while a move is paused (a kept or scrubbed frame shows its face).
+    avatar.updateExpression(delta);
     if (faceShapes || faceShapeKeys.size) applyFaceShapes();
     const material = base?.material;
     const face = (Array.isArray(material) ? material[0] : material)?.userData.face as FaceUniforms | undefined;
@@ -1447,11 +1508,33 @@ export async function createCharacterStage({
     },
     setHeldPose(pose) {
       held = pose;
-      if (pose) return;
-      const live = new Set(avatar.skeleton.bones);
-      for (const [bone, rest] of touched) if (live.has(bone)) { bone.quaternion.copy(rest.q); bone.position.copy(rest.p); }
-      touched.clear();
-      mixer.update(0);
+      if (pose) { kept = null; return; }
+      if (!kept) letGo();
+    },
+    setPlayback(speed, reverse) {
+      playSpeed = Math.max(0.1, Math.min(3, Number.isFinite(speed) ? speed : 1));
+      playReverse = Boolean(reverse);
+      if (action) action.timeScale = playSpeed * (playReverse ? -1 : 1);
+    },
+    playback() {
+      const duration = action?.getClip().duration ?? 0;
+      const time = action && duration ? ((action.time % duration) + duration) % duration : 0;
+      return { move: action ? clipName : null, speed: playSpeed, reverse: playReverse, paused, time, duration };
+    },
+    keepFrame() {
+      const bones: Record<string, [number, number, number, number]> = {};
+      const round = (v: number) => Math.round(v * 1e5) / 1e5;
+      for (const [name, bone] of jointBones()) bones[name] = [round(bone.quaternion.x), round(bone.quaternion.y), round(bone.quaternion.z), round(bone.quaternion.w)];
+      const root = base?.body.joints[0], rootBone = root ? jointBones().get(root.name) : undefined;
+      const at: [number, number, number] = rootBone ? [round(rootBone.position.x), round(rootBone.position.y), round(rootBone.position.z)] : [0, 0, 0];
+      const duration = action?.getClip().duration ?? 0;
+      const time = action && duration ? ((action.time % duration) + duration) % duration : 0;
+      return { frame: { bones, root: at }, face: currentExpression, move: action ? clipName : null, time: Math.round(time * 1000) / 1000 };
+    },
+    setKeptFrame(frame) {
+      kept = frame;
+      if (frame) { held = null; return; }
+      if (!held) letGo();
     },
     jointPositions(names) {
       const bones = jointBones(), out: Record<string, [number, number, number]> = {};
