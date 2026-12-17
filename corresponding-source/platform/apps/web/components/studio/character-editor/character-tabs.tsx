@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpen, Bookmark, Check, ChevronRight, Globe2, Info, Mic, Palette, PersonStanding, Play, Plus, Radio, Ruler, Search, Smile, User, type LucideIcon } from 'lucide-react';
+import { BookOpen, Bookmark, Check, ChevronRight, Globe2, Info, Mic, Palette, PersonStanding, Play, Plus, Radio, Ruler, Scissors, Search, Smile, User, type LucideIcon } from 'lucide-react';
 import { EXPRESSIONS } from '@genvr/assistant';
 import { useStudioHost, type StudioVoice, type StudioVoicePicker } from '../../../lib/studio-host';
 import { VOICE_TABS, baseLanguage, languageName, voiceLanguages, voiceTabs, type VoiceTab } from '../../../lib/voice-picker';
@@ -17,11 +17,12 @@ import type { CharacterEditor } from './use-character-editor';
 import { BodySection, ColorSection, FolderQuestion, RecipeSection, ShapeSection } from './character-controls';
 import { MeasureView } from './body-measure';
 import { FaceTab } from './face-edit';
+import { HairTab } from './hair-edit';
 import { CoverSheet, SaveAsSheet, SaveMenu, SavedCharacters, VersionsSheet, type SaveSheet } from './save-menu';
 
-type Tab = 'look' | 'shape' | 'face' | 'colours' | 'voice' | 'saved';
+type Tab = 'look' | 'shape' | 'face' | 'hair' | 'colours' | 'voice' | 'saved';
 const TABS: ReadonlyArray<{ id: Tab; label: string; icon: LucideIcon }> = [
-  { id: 'look', label: 'Look', icon: PersonStanding }, { id: 'shape', label: 'Body', icon: Ruler }, { id: 'face', label: 'Face', icon: Smile },
+  { id: 'look', label: 'Look', icon: PersonStanding }, { id: 'shape', label: 'Body', icon: Ruler }, { id: 'face', label: 'Face', icon: Smile }, { id: 'hair', label: 'Hair', icon: Scissors },
   { id: 'colours', label: 'Colours', icon: Palette }, { id: 'voice', label: 'Voice', icon: Mic }, { id: 'saved', label: 'Saved', icon: Bookmark },
 ];
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-paper px-2.5 py-1.5 text-xs font-semibold hover:bg-ink/10 disabled:opacity-35';
@@ -135,6 +136,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
     <div>
       <Summary icon={Ruler} title="Body" value={`${Math.round(shape.height * 100)}% · ${editor.info?.height ? `${editor.info.height.toFixed(2)} m` : ''} · muscle ${shape.muscle >= 0 ? '+' : ''}${shape.muscle.toFixed(1)}`} open={() => setTab('shape')} />
       <Summary icon={Smile} title="Face" value={face} open={() => setTab('face')} />
+      <Summary icon={Scissors} title="Hair" value={recipe.hairdo.style === 'own' ? 'as made' : recipe.hairdo.style} open={() => setTab('hair')} />
       <Summary icon={Palette} title="Colours" value={recipe.colors.top} open={() => setTab('colours')} />
       <Summary icon={Mic} title="Voice" value={host.voicePicker ? 'choose' : 'choose or clone'} open={() => setTab('voice')} />
     </div>
@@ -153,7 +155,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
     {!host.openVoice ? <p className="text-ink/50">Voices need the local voice service (a live Studio).</p> : null}
   </div>;
   const content: Record<Tab, ReactNode> = {
-    look: body, shape: <BodyTab editor={editor} />, face: faceTab, colours: <ColorSection editor={editor} />, voice: voiceTab,
+    look: body, shape: <BodyTab editor={editor} />, face: faceTab, hair: <HairTab editor={editor} />, colours: <ColorSection editor={editor} />, voice: voiceTab,
     saved: <div className="space-y-2"><div className="flex items-center gap-1.5"><span className="flex-1 text-[10px] font-semibold uppercase tracking-wide text-ink/50">Name, save, export, import · my characters</span><Help text="Private on this device. Agents save with avatar_studio save." /></div><RecipeSection editor={editor} /></div>,
   };
   const isSaved = editor.saved.some((s) => JSON.stringify(s.recipe) === JSON.stringify(recipe));

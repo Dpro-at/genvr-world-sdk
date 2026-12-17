@@ -1,5 +1,7 @@
 import { EYE_COLOURS, MAKEUP_COLOURS, SKIN_FINISHES, SKIN_UNDERTONES, skinToneColor, skinToneOf, type SkinFinish, type SkinUndertone, BODY_BUILD_NAMES, BODY_MEASURE_GROUPS, BODY_SIZES, FACE_EXPRESSION_NAMES, FACE_LANDMARK_NAMES, FACE_PARTS, MAX_FACE_POINTS, expressionWeights, parseCharacterRecipe, NORMAL_CHARACTER_SHAPE, textMouthCues, type BodyBuild, type BodySize, type CharacterRecipe, type FaceExpression } from '@genvr/contracts';
 import { withMakeup, withSkinTone } from '../components/studio/character-editor/skin-edit';
+import { withHairColour, withHairDo } from '../components/studio/character-editor/hair-edit';
+import { BEARD_CARD_STYLES, BROW_CARD_STYLES, HAIR_CARD_STYLES, HAIR_COLOURS, type HairDo } from '@genvr/contracts';
 import { facePointLabel, facePointOf, newPointId, withFacePoint, withoutFacePoint } from '../components/studio/character-editor/face-points';
 import { HIDDEN_BODY_IDS, PICKABLE_BODIES } from '@genvr/core-library';
 import type { CharacterEditor } from '../components/studio/character-editor/use-character-editor';
@@ -13,7 +15,7 @@ export const avatarStudioBridge = {
 };
 
 type Input = {
-  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set';
+  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set' | 'hair' | 'hair_set';
   /** Board M19: a made motion (My motions id or name), its key 1–8 or the base move it replaces, once or loop. */
   motion?: string | undefined; slot?: number | undefined; replaces?: 'Idle' | 'Walk' | 'Run' | 'Jump' | undefined; once?: boolean | undefined;
   recipe?: Record<string, unknown> | undefined; view?: CharacterEditor['view'] | undefined; shading?: CharacterEditor['shading'] | undefined;
@@ -29,6 +31,8 @@ type Input = {
   tone_step?: number | undefined; undertone?: SkinUndertone | undefined; skin_color?: string | undefined; finish?: SkinFinish | undefined;
   eye_color?: string | undefined;
   lips?: MakeupInput; blush?: MakeupInput; eye_shadow?: MakeupInput;
+  hair_style?: string | undefined; hair_length?: number | undefined; hair_volume?: number | undefined; hair_curl?: number | undefined;
+  hair_tips?: number | undefined; hair_color?: string | undefined; brows?: string | undefined; beard?: string | undefined;
   expression?: 'neutral' | 'smile' | 'angry' | 'sad' | 'surprised' | 'thinking' | undefined; clip?: string | undefined;
 };
 
@@ -57,6 +61,66 @@ function skinOf(editor: CharacterEditor, recipe: CharacterRecipe = editor.recipe
 }
 
 /** The recipe with the skin input applied; throws for what this body does not take. */
+const HAIR_TAKES = {
+  cards: 'hairstyles grown on its head, brows and beard (cards), colour and lighter tips',
+  generated: 'its own fitted hair, eyebrows and beards (set recipe.hair) and the hair colour',
+  colour: 'the hair colour only (a block body; shown where it has hair)',
+  none: 'nothing yet (no body is shown)',
+} as const;
+
+function hairOf(editor: CharacterEditor, recipe: CharacterRecipe = editor.recipe) {
+  const kind = editor.stage.current?.hairKind() ?? { kind: 'none' as const, grown: null, ownHair: false };
+  const named = HAIR_COLOURS.find((c) => c.color === recipe.colors.hair.toLowerCase());
+  return {
+    takes: HAIR_TAKES[kind.kind],
+    ...(kind.grown === false ? { problem: 'No head was found on this body for the hair.' } : {}),
+    hair: recipe.hairdo.style === 'own' ? 'as made' : recipe.hairdo.style,
+    length: recipe.hairdo.length, volume: recipe.hairdo.volume, curl: recipe.hairdo.curl, tips: recipe.hairdo.tips,
+    color: named ? `${named.id} (${named.color})` : recipe.colors.hair,
+    brows: recipe.hairdo.brows === 'own' ? 'as made' : recipe.hairdo.brows,
+    beard: recipe.hairdo.beard === 'own' ? 'as made' : recipe.hairdo.beard,
+    ...(kind.kind === 'generated' ? { fitted: recipe.hair } : {}),
+    choices: { hair: ['as made', 'none', ...HAIR_CARD_STYLES], brows: ['as made', 'none', ...BROW_CARD_STYLES], beard: ['as made', 'none', ...BEARD_CARD_STYLES], colors: HAIR_COLOURS.map((c) => c.id) },
+  };
+}
+
+function withHair(editor: CharacterEditor, input: Input): CharacterRecipe {
+  const kind = editor.stage.current?.hairKind()?.kind ?? 'none';
+  let next = editor.recipe;
+  const own = (v: string) => (v === 'as made' || v === 'as-made' ? 'own' : v);
+  const cardsOnly = (what: string) => { if (kind !== 'cards') throw new Error(`${what} needs a body with a modelled head; this body takes ${HAIR_TAKES[kind]}.`); };
+  const change: Partial<HairDo> = {};
+  if (input.hair_style !== undefined) {
+    cardsOnly('A hairstyle');
+    const style = own(input.hair_style);
+    if (style !== 'own' && style !== 'none' && !(HAIR_CARD_STYLES as readonly string[]).includes(style)) throw new Error(`Unknown hairstyle "${input.hair_style}". Pick one of: as made, none, ${HAIR_CARD_STYLES.join(', ')}.`);
+    change.style = style as HairDo['style'];
+  }
+  for (const [key, field, min, max] of [['hair_length', 'length', 0.3, 1.6], ['hair_volume', 'volume', 0, 1], ['hair_curl', 'curl', 0, 1], ['hair_tips', 'tips', 0, 1]] as const) {
+    const value = input[key];
+    if (value === undefined) continue;
+    cardsOnly('Length, volume, curl and lighter tips');
+    if (value < min || value > max) throw new Error(`${key} goes from ${min} to ${max}.`);
+    change[field] = value;
+  }
+  for (const part of ['brows', 'beard'] as const) {
+    if (input[part] === undefined) continue;
+    cardsOnly(part === 'brows' ? 'Brows' : 'A beard');
+    const style = own(input[part]!);
+    const list: readonly string[] = part === 'brows' ? BROW_CARD_STYLES : BEARD_CARD_STYLES;
+    if (style !== 'own' && style !== 'none' && !list.includes(style)) throw new Error(`Unknown ${part} "${input[part]}". Pick one of: as made, none, ${list.join(', ')}.`);
+    (change as Record<string, string>)[part] = style;
+  }
+  if (Object.keys(change).length) next = withHairDo(next, change);
+  if (input.hair_color !== undefined) {
+    const named = HAIR_COLOURS.find((c) => c.id === input.hair_color);
+    const color = named?.color ?? input.hair_color;
+    if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error(`hair_color is one of ${HAIR_COLOURS.map((c) => c.id).join(', ')} or a #rrggbb colour.`);
+    next = withHairColour(next, color);
+  }
+  return next;
+}
+
 function withSkin(editor: CharacterEditor, input: Input): CharacterRecipe {
   const kind = editor.stage.current?.skinPaint().kind ?? 'none';
   if (kind === 'none') throw new Error('The body is still loading; try again in a moment.');
@@ -220,6 +284,12 @@ export function runAvatarStudio(input: Input): unknown {
     }
     case 'measure': return measured(editor);
     case 'face': return faceOf(editor);
+    case 'hair': return hairOf(editor);
+    case 'hair_set': {
+      const next = withHair(editor, input);
+      editor.change(() => next);
+      return hairOf(editor, next);
+    }
     case 'skin': return skinOf(editor);
     case 'skin_set': {
       const next = withSkin(editor, input);

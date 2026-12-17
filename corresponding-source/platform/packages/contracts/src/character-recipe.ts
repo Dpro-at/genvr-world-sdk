@@ -1,6 +1,7 @@
 import { normalizeCharacterRig } from './character-rig-compatibility.js';
 import { z } from 'zod';
 import { CharacterMakeup } from './skin-look.js';
+import { HairDo, hairDoIsPlain } from './hair-do.js';
 import { BODY_MEASURES, BODY_MEASURE_INFO, BODY_SIZES, type BodyMeasure } from './body-measures.js';
 import { FacePoint, MAX_FACE_POINTS } from './face-edit.js';
 import {
@@ -232,6 +233,8 @@ export const CharacterRecipe = z
     style: z.enum(CHARACTER_STYLES).default('anime'),
     shape: CharacterShape.default(NORMAL_CHARACTER_SHAPE),
     colors: CharacterColors.default(CharacterColors.parse({})),
+    /** Hair, brows and beard as cards on any body with a head (board A22); "own" keeps the body's own. */
+    hairdo: HairDo.default({ style: 'own', length: 1, volume: 0, curl: 0, tips: 0, brows: 'own', beard: 'own' }),
     /** Skin finish, lips, blush and eye shadow (board A21). */
     makeup: CharacterMakeup.default({ finish: 'as-made' }),
     /** Hair, eyebrows and beard of a generated body (HAIR-01); coloured with `colors.hair`. */
@@ -322,6 +325,7 @@ export function recipeLook(recipe: CharacterRecipe): AvatarLook {
     shoes: recipe.colors.shoes,
     ...(recipe.colors.skinMaterial ? { skinMaterial: recipe.colors.skinMaterial } : {}),
     ...(recipe.colors.eyes ? { eyes: recipe.colors.eyes } : {}),
+    ...(hairDoIsPlain(recipe.hairdo) ? {} : { hairdo: { ...recipe.hairdo } }),
     ...(recipe.style === 'anime' && recipe.shape.anime > 0 ? { animeShape: recipe.shape.anime } : {}),
     ...(Object.keys(recipeBuild(recipe.shape)).length ? { build: recipeBuild(recipe.shape) } : {}),
     ...(Object.keys(recipe.hair).length ? { humanHair: { ...recipe.hair } } : {}),

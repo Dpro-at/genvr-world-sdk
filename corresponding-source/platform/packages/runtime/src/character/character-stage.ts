@@ -59,6 +59,8 @@ import { FACE_DIRECTIONS, ViewCube, type ViewFace } from '../view-cube.js';
 import { boneRoles, shapedBody, shapeSkin, type BoneRole, type ShapeBone, type ShapeOutput } from './shape.js';
 import { measureBody, type BodyMeasurements } from './measure.js';
 import { sculptFace, type FaceAnchor, type FaceFrame } from './face-sculpt.js';
+import { hairCards, ownHairMaterials } from './hair-cards.js';
+import { disposeHair, hairObject } from './hair-mesh.js';
 import { paintIsPlain, skinPainter, type SkinPaint, type SkinPainter } from './skin-paint.js';
 import { startMusclePaint, type MusclePaintMode } from './muscle-paint-mode.js';
 import type { MusclePaint } from './human/paint.js';
@@ -179,6 +181,12 @@ export interface CharacterStage {
    * `painted` is false when a texture body had no face the painter could find.
    */
   skinPaint(): { kind: 'texture' | 'generated' | 'blocks' | 'none'; painted: boolean | null };
+  /**
+   * What hair the body takes (board A22): `cards` for a mesh body with a head (styles grown by us), `generated` for
+   * our own body (its fitted hair, brows and beards), `colour` for a block body; `grown` is false when no head was
+   * found for the cards.
+   */
+  hairKind(): { kind: 'cards' | 'generated' | 'colour' | 'none'; grown: boolean | null; ownHair: boolean };
   /**
    * The muscle paint tool (generated bodies): the character is replaced by the default boy, static, to paint
    * muscles on; `stopPaint` brings the character back.
@@ -558,6 +566,7 @@ export async function createCharacterStage({
           bone: Math.max(0, headBone >= 0 ? headBone : base.roles.indexOf('head')),
         };
     }
+    shapedOut = out;
     measured = measureOut(out);
     const target = base.owned.getAttribute('position') as BufferAttribute;
     (target.array as Float32Array).set(out.positions);
@@ -834,6 +843,69 @@ export async function createCharacterStage({
     paintedAs = key;
   };
 
+  /**
+   * Hair, brows and beard cards (board A22) on a mesh body with a head: grown on the shaped head, skinned to the
+   * head bone. The body's own hair (its materials named hair) is hidden while a card style is worn.
+   */
+  let shapedOut: ShapeOutput | null = null;
+  let ownHairOf: { mesh: SkinnedMesh; has: boolean } | null = null;
+  let hair: { group: ReturnType<typeof hairObject> | null; mesh: SkinnedMesh; key: string; ownHidden: Material[]; found: boolean } | null = null;
+  const growHair = () => {
+    if (!base) return;
+    if (hair && hair.mesh !== base.mesh) {
+      if (hair.group) disposeHair(hair.group);
+      for (const material of hair.ownHidden) material.visible = true;
+      hair = null;
+    }
+    const generated = Boolean(base.mesh.userData.humanMaterial);
+    const want = recipe.hairdo;
+    const plain = want.style === 'own' && want.brows === 'own' && want.beard === 'own';
+    if (!base.hasModel || generated || !shapedOut || (plain && !hair)) return;
+    const key = JSON.stringify([want, recipe.colors.hair, recipe.shape]);
+    if (hair?.key === key) return;
+    if (hair?.group) disposeHair(hair.group);
+    for (const material of hair?.ownHidden ?? []) material.visible = true;
+    const materials = Array.isArray(base.mesh.material) ? base.mesh.material : [base.mesh.material];
+    const source = base.source;
+    const out = shapedOut;
+    const bones = base.bones.map((bone, i) => {
+      const e = out.bind[i]!.elements;
+      return { role: bone.role, ...(bone.name ? { name: bone.name } : {}), at: [e[12]!, e[13]!, e[14]!] as const };
+    });
+    const normal = source.getAttribute('normal');
+    const input = {
+      positions: out.positions,
+      skinIndex: source.getAttribute('skinIndex').array,
+      skinWeight: source.getAttribute('skinWeight').array,
+      bones,
+      normals: normal ? (normal.array as ArrayLike<number>) : undefined,
+    };
+    const ownHair = ownHairMaterials(input, source.groups, source.index ? source.index.array : null, materials.map((m) => m.name));
+    ownHairOf = { mesh: base.mesh, has: ownHair.size > 0 };
+    const ownHidden = want.style === 'own' ? [] : materials.filter((_, i) => ownHair.has(i));
+    for (const material of ownHidden) material.visible = false;
+    let group: ReturnType<typeof hairObject> | null = null;
+    let found = true;
+    if (!plain) {
+      const count = source.getAttribute('position').count;
+      const skip = new Uint8Array(count);
+      if (ownHair.size) {
+        const index = source.index ? source.index.array : null;
+        for (const g of source.groups)
+          if (ownHair.has(g.materialIndex ?? 0))
+            for (let k = g.start; k < g.start + g.count; k++) skip[index ? index[k]! : k] = 1;
+      }
+      const cards = hairCards({ ...input, skip }, want, recipe.colors.hair);
+      found = Boolean(cards);
+      const headBone = base.bones.findIndex((bone) => bone.role === 'head' && bone.name !== undefined && /Head$/.test(bone.name));
+      if (cards) {
+        group = hairObject(cards, base.mesh.skeleton, base.mesh.bindMatrix, Math.max(0, headBone >= 0 ? headBone : base.roles.indexOf('head')));
+        base.mesh.add(group);
+      }
+    }
+    hair = { group, mesh: base.mesh, key, ownHidden, found };
+  };
+
   /** After any change of the avatar: capture a new mesh or geometry, reshape, restyle, and tell the page. */
   const refresh = () => {
     if (
@@ -847,6 +919,7 @@ export async function createCharacterStage({
     reshape();
     applyView();
     paintSkin();
+    growHair();
     emit();
   };
 
@@ -1100,6 +1173,12 @@ export async function createCharacterStage({
       faceMarks = on;
       refresh();
     },
+    hairKind() {
+      if (!base) return { kind: 'none', grown: null, ownHair: false };
+      if (base.mesh.userData.humanMaterial) return { kind: 'generated', grown: null, ownHair: false };
+      if (!base.hasModel) return { kind: 'colour', grown: null, ownHair: false };
+      return { kind: 'cards', grown: hair && hair.group !== null ? true : hair && !hair.found ? false : null, ownHair: ownHairOf?.mesh === base.mesh ? ownHairOf.has : true };
+    },
     skinPaint() {
       if (!base) return { kind: 'none', painted: null };
       if (base.mesh.userData.humanMaterial) return { kind: 'generated', painted: null };
@@ -1300,6 +1379,8 @@ export async function createCharacterStage({
       tapeFocusMaterial.dispose();
       painting?.dispose();
       painter?.dispose();
+      if (hair?.group) disposeHair(hair.group);
+      for (const material of hair?.ownHidden ?? []) material.visible = true;
       renderer.setAnimationLoop(null);
       resize.disconnect();
       viewCube?.dispose();

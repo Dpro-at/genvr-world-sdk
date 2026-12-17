@@ -139,5 +139,24 @@ describe('avatar_studio (AV-01)', () => {
     expect(editor.recipe.colors.skin).toBe('#8b5242');
     off();
   });
+  it('sets hairstyle, length, colour, brows and beard by what the body takes (A22)', () => {
+    const editor = fakeEditor();
+    const off = avatarStudioBridge.register(editor as never);
+    let kind: 'cards' | 'colour' = 'cards';
+    Object.assign(editor.stage.current, { hairKind: () => ({ kind, grown: true, ownHair: true }) });
+    expect(runAvatarStudio({ action: 'hair' })).toMatchObject({ hair: 'as made', brows: 'as made', beard: 'as made' });
+    runAvatarStudio({ action: 'hair_set', hair_style: 'braids', hair_length: 1.2, hair_tips: 0.3, hair_color: 'auburn', brows: 'arched', beard: 'goatee' });
+    expect(editor.recipe.hairdo).toMatchObject({ style: 'braids', length: 1.2, tips: 0.3, brows: 'arched', beard: 'goatee' });
+    expect(editor.recipe.colors.hair).toBe('#7a3a22');
+    runAvatarStudio({ action: 'hair_set', hair_style: 'as made', beard: 'none' });
+    expect(editor.recipe.hairdo).toMatchObject({ style: 'own', beard: 'none' });
+    expect(() => runAvatarStudio({ action: 'hair_set', hair_style: 'mohawk' })).toThrow(/Unknown hairstyle/);
+    expect(() => runAvatarStudio({ action: 'hair_set', hair_color: 'teal' })).toThrow(/#rrggbb/);
+    kind = 'colour';
+    expect(() => runAvatarStudio({ action: 'hair_set', hair_style: 'long' })).toThrow(/modelled head/);
+    runAvatarStudio({ action: 'hair_set', hair_color: '#112233' });
+    expect(editor.recipe.colors.hair).toBe('#112233');
+    off();
+  });
 });
 

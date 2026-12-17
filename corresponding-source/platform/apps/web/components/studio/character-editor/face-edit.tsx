@@ -17,7 +17,7 @@ import type { EXPRESSIONS } from '@genvr/assistant';
 import { findBody } from '@genvr/core-library';
 import type { CharacterEditor } from './use-character-editor';
 import { NumberControl } from './body-measure';
-import { FACE_LABEL, FaceFromPhoto, HairChoices } from './character-controls';
+import { FACE_LABEL, FaceFromPhoto } from './character-controls';
 import { facePointLabel, facePointOf, newPointId, withFacePoint, withoutFacePoint } from './face-points';
 import { SkinView } from './skin-edit';
 
@@ -293,7 +293,6 @@ function ShapeView({ editor, canShape, generated }: { editor: CharacterEditor; c
           <RotateCcw className="mr-1 inline size-3.5" />Reset face shape
         </button>
       </div>
-      {generated ? <HairChoices editor={editor} /> : null}
     </div>
   );
 }

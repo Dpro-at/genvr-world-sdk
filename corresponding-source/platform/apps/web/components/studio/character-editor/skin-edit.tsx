@@ -39,7 +39,7 @@ const MORE_SKINS: { name: string; colors: string[] }[] = [
 
 const UNDERTONE_LABEL: Record<SkinUndertone, string> = { warm: 'Warm', neutral: 'Neutral', cool: 'Cool' };
 
-function Swatch({ color, on, label, onClick, size = 'size-7' }: { color: string; on: boolean; label: string; onClick: () => void; size?: string }) {
+export function Swatch({ color, on, label, onClick, size = 'size-7' }: { color: string; on: boolean; label: string; onClick: () => void; size?: string }) {
   return (
     <button
       type="button"
@@ -53,7 +53,7 @@ function Swatch({ color, on, label, onClick, size = 'size-7' }: { color: string;
   );
 }
 
-function AnyColour({ value, label, onChange }: { value: string; label: string; onChange: (color: string) => void }) {
+export function AnyColour({ value, label, onChange }: { value: string; label: string; onChange: (color: string) => void }) {
   return (
     <label title={label} className="relative flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-paper text-ink/70 ring-1 ring-ink/15 hover:text-ink">
       <Pipette className="size-3.5" aria-hidden />
@@ -63,7 +63,7 @@ function AnyColour({ value, label, onChange }: { value: string; label: string; o
   );
 }
 
-function Chip({ on, children, onClick, title }: { on: boolean; children: ReactNode; onClick: () => void; title?: string }) {
+export function Chip({ on, children, onClick, title }: { on: boolean; children: ReactNode; onClick: () => void; title?: string }) {
   return (
     <button type="button" aria-pressed={on} title={title} onClick={onClick}
       className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${on ? 'bg-ink text-paper' : 'bg-ink/5 text-ink/70 hover:text-ink'}`}>
@@ -72,7 +72,7 @@ function Chip({ on, children, onClick, title }: { on: boolean; children: ReactNo
   );
 }
 
-function Heading({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
+export function Heading({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
   return (
     <div className="flex items-center justify-between">
       <p className="text-[11px] font-bold text-ink/50">{children}</p>

@@ -645,7 +645,7 @@ const HAIR_ROWS: ReadonlyArray<{ slot: keyof HumanHair; title: string; styles: r
   { slot: 'beard', title: 'Beard', styles: HUMAN_BEARD_STYLES },
 ];
 
-/** Real hair, eyebrows and beard (owner, HAIR-01): one choice per part (or none) and the hair colour for all. */
+/** Real hair, eyebrows and beard (owner, HAIR-01): one choice per part (or none); the colour is in Hair (board A22). */
 export function HairChoices({ editor }: { editor: CharacterEditor }) {
   const { recipe } = editor;
   const set = (slot: keyof HumanHair, style: string | undefined) =>
@@ -680,19 +680,6 @@ export function HairChoices({ editor }: { editor: CharacterEditor }) {
           </div>
         </div>
       ))}
-      <label className="flex items-center justify-between text-xs font-bold text-ink/75">
-        Hair colour
-        <input
-          type="color"
-          value={recipe.colors.hair}
-          aria-label="Hair colour"
-          onChange={(event) => {
-            const hair = event.target.value;
-            editor.change((current) => ({ ...current, colors: { ...current.colors, hair } }));
-          }}
-          className="h-7 w-12 cursor-pointer rounded-md bg-transparent"
-        />
-      </label>
     </BuildGroup>
   );
 }
@@ -872,13 +859,11 @@ export function ColorSection({ editor }: { editor: CharacterEditor }) {
   // Our generated body (CHAR-02) takes a skin colour; its base shorts are a test garment (clothes come later).
   const generated = findBody(recipe.body).generated === 'human';
   const mesh = !generated && (Boolean(findBody(recipe.body).model) || recipe.body.startsWith('user.'));
-  // Skin, eyes and makeup live in Face › Skin (board A21).
-  const parts: CharacterColorPart[] = generated
-    ? ['hair']
-    : mesh
-      ? ['tint']
-      : ['hair', 'top', 'bottom', 'shoes'];
+  // Skin, eyes and makeup live in Face › Skin (board A21); hair colour in Hair (board A22).
+  const parts: CharacterColorPart[] = mesh ? ['tint'] : ['top', 'bottom', 'shoes'];
   const [chosen, setChosen] = useState<CharacterColorPart>('top');
+  if (generated)
+    return <p className="text-[11px] text-ink/50">Skin, eyes and makeup are in Face › Skin; hair colour is in Hair. Clothes colours come with clothes.</p>;
   const part = parts.includes(chosen) ? chosen : parts[0]!;
   const set = (color: string) => editor.change((current) => ({ ...current, colors: { ...current.colors, [part]: color } }));
   return (
@@ -887,10 +872,8 @@ export function ColorSection({ editor }: { editor: CharacterEditor }) {
         <p className="text-xs font-semibold text-ink/60">
           This body has one texture: the tint colours all of it. Colour areas come with the new body.
         </p>
-      ) : generated ? (
-        <p className="text-xs font-semibold text-ink/60">Hair colour</p>
       ) : (
-        <div role="radiogroup" aria-label="Colour area" className="grid grid-cols-4 gap-1">
+        <div role="radiogroup" aria-label="Colour area" className="grid grid-cols-3 gap-1">
           {parts.map((entry) => (
             <button
               key={entry}
@@ -945,7 +928,7 @@ export function ColorSection({ editor }: { editor: CharacterEditor }) {
           />
         </label>
       </div>
-      <p className="text-[11px] text-ink/50">Skin, eyes and makeup are in Face › Skin.</p>
+      <p className="text-[11px] text-ink/50">Skin, eyes and makeup are in Face › Skin; hair colour is in Hair.</p>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { HairDo } from './hair-do.js';
 
 const Hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 
@@ -270,6 +271,8 @@ export const AvatarLook = z.object({
   shoes: Hex.default('#f2f2ee'),
   /** A fantasy skin material of the Core Library (lava cracks, galaxy, ...) over the skin; absent: plain skin. */
   skinMaterial: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
+  /** Hair, brows and beard cards (board A22; absent: the body's own). */
+  hairdo: HairDo.optional(),
   /** Iris colour of a generated body (absent: its own brown). */
   eyes: Hex.optional(),
   /** Anime Shape of a generated body's face, 0..1 (absent: 0). */
