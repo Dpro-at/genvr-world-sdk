@@ -47,7 +47,7 @@ const length = (label: string, hint: string, min = 0.85, max = 1.15): BodyMeasur
 });
 
 export const BODY_MEASURE_INFO: Record<BodyMeasure, BodyMeasureInfo> = {
-  shoulders: length('Shoulders', 'Width between the shoulder joints', 0.85, 1.25),
+  shoulders: length('Shoulders', 'Width across the shoulders, outside the arms', 0.85, 1.25),
   chest: girth('Chest', 'Round the chest under the arms'),
   torso: length('Torso', 'Hips to the base of the neck'),
   waist: girth('Waist', 'Round the narrowest part of the waist'),

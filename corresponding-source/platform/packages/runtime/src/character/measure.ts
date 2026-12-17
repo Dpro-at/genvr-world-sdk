@@ -144,7 +144,7 @@ export function measureBody(input: MeasureInput): BodyMeasurements {
   const u = new Vector3();
   const v = new Vector3();
   /** The tape round a slice: plane through `centre` facing `normal`, over the given edges, within `reach`. */
-  const slice = (centre: Vector3, normal: Vector3, edges: readonly number[], reach = Infinity) => {
+  const slice = (centre: Vector3, normal: Vector3, edges: readonly number[], reach = Infinity, sideways = Infinity) => {
     const n = normal.clone().normalize();
     u.set(1, 0, 0);
     if (Math.abs(n.dot(u)) > 0.9) u.set(0, 0, 1);
@@ -160,7 +160,7 @@ export function measureBody(input: MeasureInput): BodyMeasurements {
       const db = q.dot(n);
       if ((da > 0 && db > 0) || (da < 0 && db < 0) || da === db) continue;
       p.lerp(q, da / (da - db));
-      if (p.length() > reach) continue;
+      if (p.length() > reach || Math.abs(p.x) > sideways) continue;
       flat.push([p.dot(u), p.dot(v)]);
     }
     if (flat.length < 3) return null;
@@ -186,6 +186,7 @@ export function measureBody(input: MeasureInput): BodyMeasurements {
     keys: readonly string[],
     pick: 'min' | 'max',
     bone: string,
+    sideways = Infinity,
   ) => {
     const edges = edgesOf(keys);
     const boneIndex = index.get(bone);
@@ -193,7 +194,7 @@ export function measureBody(input: MeasureInput): BodyMeasurements {
     let found: { length: number; points: number[] } | null = null;
     for (let step = 0; step <= 8; step += 1) {
       const y = from + ((to - from) * step) / 8;
-      const tape = slice(new Vector3(0, y, 0), up, edges);
+      const tape = slice(new Vector3(0, y, 0), up, edges, Infinity, sideways);
       if (tape && (!found || (pick === 'min' ? tape.length < found.length : tape.length > found.length))) found = tape;
     }
     if (found) {
@@ -227,8 +228,12 @@ export function measureBody(input: MeasureInput): BodyMeasurements {
   const head = at('Head');
   const upLeg = at('LeftUpLeg');
   if (spine && spine2) levels('waist', spine.y, spine2.y, ['Hips', 'Spine', 'Spine1', 'Spine2'], 'min', 'Spine1');
+  const leftArm = at('LeftArm');
+  const rightArm = at('RightArm');
+  // The chest tape runs under the arms: loose sleeves outside the shoulder joints are not chest.
+  const armSpan = leftArm && rightArm ? Math.abs(leftArm.x - rightArm.x) / 2 : Infinity;
   if (spine2 && neck)
-    levels('chest', spine2.y - 0.04, spine2.y + (neck.y - spine2.y) * 0.35, ['Spine1', 'Spine2'], 'max', 'Spine2');
+    levels('chest', spine2.y - 0.04, spine2.y + (neck.y - spine2.y) * 0.35, ['Spine1', 'Spine2'], 'max', 'Spine2', armSpan * 1.05);
   if (upLeg && spine)
     levels('hips', upLeg.y - 0.1, spine.y, ['Hips', 'LeftUpLeg', 'RightUpLeg'], 'max', 'Hips');
   limb('neck', 'Neck', 'Head', 0.5);
@@ -237,9 +242,9 @@ export function measureBody(input: MeasureInput): BodyMeasurements {
   limb('thigh', 'LeftUpLeg', 'LeftLeg', 0.15);
   limb('calf', 'LeftLeg', 'LeftFoot', 0.3);
 
-  const leftArm = at('LeftArm');
-  const rightArm = at('RightArm');
-  if (leftArm && rightArm) line('shoulders', 'Spine2', [leftArm, rightArm], leftArm.distanceTo(rightArm));
+  // Shoulder width is taken outside the arms: joint to joint plus one upper-arm thickness.
+  if (leftArm && rightArm)
+    line('shoulders', 'Spine2', [leftArm, rightArm], leftArm.distanceTo(rightArm) + (sizes.upperArm ?? 0) / Math.PI);
   if (hips && neck) line('torso', 'Spine', [hips, neck], neck.y - hips.y);
   if (neck && head) line('neckLength', 'Neck', [neck, head], neck.distanceTo(head));
   const foreArm = at('LeftForeArm');

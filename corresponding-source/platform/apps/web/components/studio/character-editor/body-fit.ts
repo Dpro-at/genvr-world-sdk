@@ -37,7 +37,7 @@ export function fitShape(
   shape: CharacterShape,
   targets: Partial<Record<BodySize, number>>,
   measure: MeasureShape,
-  rounds = 5,
+  rounds = 12,
 ): { shape: CharacterShape; stopped: BodySize[] } {
   let next = shape;
   const wanted = Object.entries(targets).filter((entry): entry is [BodySize, number] => (entry[1] ?? 0) > 0);

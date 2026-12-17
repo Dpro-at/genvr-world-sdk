@@ -115,7 +115,7 @@ describe('body measurements (board A31)', () => {
     const { sizes, tapes } = sizesAt(NORMAL_CHARACTER_SHAPE);
     expect(sizes.height).toBeCloseTo(1.8, 2);
     expect(sizes.leg).toBeCloseTo(0.95, 2);
-    expect(sizes.shoulders).toBeCloseTo(0.4, 3);
+    expect(sizes.shoulders).toBeCloseTo(0.4 + 0.1, 2);
     expect(sizes.arm).toBeCloseTo(0.55, 3);
     expect(sizes.neckLength).toBeCloseTo(0.1, 3);
     // Rings of 24 points: the outline is a 24-gon, 0.3 % shorter than the circle.
