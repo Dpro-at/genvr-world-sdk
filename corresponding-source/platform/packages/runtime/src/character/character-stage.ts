@@ -9,6 +9,7 @@ import {
   UnsignedByteType,
   SRGBColorSpace,
   BufferAttribute,
+  Group,
   BufferGeometry,
   Color,
   DirectionalLight,
@@ -45,7 +46,7 @@ import {
   type SkinnedMesh,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { MUSCLE_GROUPS, MUSCLE_ZONE_COLORS, checkCharacterContract, FACE_LANDMARK_NAMES, featurePoints, landmarkPoint, recipeLook, summarizeCharacterContract, type BodySize, type CharacterContractSummary, type CharacterRecipe, type CharacterShape } from '@genvr/contracts';
+import { MUSCLE_GROUPS, MUSCLE_ZONE_COLORS, checkCharacterContract, FACE_LANDMARK_NAMES, featurePoints, landmarkPoint, recipeLook, summarizeCharacterContract, wornGarments, type OutfitSlot, type BodySize, type CharacterContractSummary, type CharacterRecipe, type CharacterShape } from '@genvr/contracts';
 import {
   CORE_ANIMATIONS,
   findBody,
@@ -61,6 +62,8 @@ import { measureBody, type BodyMeasurements } from './measure.js';
 import { sculptFace, type FaceAnchor, type FaceFrame } from './face-sculpt.js';
 import { hairCards, ownHairMaterials } from './hair-cards.js';
 import { disposeHair, hairObject } from './hair-mesh.js';
+import { makeClothes, type ClothTube } from './clothes.js';
+import { clothesObject, disposeClothes } from './clothes-mesh.js';
 import { paintIsPlain, skinPainter, type SkinPaint, type SkinPainter } from './skin-paint.js';
 import { startMusclePaint, type MusclePaintMode } from './muscle-paint-mode.js';
 import type { MusclePaint } from './human/paint.js';
@@ -186,6 +189,16 @@ export interface CharacterStage {
    * our own body (its fitted hair, brows and beards), `colour` for a block body; `grown` is false when no head was
    * found for the cards.
    */
+  /**
+   * What clothes the body takes (board A23): `made` for a mesh body (garments made from it), `colours` for a block
+   * body (top, bottom and shoes colours), `generated` for our own body (not yet); slots that could not be made.
+   */
+  /**
+   * The fit check (board A23): plays Idle, Walk and Wave in steps and finds where knees, ankles or hands go through
+   * a long garment (skirt, coat, thobe); garments made from the skin always follow it.
+   */
+  checkFit(): Array<{ move: string; fits: boolean; spots: string[] }>;
+  clothesKind(): { kind: 'made' | 'colours' | 'generated' | 'none'; missing: Array<{ slot: OutfitSlot; reason: string }> };
   hairKind(): { kind: 'cards' | 'generated' | 'colour' | 'none'; grown: boolean | null; ownHair: boolean };
   /**
    * The muscle paint tool (generated bodies): the character is replaced by the default boy, static, to paint
@@ -859,9 +872,10 @@ export async function createCharacterStage({
     }
     const generated = Boolean(base.mesh.userData.humanMaterial);
     const want = recipe.hairdo;
-    const plain = want.style === 'own' && want.brows === 'own' && want.beard === 'own';
+    const hat = recipe.outfit.hat && !recipe.outfit.hat.hidden ? { style: recipe.outfit.hat.style, length: recipe.outfit.hat.length } : null;
+    const plain = want.style === 'own' && want.brows === 'own' && want.beard === 'own' && !hat;
     if (!base.hasModel || generated || !shapedOut || (plain && !hair)) return;
-    const key = JSON.stringify([want, recipe.colors.hair, recipe.shape]);
+    const key = JSON.stringify([want, recipe.colors.hair, recipe.shape, hat]);
     if (hair?.key === key) return;
     if (hair?.group) disposeHair(hair.group);
     for (const material of hair?.ownHidden ?? []) material.visible = true;
@@ -882,7 +896,7 @@ export async function createCharacterStage({
     };
     const ownHair = ownHairMaterials(input, source.groups, source.index ? source.index.array : null, materials.map((m) => m.name));
     ownHairOf = { mesh: base.mesh, has: ownHair.size > 0 };
-    const ownHidden = want.style === 'own' ? [] : materials.filter((_, i) => ownHair.has(i));
+    const ownHidden = want.style === 'own' && !hat ? [] : materials.filter((_, i) => ownHair.has(i));
     for (const material of ownHidden) material.visible = false;
     let group: ReturnType<typeof hairObject> | null = null;
     let found = true;
@@ -895,7 +909,7 @@ export async function createCharacterStage({
           if (ownHair.has(g.materialIndex ?? 0))
             for (let k = g.start; k < g.start + g.count; k++) skip[index ? index[k]! : k] = 1;
       }
-      const cards = hairCards({ ...input, skip }, want, recipe.colors.hair);
+      const cards = hairCards({ ...input, skip }, want, recipe.colors.hair, hat);
       found = Boolean(cards);
       const headBone = base.bones.findIndex((bone) => bone.role === 'head' && bone.name !== undefined && /Head$/.test(bone.name));
       if (cards) {
@@ -904,6 +918,81 @@ export async function createCharacterStage({
       }
     }
     hair = { group, mesh: base.mesh, key, ownHidden, found };
+  };
+
+  /**
+   * Clothes (board A23) on a mesh body: garments made from the shaped body, skinned like it; the skin under them is
+   * left out of the drawn body (its triangles), and put back when the garment comes off.
+   */
+  let dressed: {
+    mesh: SkinnedMesh;
+    key: string;
+    group: Group | null;
+    index: BufferAttribute | null;
+    groups: Array<{ start: number; count: number; materialIndex?: number | undefined }>;
+    missing: Array<{ slot: OutfitSlot; reason: string }>;
+    tubes: ClothTube[];
+  } | null = null;
+  const undress = () => {
+    if (!dressed) return;
+    if (dressed.group) disposeClothes(dressed.group);
+    if (base && dressed.mesh === base.mesh) {
+      base.owned.setIndex(dressed.index);
+      base.owned.clearGroups();
+      for (const g of dressed.groups) base.owned.addGroup(g.start, g.count, g.materialIndex);
+    }
+    dressed = null;
+  };
+  const dress = () => {
+    if (!base) return;
+    if (dressed && dressed.mesh !== base.mesh) dressed = null;
+    const generated = Boolean(base.mesh.userData.humanMaterial);
+    const worn = wornGarments(recipe.outfit);
+    if (!base.hasModel || generated || !shapedOut || (!worn.length && !dressed)) return;
+    const key = JSON.stringify([recipe.outfit, recipe.shape]);
+    if (dressed?.key === key) return;
+    const keep = dressed ? { index: dressed.index, groups: dressed.groups } : { index: base.owned.index, groups: base.owned.groups.map((g) => ({ ...g })) };
+    undress();
+    if (!worn.length) return;
+    const source = base.source;
+    const out = shapedOut;
+    const bones = base.bones.map((bone, i) => {
+      const e = out.bind[i]!.elements;
+      return { role: bone.role, ...(bone.name ? { name: bone.name } : {}), at: [e[12]!, e[13]!, e[14]!] as const };
+    });
+    const index = keep.index ? keep.index.array : null;
+    const input = {
+      positions: out.positions,
+      skinIndex: source.getAttribute('skinIndex').array,
+      skinWeight: source.getAttribute('skinWeight').array,
+      bones,
+      index,
+    };
+    // The body's own hair and eyes are never clothed.
+    const materials = Array.isArray(base.mesh.material) ? base.mesh.material : [base.mesh.material];
+    const own = ownHairMaterials(input, source.groups, index, materials.map((m) => m.name));
+    const skip = new Uint8Array(source.getAttribute('position').count);
+    for (const g of keep.groups) if (own.has(g.materialIndex ?? 0)) for (let k = g.start; k < g.start + g.count; k++) skip[index ? index[k]! : k] = 1;
+    const made = makeClothes({ ...input, skip }, recipe.outfit);
+    const group = made.garments.length ? clothesObject(made.garments, base.mesh.skeleton, base.mesh.bindMatrix) : null;
+    if (group) base.mesh.add(group);
+    // The drawn body without the covered triangles, group by group.
+    const kept: number[] = [];
+    const groups: Array<{ start: number; count: number; materialIndex?: number }> = [];
+    const triangles = (index ? index.length : source.getAttribute('position').count) / 3;
+    const ofGroup = keep.groups.length ? keep.groups : [{ start: 0, count: triangles * 3, materialIndex: 0 }];
+    for (const g of ofGroup) {
+      const start = kept.length;
+      for (let t = Math.floor(g.start / 3); t < Math.min(triangles, Math.floor((g.start + g.count) / 3)); t++) {
+        if (made.hidden[t]) continue;
+        for (let k = 0; k < 3; k++) kept.push(index ? index[t * 3 + k]! : t * 3 + k);
+      }
+      groups.push({ start, count: kept.length - start, ...(g.materialIndex !== undefined ? { materialIndex: g.materialIndex } : {}) });
+    }
+    base.owned.setIndex(kept);
+    base.owned.clearGroups();
+    for (const g of groups) base.owned.addGroup(g.start, g.count, g.materialIndex);
+    dressed = { mesh: base.mesh, key, group, index: keep.index, groups: keep.groups, missing: made.missing, tubes: made.tubes };
   };
 
   /** After any change of the avatar: capture a new mesh or geometry, reshape, restyle, and tell the page. */
@@ -920,6 +1009,7 @@ export async function createCharacterStage({
     applyView();
     paintSkin();
     growHair();
+    dress();
     emit();
   };
 
@@ -1173,6 +1263,88 @@ export async function createCharacterStage({
       faceMarks = on;
       refresh();
     },
+    checkFit() {
+      const moves = ['Idle', 'Walk', 'Wave'];
+      if (!base || !dressed || dressed.mesh !== base.mesh || !dressed.tubes.length || !dressed.group) return moves.map((move) => ({ move, fits: true, spots: [] }));
+      const mesh = base.mesh;
+      const keyOf = (i: number) => (base!.bones[i]!.name ?? '').replace(/^.*[:|]/, '').replace(/^[^A-Z]*/, '');
+      const find = (key: string) => base!.bones.findIndex((_, i) => keyOf(i) === key);
+      const limbs = [
+        ['LeftLeg', 'left knee', 0.05], ['RightLeg', 'right knee', 0.05], ['LeftFoot', 'left ankle', 0.04], ['RightFoot', 'right ankle', 0.04],
+        ['LeftHand', 'left hand', 0.035], ['RightHand', 'right hand', 0.035],
+      ] as const;
+      const scale = (height || 1.75) / 1.75;
+      const savedClip = clipName, savedTime = action?.time ?? 0;
+      const results: Array<{ move: string; fits: boolean; spots: string[] }> = [];
+      const cloth = dressed.group.children as SkinnedMesh[];
+      const v = new Vector3(), q = new Vector3(), inv = new Matrix4();
+      for (const move of moves) {
+        const clip = clips.find((entry) => entry.name === move);
+        if (!clip) continue;
+        mixer.stopAllAction();
+        const play = mixer.clipAction(clip);
+        play.play();
+        const spots = new Map<string, number>();
+        const note = (what: string, cm: number) => spots.set(what, Math.max(spots.get(what) ?? 0, cm));
+        for (let step = 0; step < 16; step++) {
+          play.time = (step / 16) * clip.duration;
+          mixer.update(0);
+          avatar.root.updateMatrixWorld(true);
+          for (const tube of dressed.tubes) {
+            const garment = cloth[tube.garment];
+            if (!garment) continue;
+            // The posed cloth, ring by ring: centre, height and each vertex.
+            const rings: Array<{ c: Vector3; at: Vector3[] }> = [];
+            for (let k = 0; k < tube.rings; k++) {
+              const at: Vector3[] = [];
+              const c = new Vector3();
+              for (let a = 0; a < tube.seg; a++) {
+                garment.getVertexPosition(tube.start + k * tube.seg + a, v);
+                at.push(v.clone());
+                c.add(v);
+              }
+              rings.push({ c: c.multiplyScalar(1 / tube.seg), at });
+            }
+            inv.copy(garment.matrixWorld).invert();
+            for (const [key, label, limb] of limbs) {
+              const b = find(key);
+              if (b < 0) continue;
+              q.setFromMatrixPosition(mesh.skeleton.bones[b]!.matrixWorld).applyMatrix4(inv);
+              // Below the second-last ring a foot shows under the hem, as it should.
+              if (q.y > rings[0]!.c.y || q.y < rings[rings.length - 2]!.c.y) continue;
+              let ring = rings[0]!;
+              for (const r of rings) if (Math.abs(r.c.y - q.y) < Math.abs(ring.c.y - q.y)) ring = r;
+              const dx = q.x - ring.c.x, dz = q.z - ring.c.z;
+              const d = Math.hypot(dx, dz);
+              let best = -2, reach = 0;
+              for (const p of ring.at) {
+                const px = p.x - ring.c.x, pz = p.z - ring.c.z, pr = Math.hypot(px, pz) || 1;
+                const dot = d > 1e-6 ? (px * dx + pz * dz) / (pr * d) : 1;
+                if (dot > best) {
+                  best = dot;
+                  reach = pr;
+                }
+              }
+              const gap = d + limb * scale - reach;
+              const what = tube.slot === 'bottom' ? 'skirt' : 'cloth';
+              const hand = key.endsWith('Hand');
+              // Legs must stay inside the cloth; hands must stay outside it.
+              if (!hand && gap > 0.015 * scale) note(`${label} through the ${what}`, gap * 100);
+              if (hand && gap < -limb * scale) note(`${label} inside the ${what}`, -gap * 100);
+            }
+          }
+        }
+        results.push({ move, fits: spots.size === 0, spots: [...spots].map(([what, cm]) => `${what} (${Math.max(1, Math.round(cm))} cm)`) });
+      }
+      restart(savedClip, savedTime);
+      return results;
+    },
+    clothesKind() {
+      if (!base) return { kind: 'none', missing: [] };
+      if (base.mesh.userData.humanMaterial) return { kind: 'generated', missing: [] };
+      if (!base.hasModel) return { kind: 'colours', missing: [] };
+      return { kind: 'made', missing: dressed?.mesh === base.mesh ? dressed.missing : [] };
+    },
     hairKind() {
       if (!base) return { kind: 'none', grown: null, ownHair: false };
       if (base.mesh.userData.humanMaterial) return { kind: 'generated', grown: null, ownHair: false };
@@ -1381,6 +1553,7 @@ export async function createCharacterStage({
       painter?.dispose();
       if (hair?.group) disposeHair(hair.group);
       for (const material of hair?.ownHidden ?? []) material.visible = true;
+      undress();
       renderer.setAnimationLoop(null);
       resize.disconnect();
       viewCube?.dispose();

@@ -158,5 +158,31 @@ describe('avatar_studio (AV-01)', () => {
     expect(editor.recipe.colors.hair).toBe('#112233');
     off();
   });
+  it('dresses by slot or ready outfit, takes off on any body, and runs the fit check (A23)', () => {
+    const editor = fakeEditor();
+    const off = avatarStudioBridge.register(editor as never);
+    let kind: 'made' | 'colours' = 'made';
+    const check = [{ move: 'Idle', fits: true, spots: [] }, { move: 'Walk', fits: false, spots: ['left knee through the cloth (3 cm)'] }];
+    Object.assign(editor.stage.current, { clothesKind: () => ({ kind, missing: [] }), checkFit: () => check });
+    expect(runAvatarStudio({ action: 'clothes' })).toMatchObject({ wearing: { top: null, hat: null } });
+    runAvatarStudio({ action: 'clothes_set', outfit: 'office' });
+    expect(editor.recipe.outfit.outer?.style).toBe('jacket');
+    runAvatarStudio({ action: 'clothes_set', wear_slot: 'outer', garment: 'thobe', garment_color: '#F4F1EA', fit: 'loose', garment_length: 1.1 });
+    expect(editor.recipe.outfit.outer).toMatchObject({ style: 'thobe', color: '#f4f1ea', fit: 'loose', length: 1.1, hidden: false });
+    runAvatarStudio({ action: 'clothes_set', wear_slot: 'top', shown: false });
+    expect(editor.recipe.outfit.top?.hidden).toBe(true);
+    runAvatarStudio({ action: 'clothes_set', wear_slot: 'top', garment: null });
+    expect(editor.recipe.outfit.top).toBeUndefined();
+    expect(() => runAvatarStudio({ action: 'clothes_set', wear_slot: 'hat', garment: 'tee' })).toThrow(/Unknown hat/);
+    expect(() => runAvatarStudio({ action: 'clothes_set', wear_slot: 'glasses', fit: 'loose' })).toThrow(/Nothing is worn as glasses/);
+    expect(() => runAvatarStudio({ action: 'clothes_set', garment: 'tee' })).toThrow(/wear_slot/);
+    expect(() => runAvatarStudio({ action: 'clothes_set', outfit: 'party' })).toThrow(/Unknown outfit/);
+    expect(runAvatarStudio({ action: 'clothes_check' })).toEqual({ fits: false, moves: check });
+    kind = 'colours';
+    expect(() => runAvatarStudio({ action: 'clothes_set', outfit: 'casual' })).toThrow(/mesh body/);
+    runAvatarStudio({ action: 'clothes_set', outfit: 'none' });
+    expect(editor.recipe.outfit).toEqual({});
+    off();
+  });
 });
 

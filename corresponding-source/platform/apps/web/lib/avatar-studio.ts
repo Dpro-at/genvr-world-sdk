@@ -1,6 +1,8 @@
 import { EYE_COLOURS, MAKEUP_COLOURS, SKIN_FINISHES, SKIN_UNDERTONES, skinToneColor, skinToneOf, type SkinFinish, type SkinUndertone, BODY_BUILD_NAMES, BODY_MEASURE_GROUPS, BODY_SIZES, FACE_EXPRESSION_NAMES, FACE_LANDMARK_NAMES, FACE_PARTS, MAX_FACE_POINTS, expressionWeights, parseCharacterRecipe, NORMAL_CHARACTER_SHAPE, textMouthCues, type BodyBuild, type BodySize, type CharacterRecipe, type FaceExpression } from '@genvr/contracts';
 import { withMakeup, withSkinTone } from '../components/studio/character-editor/skin-edit';
 import { withHairColour, withHairDo } from '../components/studio/character-editor/hair-edit';
+import { withGarment, withReadyOutfit } from '../components/studio/character-editor/clothes-edit';
+import { GARMENT_FITS, GARMENT_STYLES, OUTFIT_SLOTS, READY_OUTFITS, type Garment, type OutfitSlot, type ReadyOutfit } from '@genvr/contracts';
 import { BEARD_CARD_STYLES, BROW_CARD_STYLES, HAIR_CARD_STYLES, HAIR_COLOURS, type HairDo } from '@genvr/contracts';
 import { facePointLabel, facePointOf, newPointId, withFacePoint, withoutFacePoint } from '../components/studio/character-editor/face-points';
 import { HIDDEN_BODY_IDS, PICKABLE_BODIES } from '@genvr/core-library';
@@ -15,7 +17,7 @@ export const avatarStudioBridge = {
 };
 
 type Input = {
-  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set' | 'hair' | 'hair_set';
+  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set' | 'hair' | 'hair_set' | 'clothes' | 'clothes_set' | 'clothes_check';
   /** Board M19: a made motion (My motions id or name), its key 1–8 or the base move it replaces, once or loop. */
   motion?: string | undefined; slot?: number | undefined; replaces?: 'Idle' | 'Walk' | 'Run' | 'Jump' | undefined; once?: boolean | undefined;
   recipe?: Record<string, unknown> | undefined; view?: CharacterEditor['view'] | undefined; shading?: CharacterEditor['shading'] | undefined;
@@ -33,6 +35,8 @@ type Input = {
   lips?: MakeupInput; blush?: MakeupInput; eye_shadow?: MakeupInput;
   hair_style?: string | undefined; hair_length?: number | undefined; hair_volume?: number | undefined; hair_curl?: number | undefined;
   hair_tips?: number | undefined; hair_color?: string | undefined; brows?: string | undefined; beard?: string | undefined;
+  outfit?: string | undefined; wear_slot?: string | undefined; garment?: string | null | undefined; garment_color?: string | undefined;
+  fit?: string | undefined; garment_length?: number | undefined; shown?: boolean | undefined;
   expression?: 'neutral' | 'smile' | 'angry' | 'sad' | 'surprised' | 'thinking' | undefined; clip?: string | undefined;
 };
 
@@ -119,6 +123,63 @@ function withHair(editor: CharacterEditor, input: Input): CharacterRecipe {
     next = withHairColour(next, color);
   }
   return next;
+}
+
+const CLOTHES_TAKES = {
+  made: 'garments made from its own shape (top, bottom, shoes, outer, hat, glasses); the skin under them is hidden',
+  colours: 'top, bottom and shoes colours only (a block body: set them with set recipe.colors)',
+  generated: 'no garments yet (our own body keeps its base shorts)',
+  none: 'nothing yet (no body is shown)',
+} as const;
+
+function clothesOf(editor: CharacterEditor, recipe: CharacterRecipe = editor.recipe) {
+  const kind = editor.stage.current?.clothesKind() ?? { kind: 'none' as const, missing: [] };
+  return {
+    takes: CLOTHES_TAKES[kind.kind],
+    wearing: Object.fromEntries(OUTFIT_SLOTS.map((slot) => {
+      const g = recipe.outfit[slot];
+      return [slot, g ? { garment: g.style, color: g.color, fit: g.fit, length: g.length, ...(g.hidden ? { hidden: true } : {}) } : null];
+    })),
+    ...(kind.missing.length ? { problems: kind.missing.map((m) => `${m.slot}: ${m.reason}`) } : {}),
+    choices: { outfits: Object.keys(READY_OUTFITS), garments: GARMENT_STYLES, fits: GARMENT_FITS },
+  };
+}
+
+function withClothes(editor: CharacterEditor, input: Input): CharacterRecipe {
+  const kind = editor.stage.current?.clothesKind()?.kind ?? 'none';
+  // Taking clothes off works on any body (the outfit is kept with the character); putting them on needs a mesh body.
+  const takesOff = input.outfit === 'none' || (input.outfit === undefined && (input.garment === null || input.garment === 'none'));
+  if (kind !== 'made' && !takesOff) throw new Error(`Garments need a mesh body; this body takes ${CLOTHES_TAKES[kind]}.`);
+  let next = editor.recipe;
+  if (input.outfit !== undefined) {
+    if (input.outfit === 'none') next = withReadyOutfit(next, null);
+    else if (input.outfit in READY_OUTFITS) next = withReadyOutfit(next, input.outfit as ReadyOutfit);
+    else throw new Error(`Unknown outfit "${input.outfit}". Pick one of: ${Object.keys(READY_OUTFITS).join(', ')}, none.`);
+  }
+  const touches = input.garment !== undefined || input.garment_color !== undefined || input.fit !== undefined || input.garment_length !== undefined || input.shown !== undefined;
+  if (!touches) return next;
+  if (!input.wear_slot || !(OUTFIT_SLOTS as readonly string[]).includes(input.wear_slot)) throw new Error(`Name the wear_slot: one of ${OUTFIT_SLOTS.join(', ')}.`);
+  const slot = input.wear_slot as OutfitSlot;
+  if (input.garment === null || input.garment === 'none') return withGarment(next, slot, null);
+  const change: Partial<Garment> = {};
+  if (input.garment !== undefined) {
+    if (!(GARMENT_STYLES[slot] as readonly string[]).includes(input.garment)) throw new Error(`Unknown ${slot} "${input.garment}". Pick one of: ${GARMENT_STYLES[slot].join(', ')}, none.`);
+    change.style = input.garment;
+  } else if (!next.outfit[slot]) throw new Error(`Nothing is worn as ${slot}; give garment (${GARMENT_STYLES[slot].join(', ')}) first.`);
+  if (input.garment_color !== undefined) {
+    if (!/^#[0-9a-f]{6}$/i.test(input.garment_color)) throw new Error('garment_color is a #rrggbb colour.');
+    change.color = input.garment_color;
+  }
+  if (input.fit !== undefined) {
+    if (!(GARMENT_FITS as readonly string[]).includes(input.fit)) throw new Error(`fit is one of ${GARMENT_FITS.join(', ')}.`);
+    change.fit = input.fit as Garment['fit'];
+  }
+  if (input.garment_length !== undefined) {
+    if (input.garment_length < 0.6 || input.garment_length > 1.3) throw new Error('garment_length goes from 0.6 to 1.3.');
+    change.length = input.garment_length;
+  }
+  if (input.shown !== undefined) change.hidden = !input.shown;
+  return withGarment(next, slot, change);
 }
 
 function withSkin(editor: CharacterEditor, input: Input): CharacterRecipe {
@@ -284,6 +345,18 @@ export function runAvatarStudio(input: Input): unknown {
     }
     case 'measure': return measured(editor);
     case 'face': return faceOf(editor);
+    case 'clothes': return clothesOf(editor);
+    case 'clothes_set': {
+      const next = withClothes(editor, input);
+      editor.change(() => next);
+      return clothesOf(editor, next);
+    }
+    case 'clothes_check': {
+      const stage = editor.stage.current;
+      if (!stage) throw new Error('The Avatar tab has no stage yet.');
+      const result = stage.checkFit();
+      return { fits: result.every((r) => r.fits), moves: result };
+    }
     case 'hair': return hairOf(editor);
     case 'hair_set': {
       const next = withHair(editor, input);

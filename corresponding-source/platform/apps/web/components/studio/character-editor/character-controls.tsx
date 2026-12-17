@@ -854,7 +854,7 @@ const PALETTES: Record<CharacterColorPart, string[]> = {
 };
 
 /** Colour areas: block bodies paint skin, hair and clothes; mesh bodies take one tint over their texture. */
-export function ColorSection({ editor }: { editor: CharacterEditor }) {
+export function ColorSection({ editor, place = 'colours' }: { editor: CharacterEditor; place?: 'colours' | 'clothes' }) {
   const { recipe } = editor;
   // Our generated body (CHAR-02) takes a skin colour; its base shorts are a test garment (clothes come later).
   const generated = findBody(recipe.body).generated === 'human';
@@ -864,6 +864,9 @@ export function ColorSection({ editor }: { editor: CharacterEditor }) {
   const [chosen, setChosen] = useState<CharacterColorPart>('top');
   if (generated)
     return <p className="text-[11px] text-ink/50">Skin, eyes and makeup are in Face › Skin; hair colour is in Hair. Clothes colours come with clothes.</p>;
+  // A block body's top, bottom and shoes colours are its clothes (board A23): they live in Clothes.
+  if (!mesh && place === 'colours')
+    return <p className="text-[11px] text-ink/50">This body’s clothes colours are in Clothes; skin, eyes and makeup in Face › Skin; hair colour in Hair.</p>;
   const part = parts.includes(chosen) ? chosen : parts[0]!;
   const set = (color: string) => editor.change((current) => ({ ...current, colors: { ...current.colors, [part]: color } }));
   return (
@@ -928,7 +931,7 @@ export function ColorSection({ editor }: { editor: CharacterEditor }) {
           />
         </label>
       </div>
-      <p className="text-[11px] text-ink/50">Skin, eyes and makeup are in Face › Skin; hair colour is in Hair.</p>
+      <p className="text-[11px] text-ink/50">{place === 'clothes' ? 'Garments come with a modelled body; this block body takes colours.' : 'Clothes are in Clothes; skin, eyes and makeup in Face › Skin; hair colour in Hair.'}</p>
     </div>
   );
 }

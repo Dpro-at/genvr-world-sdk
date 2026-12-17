@@ -40,7 +40,7 @@ export interface HairCards {
   frame: FaceFrame;
 }
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 const add = (a: V3, b: V3, s = 1): V3 => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -191,14 +191,30 @@ function addCord(b: Builder, strand: Strand, root: V3, tip: V3, radius: number) 
     }
 }
 
+/** A hat's lower edge in head heights from the eye line, by direction from the skull's middle (front, back). */
+export function hatEdge(style: string, length: number, d: V3): number {
+  return (style === 'beanie' ? 0.18 - 0.2 * Math.max(0, -d[2]) : 0.2 - 0.12 * Math.max(0, -d[2])) - (length - 1) * 0.15;
+}
+
 /** The hairline in head heights from the eye line for a direction from the head's middle. */
 export function hairlineV(d: V3): number {
   if (d[2] >= 0) return 0.07 + 0.2 * Math.min(1, d[2] * 1.4) ** 0.8;
   return 0.07 - 0.37 * Math.min(1, -d[2] * 1.2) ** 0.8;
 }
 
-/** Grows the cards of `hair` on the head; null for a body without a head. */
-export function hairCards(input: HairCardsInput, hair: HairDo, color: string): HairCards | null {
+/** The head as hair and hats see it: its frame, the skull's middle, how far the skin reaches, and its skin. */
+export interface HeadShape {
+  frame: FaceFrame;
+  centre: V3;
+  reach: { at(d: V3): number };
+  skin: number[];
+  /** Up from the eye line in head heights. */
+  V(p: V3): number;
+  /** Across in half eye widths. */
+  U(p: V3): number;
+}
+
+export function headShape(input: HairCardsInput): HeadShape | null {
   const found = faceFrame(input);
   if (!found) return null;
   const { frame, mask, head } = found;
@@ -212,9 +228,21 @@ export function hairCards(input: HairCardsInput, hair: HairDo, color: string): H
   let minZ = Infinity;
   for (const i of skin) if (positions[i * 3 + 1]! > frame.eyeY) minZ = Math.min(minZ, positions[i * 3 + 2]!);
   const centre: V3 = [frame.centre, frame.eyeY + H * 0.08, Number.isFinite(minZ) ? (minZ + frame.front) / 2 + H * 0.02 : frame.front - H * 0.5];
-  const reach = new Reach(centre, skin.map(at));
-  const V = (p: V3) => (p[1] - frame.eyeY) / H;
-  const U = (p: V3) => (p[0] - frame.centre) / frame.half;
+  return {
+    frame, centre, reach: new Reach(centre, skin.map(at)), skin,
+    V: (p) => (p[1] - frame.eyeY) / H,
+    U: (p) => (p[0] - frame.centre) / frame.half,
+  };
+}
+
+/** Grows the cards of `hair` on the head; null for a body without a head. */
+export function hairCards(input: HairCardsInput, hair: HairDo, color: string, hat?: { style: string; length: number } | null): HairCards | null {
+  const shape = headShape(input);
+  if (!shape) return null;
+  const { frame, centre, reach, skin, V, U } = shape;
+  const { positions } = input;
+  const H = frame.height;
+  const at = (i: number): V3 => [positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!];
   const root = hex(color), tip = hex(hairTipColor(color, hair.tips));
   const cards = builder(), cords = builder();
   const rand = random(7);
@@ -278,6 +306,8 @@ export function hairCards(input: HairCardsInput, hair: HairDo, color: string): H
       const v = V(surface);
       const line = hairlineV(d);
       if (v < line) continue;
+      // Under a hat only the hair below its edge shows.
+      if (hat && v > hatEdge(hat.style, hat.length, d) - 0.02) continue;
       // Above the ears the hairline steps up (the ear stays free).
       if (Math.abs(d[0]) > 0.75 && d[2] > -0.35 && v < 0.16 && d[2] > -0.1) continue;
       // Sides and back cut short (fade, crew): length grows towards the crown.
@@ -308,6 +338,7 @@ export function hairCards(input: HairCardsInput, hair: HairDo, color: string): H
       const d: V3 = [Math.sin(a) * r, y, Math.cos(a) * r];
       const surface = add(centre, d, reach.at(d));
       if (V(surface) < hairlineV(d)) continue;
+      if (hat && V(surface) > hatEdge(hat.style, hat.length, d) - 0.02) continue;
       if (Math.abs(d[0]) > 0.75 && d[2] > -0.1 && V(surface) < 0.16) continue;
       const u = U(surface);
       let flow: V3 = [0, -0.35, -1];
