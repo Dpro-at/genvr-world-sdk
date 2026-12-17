@@ -248,4 +248,30 @@ describe('avatar_studio (AV-01)', () => {
     expect(await runAvatarStudio({ action: 'export_project', confirm: true })).toMatchObject({ file: 'nilo-abcdef/export/nilo.zip', staysOnThisComputer: true });
     off();
   });
+  it('makes many characters from a list of recipes: a dry run checks, the real run needs the owner\'s yes (P9)', async () => {
+    const base = fakeEditor();
+    const saved: Array<{ id: string; savedAt: number; recipe: CharacterRecipe; cover?: string }> = [{ id: 'old-abcdef', savedAt: 1, recipe: { ...DEFAULT_CHARACTER_RECIPE, name: 'Old' } }];
+    let off = () => {};
+    const editor: Record<string, unknown> = {
+      ...base, saved, folder: { folder: '/x', suggested: '/x' },
+      load: vi.fn((r: CharacterRecipe) => { editor.recipe = r; off(); off = avatarStudioBridge.register({ ...editor } as unknown as CharacterEditor); }),
+      save: vi.fn(async () => { const recipe = editor.recipe as CharacterRecipe; saved.push({ id: `${recipe.name.toLowerCase()}-abcdef`, savedAt: 2, recipe, cover: 'data:image/png;base64,AA' }); return { name: recipe.name, created: true }; }),
+    };
+    off = avatarStudioBridge.register(editor as unknown as CharacterEditor);
+    const first = editor.recipe as CharacterRecipe;
+    const recipes = [{ ...DEFAULT_CHARACTER_RECIPE, name: 'Nilo' }, { ...DEFAULT_CHARACTER_RECIPE, name: 'Old' }, { ...DEFAULT_CHARACTER_RECIPE, name: 'Nilo' }, { name: 'Broken', shape: 'tall' }];
+    const dry = await runAvatarStudio({ action: 'batch', recipes, dry_run: true }) as { ready: number; refused: number; recipes: Array<{ ok: boolean; error?: string }> };
+    expect(dry).toMatchObject({ dryRun: true, ready: 1, refused: 3 });
+    expect(dry.recipes[1]!.error).toMatch(/already one of your characters/);
+    expect(dry.recipes[2]!.error).toMatch(/twice/);
+    expect(editor.save).not.toHaveBeenCalled();
+    await expect(Promise.resolve().then(() => runAvatarStudio({ action: 'batch', recipes }))).rejects.toThrow(/owner's choice/);
+    await expect(Promise.resolve().then(() => runAvatarStudio({ action: 'batch', recipes: Array.from({ length: 21 }, () => recipes[0]) }))).rejects.toThrow(/At most 20/);
+    const made = await runAvatarStudio({ action: 'batch', recipes, confirm: true }) as { made: number; refused: number; recipes: Array<{ name: string; ok: boolean; avatar?: string; cover?: boolean }>; openAgain: string };
+    expect(made).toMatchObject({ made: 1, refused: 3, openAgain: first.name });
+    expect(made.recipes[0]).toMatchObject({ name: 'Nilo', ok: true, avatar: 'nilo-abcdef', cover: true });
+    expect(editor.save).toHaveBeenCalledTimes(1);
+    expect((avatarStudioBridge.get() as unknown as { recipe: CharacterRecipe }).recipe).toBe(first);
+    off();
+  }, 10000);
 });

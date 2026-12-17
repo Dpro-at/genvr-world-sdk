@@ -24,9 +24,11 @@ export const avatarStudioBridge = {
 };
 
 type Input = {
-  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set' | 'hair' | 'hair_set' | 'clothes' | 'clothes_set' | 'clothes_check' | 'pose' | 'pose_set' | 'pose_keep' | 'pose_forget' | 'motion_play' | 'face_track' | 'views' | 'export_model' | 'export_project';
+  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview' | 'face' | 'face_point' | 'face_point_reset' | 'face_clear' | 'face_try' | 'blink' | 'say' | 'skin' | 'skin_set' | 'hair' | 'hair_set' | 'clothes' | 'clothes_set' | 'clothes_check' | 'pose' | 'pose_set' | 'pose_keep' | 'pose_forget' | 'motion_play' | 'face_track' | 'views' | 'export_model' | 'export_project' | 'batch';
   /** Board M19: a made motion (My motions id or name), its key 1–8 or the base move it replaces, once or loop. */
   motion?: string | undefined; slot?: number | undefined; replaces?: 'Idle' | 'Walk' | 'Run' | 'Jump' | undefined; once?: boolean | undefined;
+  /** Plan P9: many characters from a list of recipes (check only with dry_run). */
+  recipes?: unknown[] | undefined; dry_run?: boolean | undefined;
   recipe?: Record<string, unknown> | undefined; view?: CharacterEditor['view'] | undefined; shading?: CharacterEditor['shading'] | undefined;
   character?: string | undefined; version?: string | undefined; copy?: boolean | undefined;
   framing?: 'full' | 'bust' | 'face' | undefined; background?: 'studio' | 'clear' | undefined; pose?: 'current' | 'relaxed' | undefined;
@@ -344,6 +346,89 @@ const faceOf = (editor: CharacterEditor) => {
 let faceTry: ReturnType<typeof setTimeout> | null = null;
 
 /** Runs one avatar_studio call on the Avatar tab; throws with a reason a person or agent can act on. */
+/** Plan P9: at most this many recipes in one batch. */
+export const MAX_BATCH = 20;
+
+/** One recipe of a batch, checked as `set` checks a whole recipe (hidden bodies are refused). */
+function checkBatchRecipe(raw: unknown): { ok: true; recipe: CharacterRecipe } | { ok: false; error: string } {
+  const parsed = parseCharacterRecipe(raw);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  if (HIDDEN_BODY_IDS.has(parsed.recipe.body)) return { ok: false, error: `The body "${parsed.recipe.body}" is hidden.` };
+  return { ok: true, recipe: parsed.recipe };
+}
+
+/** Waits until the Avatar tab shows this recipe (the editor is registered again after each change), then lets the stage build it. */
+async function shown(recipe: CharacterRecipe, settleMs: number): Promise<CharacterEditor> {
+  for (let waited = 0; waited < 8000; waited += 100) {
+    const now = avatarStudioBridge.get();
+    if (!now) throw new Error('The Avatar tab was closed during the batch.');
+    // Loading may tidy the recipe into a new object; names in a batch are unique, so the name tells it is shown.
+    if (now.recipe === recipe || now.recipe.name === recipe.name) {
+      // A mesh body shows a stand-in while its model loads: the picture waits for the model itself.
+      const loading = () => avatarStudioBridge.get()?.stage?.current?.info?.ready === false;
+      for (let waited = 0; waited < 20000 && loading(); waited += 100) await new Promise((done) => setTimeout(done, 100));
+      if (loading()) throw new Error('The body model did not load; pick this body once in Look, then send the batch again.');
+      await new Promise((done) => setTimeout(done, settleMs));
+      return avatarStudioBridge.get() ?? now;
+    }
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw new Error('The Avatar tab did not show the recipe in time.');
+}
+
+type BatchRow = { index: number; name: string | null; ok: boolean; error?: string; avatar?: string; created?: boolean; cover?: boolean };
+
+/** Plan P9: one recipe JSON → one saved character with its cover; the character that was open comes back at the end. */
+async function runBatch(editor: CharacterEditor, input: Input, settleMs = 1500): Promise<unknown> {
+  const list = input.recipes;
+  if (!Array.isArray(list) || !list.length) throw new Error('Send recipes: a list of character recipes (as export gives them).');
+  if (list.length > MAX_BATCH) throw new Error(`At most ${MAX_BATCH} recipes in one batch.`);
+  const names = new Set(editor.saved.map((entry) => entry.recipe.name));
+  const seen = new Set<string>();
+  const checked = list.map((raw, index) => {
+    const result = checkBatchRecipe(raw);
+    if (!result.ok) return { index, name: null, ok: false, error: result.error } as BatchRow & { recipe?: CharacterRecipe };
+    const name = result.recipe.name;
+    const error = names.has(name) ? `"${name}" is already one of your characters.` : seen.has(name) ? `"${name}" is twice in the list.` : undefined;
+    seen.add(name);
+    return { index, name, ok: !error, ...(error ? { error } : {}), recipe: result.recipe };
+  });
+  const strip = ({ recipe: _recipe, ...row }: BatchRow & { recipe?: CharacterRecipe }): BatchRow => row;
+  if (input.dry_run) return { dryRun: true, ready: checked.filter((row) => row.ok).length, refused: checked.filter((row) => !row.ok).length, recipes: checked.map(strip) };
+  // Making many characters fills the owner's folder: the owner says yes first (a dry run needs no yes).
+  if (input.confirm !== true) throw new Error('Making characters from a list is the owner\'s choice: send dry_run first, ask them, then send confirm: true.');
+  if (editor.folder && !editor.folder.folder) throw new Error('The owner has not chosen the characters folder yet. Ask them to press Save once in the Avatar tab.');
+  const original = editor.recipe;
+  const rows: BatchRow[] = [];
+  try {
+    for (const row of checked) {
+      if (!row.ok || !row.recipe) { rows.push(strip(row)); continue; }
+      try {
+        const start = avatarStudioBridge.get();
+        if (!start) throw new Error('The Avatar tab was closed during the batch.');
+        start.load(row.recipe);
+        const ready = await shown(row.recipe, settleMs);
+        const saved = await ready.save();
+        if (!saved) throw new Error('The save was not finished.');
+        // The list of saved characters comes back from the folder a moment after the save.
+        const inList = () => (avatarStudioBridge.get() ?? ready).saved.find((one) => one.recipe.name === row.recipe!.name);
+        for (let waited = 0; !inList() && waited < 4000; waited += 100) await new Promise((done) => setTimeout(done, 100));
+        const after = avatarStudioBridge.get() ?? ready;
+        const entry = inList();
+        if (input.framing || input.background || input.pose) {
+          await shown(after.recipe, 0).then((now) => now.takeCover({ framing: input.framing ?? 'full', background: input.background ?? 'studio', pose: input.pose ?? 'current' }));
+        }
+        rows.push({ index: row.index, name: row.name, ok: true, created: saved.created, ...(entry ? { avatar: entry.id, cover: Boolean((avatarStudioBridge.get() ?? after).saved.find((one) => one.id === entry.id)?.cover) } : {}) });
+      } catch (error) {
+        rows.push({ index: row.index, name: row.name, ok: false, error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  } finally {
+    avatarStudioBridge.get()?.load(original);
+  }
+  return { made: rows.filter((row) => row.ok).length, refused: rows.filter((row) => !row.ok).length, recipes: rows, openAgain: original.name };
+}
+
 export function runAvatarStudio(input: Input): unknown {
   // Board M19: made motions in the game (My motions → a key 1–8 or a base move of this project's avatar).
   if (input.action.startsWith('move')) {
@@ -566,6 +651,7 @@ export function runAvatarStudio(input: Input): unknown {
       return { build: input.build, pinsHeld: Object.keys(editor.recipe.shape.pins) };
     }
     case 'export': return { recipe: JSON.parse(editor.exportJson()) as unknown };
+    case 'batch': return runBatch(editor, input);
     case 'undo': if (!editor.undo()) throw new Error('Nothing to undo on the character.'); return { undone: true };
     case 'redo': if (!editor.redo()) throw new Error('Nothing to redo on the character.'); return { redone: true };
   }

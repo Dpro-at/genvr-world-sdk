@@ -1,5 +1,8 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 const allowed = new Set(['share_studio', 'present_avatar', 'user_avatar_library', 'list_avatar_motions', 'inspect_studio', 'studio_action', 'set_camera', 'get_camera', 'reset_camera', 'capture_photo', 'avatar_speech', 'avatar_speech_control', 'avatar_studio', 'motion_lab', 'place_play']);
+/** Operations that may take minutes (avatar_studio batch), and their time limit. */
+export const LONG_TIMEOUT = 15 * 60000;
+export const longOperation = (tool, args) => tool === 'avatar_studio' && args?.action === 'batch';
 /** Authenticated loopback mailbox. Only named Studio operations cross the boundary. */
 export function createLiveStudioBridge({ token = randomBytes(32).toString('hex'), timeout = 60000, voice, characters } = {}) {
   const sessions = new Map(), pending = new Map();
@@ -14,7 +17,9 @@ export function createLiveStudioBridge({ token = randomBytes(32).toString('hex')
     if (!allowed.has(tool) && !worldTool) { reject(new Error('Live Studio tool is not allowed.')); return; }
     if (!session || !available.some(row => row.id === session.id)) { reject(new Error(available.length > 1 ? 'Select a Studio session first.' : 'No live Studio session is connected.')); return; }
     if (pending.size >= 32 || session.queue.length >= 16) { reject(new Error('Live Studio queue is full.')); return; }
-    const id = randomUUID(), timer = setTimeout(() => { pending.delete(id); session.queue = session.queue.filter(row => row.id !== id); reject(new Error('Live Studio operation timed out.')); }, timeout);
+    // Plan P9: a batch of characters loads and saves each one, so it may run longer than one operation.
+    const limit = longOperation(tool, args) ? LONG_TIMEOUT : timeout;
+    const id = randomUUID(), timer = setTimeout(() => { pending.delete(id); session.queue = session.queue.filter(row => row.id !== id); reject(new Error('Live Studio operation timed out.')); }, limit);
     pending.set(id, { sessionId: session.id, resolve, reject, timer });
     session.queue.push({ id, tool, arguments: args }); deliver(session);
   });
