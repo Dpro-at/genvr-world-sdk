@@ -216,7 +216,7 @@ export interface CharacterStage {
    */
   checkFit(): Array<{ move: string; fits: boolean; spots: string[] }>;
   clothesKind(): { kind: 'made' | 'colours' | 'generated' | 'none'; missing: Array<{ slot: OutfitSlot; reason: string }> };
-  hairKind(): { kind: 'cards' | 'generated' | 'colour' | 'none'; grown: boolean | null; ownHair: boolean };
+  hairKind(): { kind: 'cards' | 'generated' | 'colour' | 'none'; grown: boolean | null; ownHair: boolean; fromOwn?: boolean };
   /**
    * The muscle paint tool (generated bodies): the character is replaced by the default boy, static, to paint
    * muscles on; `stopPaint` brings the character back.
@@ -881,7 +881,7 @@ export async function createCharacterStage({
    */
   let shapedOut: ShapeOutput | null = null;
   let ownHairOf: { mesh: SkinnedMesh; has: boolean } | null = null;
-  let hair: { group: ReturnType<typeof hairObject> | null; mesh: SkinnedMesh; key: string; ownHidden: Material[]; found: boolean } | null = null;
+  let hair: { group: ReturnType<typeof hairObject> | null; mesh: SkinnedMesh; key: string; ownHidden: Material[]; found: boolean; fromOwn?: boolean } | null = null;
   const growHair = () => {
     if (!base) return;
     if (hair && hair.mesh !== base.mesh) {
@@ -915,10 +915,11 @@ export async function createCharacterStage({
     };
     const ownHair = ownHairMaterials(input, source.groups, source.index ? source.index.array : null, materials.map((m) => m.name));
     ownHairOf = { mesh: base.mesh, has: ownHair.size > 0 };
-    const ownHidden = want.style === 'own' && !hat ? [] : materials.filter((_, i) => ownHair.has(i));
+    let ownHidden = want.style === 'own' && !hat ? [] : materials.filter((_, i) => ownHair.has(i));
     for (const material of ownHidden) material.visible = false;
     let group: ReturnType<typeof hairObject> | null = null;
     let found = true;
+    let fromOwn: boolean | undefined;
     if (!plain) {
       const count = source.getAttribute('position').count;
       const skip = new Uint8Array(count);
@@ -930,13 +931,19 @@ export async function createCharacterStage({
       }
       const cards = hairCards({ ...input, skip }, want, recipe.colors.hair, hat);
       found = Boolean(cards);
+      fromOwn = cards?.fromOwn;
+      // No own hair could be read: its own hair stays as it was (board A52, "Nothing found").
+      if (fromOwn === false && !hat) {
+        for (const material of ownHidden) material.visible = true;
+        ownHidden = [];
+      }
       const headBone = base.bones.findIndex((bone) => bone.role === 'head' && bone.name !== undefined && /Head$/.test(bone.name));
       if (cards) {
         group = hairObject(cards, base.mesh.skeleton, base.mesh.bindMatrix, Math.max(0, headBone >= 0 ? headBone : base.roles.indexOf('head')));
         base.mesh.add(group);
       }
     }
-    hair = { group, mesh: base.mesh, key, ownHidden, found };
+    hair = { group, mesh: base.mesh, key, ownHidden, found, ...(fromOwn !== undefined ? { fromOwn } : {}) };
   };
 
   /**
@@ -1414,7 +1421,7 @@ export async function createCharacterStage({
       if (!base) return { kind: 'none', grown: null, ownHair: false };
       if (base.mesh.userData.humanMaterial) return { kind: 'generated', grown: null, ownHair: false };
       if (!base.hasModel) return { kind: 'colour', grown: null, ownHair: false };
-      return { kind: 'cards', grown: hair && hair.group !== null ? true : hair && !hair.found ? false : null, ownHair: ownHairOf?.mesh === base.mesh ? ownHairOf.has : true };
+      return { kind: 'cards', grown: hair && hair.group !== null ? true : hair && !hair.found ? false : null, ownHair: ownHairOf?.mesh === base.mesh ? ownHairOf.has : true, ...(hair?.fromOwn !== undefined && recipe.hairdo.style === 'from_own' ? { fromOwn: hair.fromOwn } : {}) };
     },
     skinPaint() {
       if (!base) return { kind: 'none', painted: null };

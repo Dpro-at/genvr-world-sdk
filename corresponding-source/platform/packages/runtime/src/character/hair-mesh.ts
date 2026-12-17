@@ -110,6 +110,7 @@ export function hairObject(cards: HairCards, skeleton: Skeleton, bindMatrix: Mat
   }
   add(cards.cards, cardMaterial, 'avatar-hair-strands');
   add(cards.cords, new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.6, metalness: 0 }), 'avatar-hair-cords');
+  add(cards.cap, new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }), 'avatar-hair-scalp');
   return group;
 }
 

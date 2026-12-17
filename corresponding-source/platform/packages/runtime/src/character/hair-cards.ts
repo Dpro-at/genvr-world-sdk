@@ -37,7 +37,11 @@ export interface HairCards {
   cards: HairCardsMesh | null;
   /** Round cords (braids), drawn without a picture. */
   cords: HairCardsMesh | null;
+  /** A closed scalp under the hair where the body's own hair was taken away (no picture). */
+  cap: HairCardsMesh | null;
   frame: FaceFrame;
+  /** For "from_own": true when the body's own hair was read, false when none was found on the head. */
+  fromOwn?: boolean;
 }
 
 export type V3 = [number, number, number];
@@ -138,8 +142,9 @@ const done = (b: Builder): HairCardsMesh | null =>
     ? { position: Float32Array.from(b.position), normal: Float32Array.from(b.normal), uv: Float32Array.from(b.uv), color: Float32Array.from(b.color), index: Uint32Array.from(b.index) }
     : null;
 
-/** A flat card along a strand: two vertices per point, facing out of the head, narrowing to the tip. */
-function addCard(b: Builder, strand: Strand, root: V3, tip: V3, u0: number) {
+/** A flat card along a strand: two vertices per point, facing out of the head, narrowing to the tip. `shine` adds a
+ * soft lighter band a little below the root where the card faces up (light catching the hair). */
+function addCard(b: Builder, strand: Strand, root: V3, tip: V3, u0: number, shine = 0) {
   const first = b.position.length / 3;
   const n = strand.points.length;
   for (let k = 0; k < n; k++) {
@@ -148,7 +153,11 @@ function addCard(b: Builder, strand: Strand, root: V3, tip: V3, u0: number) {
     const side = norm(cross(along, strand.out[k]!));
     const t = k / (n - 1);
     const w = strand.width * (1 - 0.6 * t) * 0.5;
-    const c = mix(root, tip, t ** 1.5);
+    let c = mix(root, tip, t ** 1.5);
+    if (shine > 0) {
+      const band = Math.exp(-(((t - 0.28) / 0.12) ** 2)) * Math.max(0, strand.out[k]![1]) * shine;
+      c = [c[0] * (1 + band), c[1] * (1 + band), c[2] * (1 + band * 0.85)];
+    }
     for (const s of [-1, 1]) {
       b.position.push(...add(p, side, s * w));
       b.normal.push(...strand.out[k]!);
@@ -235,6 +244,90 @@ export function headShape(input: HairCardsInput): HeadShape | null {
   };
 }
 
+/**
+ * Where the body's own hair reaches round the head (board A52): for each slice round the head (longitude), the
+ * lowest point the hair comes down to (in head heights from the eye line), how thick it sits over the skull, and
+ * which way it falls there; plus how far a fringe comes down over the forehead. Null when the head has no own hair.
+ */
+export interface OwnHairShape {
+  bins: number;
+  /** Lowest point per slice (V); Infinity where the slice has no hair (a shaved side). */
+  low: Float32Array;
+  /** Thickness over the skull per slice (metres). */
+  thick: Float32Array;
+  /** The fringe: lowest point of the hair in front of the forehead (V), or Infinity. */
+  fringe: number;
+}
+
+const OWN_BINS = 24;
+const lonBin = (d: V3) => Math.min(OWN_BINS - 1, Math.floor(((Math.atan2(d[0], d[2]) + Math.PI) / (2 * Math.PI)) * OWN_BINS));
+
+export function ownHairShape(shape: HeadShape, positions: ArrayLike<number>, own: Uint8Array | undefined): OwnHairShape | null {
+  if (!own) return null;
+  const { centre, reach, frame, V, U } = shape;
+  const H = frame.height;
+  const low = new Float32Array(OWN_BINS).fill(Infinity);
+  const thick = new Float32Array(OWN_BINS);
+  const count = new Uint32Array(OWN_BINS);
+  let fringe = Infinity, total = 0;
+  for (let i = 0; i < own.length; i++) {
+    if (!own[i]) continue;
+    const p: V3 = [positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!];
+    const q = sub(p, centre);
+    const r = len(q);
+    // Only hair that belongs to this head (not a far away accessory).
+    if (r < 1e-6 || r > H * 1.6) continue;
+    const d = norm(q);
+    const v = V(p);
+    if (v < -1.6) continue;
+    const b = lonBin(d);
+    total++;
+    count[b]!++;
+    if (v < low[b]!) low[b] = v;
+    const t = r - reach.at(d);
+    if (t > thick[b]!) thick[b] = t;
+    if (d[2] > 0.35 && Math.abs(U(p)) < 1.2 && v < fringe) fringe = v;
+  }
+  if (total < 40) return null;
+  // A slice with only a few stray points has no hair of its own.
+  for (let b = 0; b < OWN_BINS; b++) if (count[b]! < Math.max(3, total * 0.004)) { low[b] = Infinity; thick[b] = 0; }
+  for (let b = 0; b < OWN_BINS; b++) thick[b] = Math.min(thick[b]!, H * 0.12);
+  return { bins: OWN_BINS, low, thick, fringe };
+}
+
+/** A closed scalp shell just over the skull above the hairline (where the own hair was taken away). */
+function scalpCap(shape: HeadShape, color: V3, hat: { style: string; length: number } | null | undefined): HairCardsMesh | null {
+  const { centre, reach, frame, V } = shape;
+  const H = frame.height;
+  const LAT = 48, LON = 96;
+  const b = builder();
+  const ok: boolean[] = [];
+  for (let la = 0; la <= LAT; la++)
+    for (let lo = 0; lo <= LON; lo++) {
+      const theta = (la / LAT) * Math.PI * 0.75, phi = (lo / LON) * Math.PI * 2;
+      const d: V3 = [Math.sin(theta) * Math.sin(phi), Math.cos(theta), Math.sin(theta) * Math.cos(phi)];
+      const p = add(centre, d, reach.at(d) + H * 0.002);
+      const v = V(p);
+      // Starts a little above the hairline, so the cards hide its edge.
+      let keep = v >= hairlineV(d) + 0.04;
+      if (Math.abs(d[0]) > 0.75 && d[2] > -0.1 && v < 0.16) keep = false;
+      if (hat && v > hatEdge(hat.style, hat.length, d) + 0.02) keep = false;
+      ok.push(keep);
+      b.position.push(...p);
+      b.normal.push(...d);
+      b.uv.push(lo / LON, la / LAT);
+      b.color.push(...color);
+    }
+  const at = (la: number, lo: number) => la * (LON + 1) + lo;
+  for (let la = 0; la < LAT; la++)
+    for (let lo = 0; lo < LON; lo++) {
+      const a = at(la, lo), c = at(la, lo + 1), e = at(la + 1, lo), f = at(la + 1, lo + 1);
+      if (!ok[a] || !ok[c] || !ok[e] || !ok[f]) continue;
+      b.index.push(a, e, c, c, e, f);
+    }
+  return done(b);
+}
+
 /** Grows the cards of `hair` on the head; null for a body without a head. */
 export function hairCards(input: HairCardsInput, hair: HairDo, color: string, hat?: { style: string; length: number } | null): HairCards | null {
   const shape = headShape(input);
@@ -246,6 +339,9 @@ export function hairCards(input: HairCardsInput, hair: HairDo, color: string, ha
   const root = hex(color), tip = hex(hairTipColor(color, hair.tips));
   const cards = builder(), cords = builder();
   const rand = random(7);
+  const hadOwn = Boolean(input.skip?.some((x) => x));
+  const own = hair.style === 'from_own' ? ownHairShape(shape, positions, input.skip) : null;
+  let cap: HairCardsMesh | null = null;
   const down: V3 = [0, -1, 0];
   const darker = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 
@@ -289,8 +385,10 @@ export function hairCards(input: HairCardsInput, hair: HairDo, color: string, ha
     return { points, out, width: 0 };
   };
 
-  if (hair.style !== 'own' && hair.style !== 'none') {
-    const style = HAIR_STYLE_SHAPES[hair.style as HairCardStyle];
+  // Its own hair made ours: one even style whose length, fall and thickness come from the own hair, slice by slice.
+  const OWN_STYLE = { length: 0.3, lift: 0.014, curl: 0, fall: 0.6, sides: 1, part: null, rise: 0, cords: false, cards: 1000 };
+  if (hair.style !== 'own' && hair.style !== 'none' && (hair.style !== 'from_own' || own)) {
+    const style = own ? OWN_STYLE : HAIR_STYLE_SHAPES[hair.style as HairCardStyle];
     const count = Math.round(style.cards);
     const length = style.length * hair.length * H;
     const lift = (style.lift + hair.volume * 0.05) * H;
@@ -320,13 +418,27 @@ export function hairCards(input: HairCardsInput, hair: HairDo, color: string, ha
       if (d[2] < -0.2) flow = [d[0] * 0.5, -1, d[2] * 0.4];
       const tangent = norm(sub(flow, [d[0] * dot(flow, d), d[1] * dot(flow, d), d[2] * dot(flow, d)]));
       const front = d[2] > 0.35 ? 1 : 0;
-      const segs = style.cords ? 14 : length > 0.4 * H ? 8 : 4;
-      const strand = grow(surface, tangent, segs, length * sideCut * (0.85 + rand() * 0.3), lift, style.fall, curl, style.rise * front, rand());
+      let rootLength = length * sideCut;
+      let rootLift = lift, rootFall = style.fall, rootCurl = curl;
+      if (own) {
+        // Down to where the own hair ends in this slice; a fringe to where it ends over the forehead.
+        const b = lonBin(d);
+        const end = front && Number.isFinite(own.fringe) ? Math.max(own.fringe, own.low[b]!) : own.low[b]!;
+        if (!Number.isFinite(end)) continue;
+        // Thick own hair stands off the head (curls, an afro, twists): lift as high and curl to match.
+        const stands = Math.min(1, own.thick[b]! / (H * 0.1));
+        rootLength = Math.max(0.04, (v - end) * 1.1 + stands * 0.12) * H * hair.length;
+        rootLift = Math.max(H * 0.006, own.thick[b]! * 0.75) + hair.volume * 0.05 * H;
+        rootFall = stands > 0.5 && end > -0.1 ? 0.05 : end < -0.3 ? 1 : end < 0 ? 0.6 : 0.2;
+        rootCurl = Math.min(1, curl + stands * 0.6);
+      }
+      const segs = style.cords ? 14 : rootLength > 0.4 * H ? 8 : 4;
+      const strand = grow(surface, tangent, segs, rootLength * (0.85 + rand() * 0.3), rootLift, rootFall, rootCurl, style.rise * front, rand());
       if (style.cords) {
         addCord(cords, strand, root, tip, H * 0.018);
       } else {
-        strand.width = H * (length > 0.4 * H ? 0.05 : 0.04) * (1 + hair.volume * 0.4);
-        addCard(cards, strand, root, tip, rand() < 0.5 ? 0 : 0.5);
+        strand.width = H * (rootLength > 0.4 * H ? 0.05 : 0.04) * (1 + hair.volume * 0.4);
+        addCard(cards, strand, root, tip, rand() < 0.5 ? 0 : 0.5, 0.35);
       }
     }
     // A short layer close on the scalp under every style, combed the same way, so no scalp shows between the cards.
@@ -349,6 +461,8 @@ export function hairCards(input: HairCardsInput, hair: HairDo, color: string, ha
       strand.width = H * 0.05;
       addCard(cards, strand, darker(root, 0.8), root, rand() < 0.5 ? 0 : 0.5);
     }
+    // Where the body's own hair was taken away its head may have no skin under it: close the scalp.
+    if (hadOwn) cap = scalpCap(shape, darker(root, 0.55), hat);
   }
 
   // Front skin points near a place on the face (u, v): index of the front-most one within a radius.
@@ -387,7 +501,8 @@ export function hairCards(input: HairCardsInput, hair: HairDo, color: string, ha
         if (i < 0) continue;
         const n = outAt(i);
         const start = add(at(i), n, H * 0.003);
-        const flow = norm([side * (0.4 + t), 0.35 - t * 0.5, 0]);
+        // Fanned: the inner hairs stand up from the nose side, the outer ones lie flat towards the temple.
+        const flow = norm([side * (0.25 + 0.85 * t), 0.8 - t, 0]);
         const along = norm(sub(flow, n.map((c) => c * dot(flow, n)) as V3));
         const points: V3[] = [start, add(add(start, along, H * 0.022 * width), n, H * 0.002), add(add(start, along, H * 0.04 * width), n, H * 0.001)];
         addCard(cards, { points, out: [n, n, n], width: H * 0.014 * width }, browColor, browColor, 0);
@@ -421,14 +536,27 @@ export function hairCards(input: HairCardsInput, hair: HairDo, color: string, ha
       if (v > 0 || !where(u, v)) continue;
       const n = outAt(i);
       if (n[2] < -0.3) continue;
-      const fall = kind === 'full' ? 0.7 : 0.45;
-      const flow = norm(mix(n, down, fall));
-      const s = grow(add(p, n, H * 0.002), flow, kind === 'full' ? 3 : 2, length * (0.8 + rand() * 0.4), H * 0.002, 0.6, kind === 'full' ? 0.25 : 0, 0, rand());
-      s.width = H * (kind === 'stubble' ? 0.008 : 0.014);
+      // Each zone grows its own way: the moustache in rows from short (under the nose) to long (at the lip),
+      // falling down and out; the chin straight down; cheeks and jaw down along the jaw line; stubble short dots.
+      const a = Math.abs(u), sideOf = u >= 0 ? 1 : -1;
+      let zoneFlow: V3 = [sideOf * 0.15, -1, -0.15];
+      let zoneLength = 0.8 + 0.4 * smoothstep(L.cheek.v, L.lowerLip.v - 0.1, v);
+      if (a < 0.85 && v > L.upperLip.v - 0.005 && v < L.upperLip.v + 0.07) {
+        zoneFlow = [sideOf * 0.5 * Math.min(1, a / 0.85), -1, 0.15];
+        zoneLength = 0.6 + 0.6 * (1 - (v - L.upperLip.v) / 0.07);
+      } else if (a < 0.6 && v < L.lowerLip.v - 0.02) {
+        zoneFlow = [0, -1, 0.3];
+        zoneLength = 1.1;
+      }
+      if (kind === 'stubble') zoneLength = 1;
+      const fall = kind === 'stubble' ? 0.2 : kind === 'full' ? 0.75 : 0.55;
+      const flow = norm(mix(n, norm(zoneFlow), fall));
+      const s = grow(add(p, n, H * 0.002), flow, kind === 'full' ? 3 : 2, length * zoneLength * (0.85 + rand() * 0.3), H * 0.002, 0.6, kind === 'full' ? 0.25 : 0, 0, rand());
+      s.width = H * (kind === 'stubble' ? 0.006 : 0.014);
       addCard(cards, s, beardColor, beardColor, rand() < 0.5 ? 0 : 0.5);
     }
   }
-  return { cards: done(cards), cords: done(cords), frame };
+  return { cards: done(cards), cords: done(cords), cap, frame, ...(hair.style === 'from_own' ? { fromOwn: own !== null } : {}) };
 }
 
 /**

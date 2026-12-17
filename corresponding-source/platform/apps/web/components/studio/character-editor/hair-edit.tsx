@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Brush, Search } from 'lucide-react';
 import {
   BEARD_CARD_STYLES,
   BEARD_STYLE_LABEL,
@@ -31,6 +31,56 @@ export const withHairDo = (recipe: CharacterRecipe, change: Partial<HairDo>): Ch
 export const withHairColour = (recipe: CharacterRecipe, color: string): CharacterRecipe => ({ ...recipe, colors: { ...recipe.colors, hair: color.toLowerCase() } });
 
 type Kind = 'cards' | 'generated' | 'colour' | 'none';
+type HairKind = { kind: Kind; grown: boolean | null; ownHair: boolean; fromOwn?: boolean };
+
+/**
+ * Board A52: a body that came with its hair in one solid piece is offered "Make it ours": the same shape grown as our
+ * hair (it moves, takes colour, length and curl, exports light). Undo brings the solid piece back.
+ */
+function MakeItOurs({ editor, kind }: { editor: CharacterEditor; kind: HairKind }) {
+  const [kept, setKept] = useState(false);
+  const style = editor.recipe.hairdo.style;
+  if (style === 'from_own' && kind.fromOwn === false)
+    return (
+      <div role="status" className="flex flex-col gap-1.5 rounded-lg border border-ink/10 bg-ink/5 p-2.5 text-[11.5px]">
+        <b>No hair found on this head.</b>
+        <span className="text-ink/60">Its own hair stays. Pick a style to grow new hair.</span>
+      </div>
+    );
+  if (style === 'from_own')
+    return (
+      <div role="status" className="flex items-center gap-2 rounded-md border border-ink/10 px-2 py-1 text-[11px]">
+        <span className="flex-1">Made from its own hair</span>
+        <button type="button" title="Bring its own hair back (⌘Z)" onClick={() => editor.undo()} className="font-semibold text-sky-500 hover:underline">
+          Undo
+        </button>
+      </div>
+    );
+  if (style !== 'own' || !kind.ownHair || kept) return null;
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-ink/10 bg-ink/5 p-2.5">
+      <div className="flex items-start gap-2 text-[11.5px] leading-snug">
+        <Brush className="mt-0.5 size-4 shrink-0 text-ink/60" aria-hidden />
+        <div>
+          <b>This body came with its hair in one piece.</b>
+          <div className="text-ink/60">Make it ours: same shape, but it moves, takes any colour, length and curl, and exports light.</div>
+        </div>
+      </div>
+      <div className="flex gap-1.5">
+        <button type="button" onClick={() => editor.change((r) => withHairDo(r, { style: 'from_own' }))}
+          title="Grow our hair in the shape of its own hair (Undo brings it back)"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-ink py-1.5 text-xs font-semibold text-paper hover:bg-ink/85">
+          <Brush className="size-3.5" aria-hidden />
+          Make it ours
+        </button>
+        <button type="button" onClick={() => setKept(true)} title="Keep its own hair as it is"
+          className="rounded-md border border-ink/15 px-2.5 py-1.5 text-xs font-semibold text-ink/75 hover:bg-ink/5">
+          Keep as it is
+        </button>
+      </div>
+    </div>
+  );
+}
 
 /** A small picture of a style: a head and the hair's outline, drawn from the style's own numbers. */
 function StylePicture({ style, color }: { style: HairCardStyle | 'own' | 'none'; color: string }) {
@@ -118,7 +168,8 @@ function HairColour({ editor, tips }: { editor: CharacterEditor; tips: boolean }
   );
 }
 
-function HairStyles({ editor, ownHair }: { editor: CharacterEditor; ownHair: boolean }) {
+function HairStyles({ editor, kind }: { editor: CharacterEditor; kind: HairKind }) {
+  const ownHair = kind.ownHair;
   const { recipe } = editor;
   const [query, setQuery] = useState('');
   const hairdo = recipe.hairdo;
@@ -137,16 +188,17 @@ function HairStyles({ editor, ownHair }: { editor: CharacterEditor; ownHair: boo
             key={style}
             type="button"
             role="radio"
-            aria-checked={hairdo.style === style}
+            aria-checked={hairdo.style === style || (style === 'own' && hairdo.style === 'from_own')}
             title={style === 'own' ? (ownHair ? 'The hair this body came with' : 'This body came without hair') : style === 'none' ? 'Take the hair away' : `${HAIR_STYLE_LABEL[style]} hair`}
             onClick={() => set({ style })}
-            className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10.5px] font-semibold ${hairdo.style === style ? 'bg-ink/10 text-ink ring-1 ring-ink/40' : 'text-ink/65 hover:bg-ink/5 hover:text-ink'}`}
+            className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10.5px] font-semibold ${hairdo.style === style || (style === 'own' && hairdo.style === 'from_own') ? 'bg-ink/10 text-ink ring-1 ring-ink/40' : 'text-ink/65 hover:bg-ink/5 hover:text-ink'}`}
           >
             <StylePicture style={style} color={recipe.colors.hair} />
             {HAIR_STYLE_LABEL[style]}
           </button>
         ))}
       </div>
+      <MakeItOurs editor={editor} kind={kind} />
       {grown ? (
         <div className="flex flex-col gap-1">
           <Percent label="Length" hint="Shorter or longer than the style" value={hairdo.length} min={0.3} max={1.6} reset={1} set={(length) => set({ length })} />
@@ -183,7 +235,7 @@ function FaceHair({ editor, part }: { editor: CharacterEditor; part: 'brows' | '
 export function HairTab({ editor }: { editor: CharacterEditor }) {
   const { recipe } = editor;
   const [view, setView] = useState<'hair' | 'brows' | 'beard'>('hair');
-  const [kind, setKind] = useState<{ kind: Kind; grown: boolean | null; ownHair: boolean }>({ kind: 'none', grown: null, ownHair: false });
+  const [kind, setKind] = useState<HairKind>({ kind: 'none', grown: null, ownHair: false });
   useEffect(() => {
     const read = () => setKind(editor.stage.current?.hairKind() ?? { kind: 'none', grown: null, ownHair: false });
     read();
@@ -215,7 +267,7 @@ export function HairTab({ editor }: { editor: CharacterEditor }) {
         ))}
       </div>
       {kind.grown === false ? <p role="status" className="text-[11px] font-semibold text-amber-600">No head was found on this body for the hair.</p> : null}
-      {view === 'hair' ? <HairStyles editor={editor} ownHair={kind.ownHair} /> : <FaceHair editor={editor} part={view} />}
+      {view === 'hair' ? <HairStyles editor={editor} kind={kind} /> : <FaceHair editor={editor} part={view} />}
     </div>
   );
 }

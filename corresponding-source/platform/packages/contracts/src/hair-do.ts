@@ -14,8 +14,13 @@ export type BrowCardStyle = (typeof BROW_CARD_STYLES)[number];
 export const BEARD_CARD_STYLES = ['stubble', 'short', 'full', 'moustache', 'goatee'] as const;
 export type BeardCardStyle = (typeof BEARD_CARD_STYLES)[number];
 
-export const HAIR_STYLE_LABEL: Record<HairCardStyle | 'own' | 'none', string> = {
-  own: 'As made', none: 'No hair', short: 'Short', crew: 'Crew', fade: 'Fade', 'side-part': 'Side part', quiff: 'Quiff',
+/**
+ * "from_own" (board A52, HAIR-FROM-MESH-01): our cards grown in the shape of the body's own hair. The program reads
+ * where the body's hair reaches round the head (how far down, how thick, which way it falls), hides that solid
+ * piece, closes the scalp under it and grows cards along the same shape; length, volume, curl and tips still work.
+ */
+export const HAIR_STYLE_LABEL: Record<HairCardStyle | 'own' | 'none' | 'from_own', string> = {
+  own: 'Its own', none: 'No hair', from_own: 'Made ours', short: 'Short', crew: 'Crew', fade: 'Fade', 'side-part': 'Side part', quiff: 'Quiff',
   bob: 'Bob', long: 'Long', wavy: 'Wavy', curly: 'Curly', coily: 'Coily', braids: 'Braids',
 };
 export const BROW_STYLE_LABEL: Record<BrowCardStyle | 'own' | 'none', string> = {
@@ -61,7 +66,7 @@ export const HAIR_STYLE_SHAPES: Record<HairCardStyle, HairStyleShape> = {
 
 export const HairDo = z
   .object({
-    style: z.union([z.enum(HAIR_CARD_STYLES), z.literal('own'), z.literal('none')]).default('own'),
+    style: z.union([z.enum(HAIR_CARD_STYLES), z.literal('own'), z.literal('none'), z.literal('from_own')]).default('own'),
     /** Length as a share of the style's own, 0.3..1.6. */
     length: z.number().min(0.3).max(1.6).default(1),
     /** More body off the scalp, 0..1. */

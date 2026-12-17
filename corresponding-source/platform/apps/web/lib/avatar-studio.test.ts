@@ -158,6 +158,20 @@ describe('avatar_studio (AV-01)', () => {
     expect(editor.recipe.colors.hair).toBe('#112233');
     off();
   });
+  it('A52: offers "from_own" for a body with its own hair, makes it ours, says when nothing was found', () => {
+    const editor = fakeEditor();
+    const off = avatarStudioBridge.register(editor as never);
+    let fromOwn: boolean | undefined;
+    Object.assign(editor.stage.current, { hairKind: () => ({ kind: 'cards', grown: true, ownHair: true, ...(fromOwn === undefined ? {} : { fromOwn }) }) });
+    expect(runAvatarStudio({ action: 'hair' })).toMatchObject({ offer: expect.stringMatching(/from_own/) });
+    runAvatarStudio({ action: 'hair_set', hair_style: 'from own', hair_length: 0.8 });
+    expect(editor.recipe.hairdo).toMatchObject({ style: 'from_own', length: 0.8 });
+    fromOwn = true;
+    expect(runAvatarStudio({ action: 'hair' })).toMatchObject({ hair: 'from_own', made: true });
+    fromOwn = false;
+    expect(runAvatarStudio({ action: 'hair' })).toMatchObject({ made: false, reason: expect.stringMatching(/stays/) });
+    off();
+  });
   it('dresses by slot or ready outfit, takes off on any body, and runs the fit check (A23)', () => {
     const editor = fakeEditor();
     const off = avatarStudioBridge.register(editor as never);

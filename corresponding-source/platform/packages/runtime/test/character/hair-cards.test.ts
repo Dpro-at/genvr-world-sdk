@@ -97,4 +97,42 @@ describe('hair cards (board A22)', () => {
     expect([...ownHairMaterials(h, groups, index, ['Skin', 'Hair'])]).toEqual([1]);
     expect([...ownHairMaterials(h, [{ start: 0, count: index.length, materialIndex: 0 }], index, [''])]).toEqual([]);
   });
+
+  it('from_own: grows our hair in the shape of the body\'s own hair, closes the scalp (board A52)', () => {
+    /** The head with its own hair as a solid shell 2 cm over the skull, coming down to `bottom` (m above the eyes). */
+    const withOwn = (bottom: number) => {
+      const h = head();
+      const extra: number[] = [];
+      for (let la = 0; la <= 30; la++)
+        for (let lo = 0; lo < 40; lo++) {
+          const t = (la / 30) * Math.PI, p = (lo / 40) * Math.PI * 2;
+          const d = [Math.sin(t) * Math.sin(p), Math.cos(t), Math.sin(t) * Math.cos(p)];
+          const y = h.cy + d[1]! * (h.R + 0.02);
+          if (y < h.cy + bottom || (d[2]! > 0.3 && d[1]! < 0.5)) continue;
+          extra.push(d[0]! * (h.R + 0.02), y, d[2]! * (h.R + 0.02));
+        }
+      const n = h.positions.length / 3, m = extra.length / 3;
+      const positions = Float32Array.from([...h.positions, ...extra]);
+      const skinIndex = new Uint16Array((n + m) * 4), skinWeight = new Float32Array((n + m) * 4);
+      for (let i = 0; i < n + m; i++) { skinIndex[i * 4] = 1; skinWeight[i * 4] = 1; }
+      const skip = new Uint8Array(n + m).fill(1, n);
+      return { ...h, positions, skinIndex, skinWeight, skip };
+    };
+    const lowest = (p: Float32Array) => { let low = Infinity; for (let i = 1; i < p.length; i += 3) low = Math.min(low, p[i]!); return low; };
+    const long = withOwn(-0.12);
+    const made = hairCards(long, HairDo.parse({ style: 'from_own' }), '#3b2a20')!;
+    expect(made.fromOwn).toBe(true);
+    expect(made.cards!.index.length).toBeGreaterThan(1000);
+    expect(made.cap!.index.length).toBeGreaterThan(100);
+    // Long own hair → long cards; short own hair (only on top) → shorter cards.
+    const short = hairCards(withOwn(0.02), HairDo.parse({ style: 'from_own' }), '#3b2a20')!;
+    expect(lowest(made.cards!.position)).toBeLessThan(lowest(short.cards!.position) - 0.03);
+    // Length still works on it.
+    const shorter = hairCards(long, HairDo.parse({ style: 'from_own', length: 0.5 }), '#3b2a20')!;
+    expect(lowest(shorter.cards!.position)).toBeGreaterThan(lowest(made.cards!.position));
+    // No own hair on the head: nothing is grown and the answer says so.
+    const none = hairCards(head(), HairDo.parse({ style: 'from_own' }), '#3b2a20')!;
+    expect(none.fromOwn).toBe(false);
+    expect(none.cards).toBeNull();
+  });
 });

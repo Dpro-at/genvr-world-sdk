@@ -137,7 +137,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
     <div>
       <Summary icon={Ruler} title="Body" value={`${Math.round(shape.height * 100)}% · ${editor.info?.height ? `${editor.info.height.toFixed(2)} m` : ''} · muscle ${shape.muscle >= 0 ? '+' : ''}${shape.muscle.toFixed(1)}`} open={() => setTab('shape')} />
       <Summary icon={Smile} title="Face" value={face} open={() => setTab('face')} />
-      <Summary icon={Scissors} title="Hair" value={recipe.hairdo.style === 'own' ? 'as made' : recipe.hairdo.style} open={() => setTab('hair')} />
+      <Summary icon={Scissors} title="Hair" value={recipe.hairdo.style === 'own' ? 'as made' : recipe.hairdo.style === 'from_own' ? 'made ours' : recipe.hairdo.style} open={() => setTab('hair')} />
       <Summary icon={Shirt} title="Clothes" value={Object.keys(recipe.outfit).length ? Object.values(recipe.outfit).map((g) => g!.style).join(', ') : 'none'} open={() => setTab('clothes')} />
       <Summary icon={Palette} title="Colours" value={recipe.colors.top} open={() => setTab('colours')} />
       <Summary icon={Mic} title="Voice" value={host.voicePicker ? 'choose' : 'choose or clone'} open={() => setTab('voice')} />

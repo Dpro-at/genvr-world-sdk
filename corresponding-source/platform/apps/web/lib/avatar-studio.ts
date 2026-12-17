@@ -90,18 +90,20 @@ const HAIR_TAKES = {
 } as const;
 
 function hairOf(editor: CharacterEditor, recipe: CharacterRecipe = editor.recipe) {
-  const kind = editor.stage.current?.hairKind() ?? { kind: 'none' as const, grown: null, ownHair: false };
+  const kind: { kind: 'cards' | 'generated' | 'colour' | 'none'; grown: boolean | null; ownHair: boolean; fromOwn?: boolean } = editor.stage.current?.hairKind() ?? { kind: 'none', grown: null, ownHair: false };
   const named = HAIR_COLOURS.find((c) => c.color === recipe.colors.hair.toLowerCase());
   return {
     takes: HAIR_TAKES[kind.kind],
     ...(kind.grown === false ? { problem: 'No head was found on this body for the hair.' } : {}),
     hair: recipe.hairdo.style === 'own' ? 'as made' : recipe.hairdo.style,
+    ...(kind.kind === 'cards' && recipe.hairdo.style === 'own' && kind.ownHair ? { offer: 'This body came with its own hair in one piece: hair_style "from_own" makes it ours (same shape, moves, takes colour, length and curl).' } : {}),
+    ...(recipe.hairdo.style === 'from_own' && kind.fromOwn !== undefined ? { made: kind.fromOwn, ...(kind.fromOwn ? {} : { reason: 'No own hair found on this head; its own hair stays.' }) } : {}),
     length: recipe.hairdo.length, volume: recipe.hairdo.volume, curl: recipe.hairdo.curl, tips: recipe.hairdo.tips,
     color: named ? `${named.id} (${named.color})` : recipe.colors.hair,
     brows: recipe.hairdo.brows === 'own' ? 'as made' : recipe.hairdo.brows,
     beard: recipe.hairdo.beard === 'own' ? 'as made' : recipe.hairdo.beard,
     ...(kind.kind === 'generated' ? { fitted: recipe.hair } : {}),
-    choices: { hair: ['as made', 'none', ...HAIR_CARD_STYLES], brows: ['as made', 'none', ...BROW_CARD_STYLES], beard: ['as made', 'none', ...BEARD_CARD_STYLES], colors: HAIR_COLOURS.map((c) => c.id) },
+    choices: { hair: ['as made', 'from_own', 'none', ...HAIR_CARD_STYLES], brows: ['as made', 'none', ...BROW_CARD_STYLES], beard: ['as made', 'none', ...BEARD_CARD_STYLES], colors: HAIR_COLOURS.map((c) => c.id) },
   };
 }
 
@@ -113,8 +115,9 @@ function withHair(editor: CharacterEditor, input: Input): CharacterRecipe {
   const change: Partial<HairDo> = {};
   if (input.hair_style !== undefined) {
     cardsOnly('A hairstyle');
-    const style = own(input.hair_style);
-    if (style !== 'own' && style !== 'none' && !(HAIR_CARD_STYLES as readonly string[]).includes(style)) throw new Error(`Unknown hairstyle "${input.hair_style}". Pick one of: as made, none, ${HAIR_CARD_STYLES.join(', ')}.`);
+    const raw = own(input.hair_style);
+    const style = raw === 'from own' || raw === 'from-own' || raw === 'made ours' ? 'from_own' : raw;
+    if (style !== 'own' && style !== 'none' && style !== 'from_own' && !(HAIR_CARD_STYLES as readonly string[]).includes(style)) throw new Error(`Unknown hairstyle "${input.hair_style}". Pick one of: as made, from_own, none, ${HAIR_CARD_STYLES.join(', ')}.`);
     change.style = style as HairDo['style'];
   }
   for (const [key, field, min, max] of [['hair_length', 'length', 0.3, 1.6], ['hair_volume', 'volume', 0, 1], ['hair_curl', 'curl', 0, 1], ['hair_tips', 'tips', 0, 1]] as const) {
