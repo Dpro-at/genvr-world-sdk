@@ -44,7 +44,7 @@ import {
   type SkinnedMesh,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { MUSCLE_GROUPS, MUSCLE_ZONE_COLORS, recipeLook, type CharacterRecipe } from '@genvr/contracts';
+import { MUSCLE_GROUPS, MUSCLE_ZONE_COLORS, checkCharacterContract, recipeLook, summarizeCharacterContract, type CharacterContractSummary, type CharacterRecipe } from '@genvr/contracts';
 import {
   CORE_ANIMATIONS,
   findBody,
@@ -76,6 +76,8 @@ export interface CharacterStageInfo {
   expression: AvatarExpression;
   expressionSupported: boolean;
   mouth: import('@genvr/contracts').MouthShape;
+  /** What this body can do in the editor (CHARACTER-CONTRACT): 52 joints, face shapes, how it speaks. */
+  contract: CharacterContractSummary;
   backend: 'WebGPU' | 'WebGL';
 }
 
@@ -597,6 +599,25 @@ export async function createCharacterStage({
     floor.visible = setup.camera === 'orbit';
   };
 
+  // CHARACTER-CONTRACT: checked once per body (the skeleton and face shapes change only with the body).
+  let contractFor = '', contract: CharacterContractSummary | null = null;
+  const contractOf = (): CharacterContractSummary => {
+    const key = `${avatar.body}:${avatar.skeleton.bones.length}:${Math.round(height * 100)}`;
+    if (contract && key === contractFor) return contract;
+    const joints = avatar.skeleton.bones.map((bone) => ({ name: bone.name, parent: (bone.parent as Bone | null)?.isBone ? bone.parent!.name : null }));
+    const faceShapes = new Set<string>();
+    let maxInfluencesPerVertex = 0;
+    avatar.root.traverse((object) => {
+      const mesh = object as SkinnedMesh;
+      for (const name of Object.keys(mesh.morphTargetDictionary ?? {})) faceShapes.add(name);
+      const weights = mesh.isSkinnedMesh ? mesh.geometry.getAttribute('skinWeight') : undefined;
+      if (weights) for (let i = 0; i < weights.count; i++) { let used = 0; for (let k = 0; k < weights.itemSize; k++) if (weights.getComponent(i, k) > 0) used++; maxInfluencesPerVertex = Math.max(maxInfluencesPerVertex, used); }
+    });
+    contractFor = key;
+    contract = summarizeCharacterContract(checkCharacterContract({ joints, faceShapes: [...faceShapes], maxInfluencesPerVertex, heightMetres: height }));
+    return contract;
+  };
+
   const info = (): CharacterStageInfo => {
     const geometry = base?.owned;
     const position = geometry?.getAttribute('position');
@@ -612,6 +633,7 @@ export async function createCharacterStage({
       expression: currentExpression,
       expressionSupported: avatar.expressionSupported,
       mouth: avatar.mouth,
+      contract: contractOf(),
       backend,
     };
   };

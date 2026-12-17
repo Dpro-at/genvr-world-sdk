@@ -235,6 +235,15 @@ export function CharacterStageView({
           )}
           <dt>Bones</dt>
           <dd className="text-right tabular-nums">{info.bones}</dd>
+          {/* CHARACTER-CONTRACT: what this body can show; bodies with a drawn or screen face have no shapes. */}
+          {info.contract.arkit > 0 ? (
+            <>
+              <dt title="Face expression shapes of the 52 the editor uses">Expressions</dt>
+              <dd className="text-right tabular-nums">{info.contract.arkit} of 52</dd>
+              <dt title="How the mouth moves when the character speaks">Speaks with</dt>
+              <dd className="text-right">{info.contract.speech === 'visemes' ? 'mouth shapes' : 'jaw'}</dd>
+            </>
+          ) : null}
           {info.ready ? null : (
             <dd role="status" className="col-span-2 pt-1 text-ink">
               Loading the model
