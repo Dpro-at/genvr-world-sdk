@@ -222,8 +222,6 @@ export async function createCharacterStage({
   forceWebGL?: boolean;
 }): Promise<CharacterStage> {
   let disposed=false;
-  let previewRenderer:WebGPURenderer|null=null;
-  let previewInit:Promise<WebGPURenderer>|null=null;
   let eyeClosure = -1;
   let currentExpression: AvatarExpression = 'neutral';
   const renderer = new WebGPURenderer({ antialias: true, alpha: true, forceWebGL });
@@ -950,17 +948,19 @@ export async function createCharacterStage({
       makeCompanion(next.clip, next.place);
     },
     async capturePreview(options){
-      if(!previewInit)previewInit=(async()=>{const capture=new WebGPURenderer({antialias:true,alpha:true,forceWebGL:true});await capture.init();if(disposed){capture.dispose();throw new Error('Character stage closed.');}capture.shadowMap.enabled=true;previewRenderer=capture;return capture;})();
-      const capture=await previewInit;
+      // The picture is drawn by the stage's own renderer. A second renderer must never draw this scene:
+      // three keeps one shadow node (and one shadow render target) per light for every renderer, and the
+      // first time another renderer meets that target it marks its textures for upload again, so the
+      // stage destroys its own shadow textures while its draw calls still use them.
       if(disposed)throw new Error('Character stage closed.');
       const width=Math.max(1,Math.round(options?.width??container.clientWidth)),heightPx=Math.max(1,Math.round(options?.height??container.clientHeight));
-      const oldCamera=camera.clone(),oldTarget=controls.target.clone(),oldPortrait=portrait,oldAnchor=portraitAnchor,oldRenderTarget=capture.getRenderTarget();
+      const oldCamera=camera.clone(),oldTarget=controls.target.clone(),oldPortrait=portrait,oldAnchor=portraitAnchor,oldRenderTarget=renderer.getRenderTarget();
       const target=new RenderTarget(width,heightPx,{type:UnsignedByteType});target.texture.colorSpace=SRGBColorSpace;
       let pixels:Promise<import('three').TypedArray>;
-      try{portraitSize={width,height:heightPx};camera.aspect=width/heightPx;camera.updateProjectionMatrix();frameAvatar(options?.framing??portrait??'full',options?.anchor??portraitAnchor);capture.setRenderTarget(target);capture.render(scene,camera);pixels=capture.readRenderTargetPixelsAsync(target,0,0,width,heightPx);}
+      try{portraitSize={width,height:heightPx};camera.aspect=width/heightPx;camera.updateProjectionMatrix();frameAvatar(options?.framing??portrait??'full',options?.anchor??portraitAnchor);renderer.setRenderTarget(target);renderer.render(scene,camera);pixels=renderer.readRenderTargetPixelsAsync(target,0,0,width,heightPx);}
       catch(error){target.dispose();throw error;}
-      finally{capture.setRenderTarget(oldRenderTarget);portraitSize=null;camera.copy(oldCamera);controls.target.copy(oldTarget);portrait=oldPortrait;portraitAnchor=oldAnchor;controls.update();}
-      try{const source=await pixels;const bytes=previewRGBA(source as Uint8Array,width,heightPx,true);
+      finally{renderer.setRenderTarget(oldRenderTarget);portraitSize=null;camera.copy(oldCamera);controls.target.copy(oldTarget);portrait=oldPortrait;portraitAnchor=oldAnchor;controls.update();}
+      try{const source=await pixels;const bytes=previewRGBA(source as Uint8Array,width,heightPx,backend==='WebGL');
         const canvas=document.createElement('canvas');canvas.width=width;canvas.height=heightPx;canvas.getContext('2d')!.putImageData(new ImageData(bytes,width,heightPx),0,0);return canvas.toDataURL('image/png');
       }finally{target.dispose();}
     },
@@ -1013,7 +1013,7 @@ export async function createCharacterStage({
       return () => listeners.delete(listener);
     },
     dispose() {
-      disposed=true;previewRenderer?.dispose();
+      disposed=true;
       painting?.dispose();
       renderer.setAnimationLoop(null);
       resize.disconnect();
