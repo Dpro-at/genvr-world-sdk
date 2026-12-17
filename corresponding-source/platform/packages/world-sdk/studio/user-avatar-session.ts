@@ -1,11 +1,11 @@
 import { AvatarLook, DEFAULT_AVATAR_LOOK, GenvrManifest } from '@genvr/contracts';
 import { bodyFromItem } from '@genvr/core-library';
-import { createGenvrAvatar, preloadAvatarLook, registerLocalAvatarBody } from '@genvr/runtime';
+import { createGenvrAvatar, preloadAvatarLook, registerLocalAvatarBody, type AvatarBody } from '@genvr/runtime';
 import type { UserAvatarStorage } from '../src/user-avatar-library';
 
 /** Leases local model URLs for one Studio lifetime. Nothing is added to a world export. */
 export class UserAvatarSession {
-  #bodies = new Map<string, { look: AvatarLook; release(): void }>();
+  #bodies = new Map<string, { look: AvatarLook; body: AvatarBody; release(): void }>();
   #disposed = false;
   constructor(readonly storage: UserAvatarStorage) {}
   async look(id: string): Promise<AvatarLook> {
@@ -27,8 +27,15 @@ export class UserAvatarSession {
       const check = createGenvrAvatar(look);
       const loaded = check.body === id; check.dispose();
       if (!loaded) throw new Error('The imported model could not be loaded.');
-      this.#bodies.set(id, { look, release }); return look;
+      this.#bodies.set(id, { look, body, release }); return look;
     } catch (error) { release(); throw error; }
+  }
+  /** The body of an imported character, ready to wear (null when it is not in the local library). Lets a saved
+   *  character on an imported body show it after a reload, without picking it in Look first. */
+  async body(id: string): Promise<AvatarBody | null> {
+    if (!id.startsWith('user.')) return null;
+    try { await this.look(id); } catch { return null; }
+    return this.#bodies.get(id)?.body ?? null;
   }
   /** Call after the viewport and its avatars are disposed. */
   dispose() { this.#disposed = true; for (const row of this.#bodies.values()) row.release(); this.#bodies.clear(); }

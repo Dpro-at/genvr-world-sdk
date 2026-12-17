@@ -13,7 +13,7 @@ import { placePlay } from '../src/place-play';
 import { hostFor } from '../../../apps/web/components/studio/assistant-panel';
 import { setLibraryDetails } from '../../../apps/web/lib/library-details';
 import { CORE_ANIMATIONS, LIBRARY } from '@genvr/core-library';
-import { registerAvatarMotionLibrary, avatarMotionEntries, motionCategories, type AvatarMotionLibrary } from '@genvr/runtime';
+import { registerAvatarMotionLibrary, setItemBodyResolver, avatarMotionEntries, motionCategories, type AvatarMotionLibrary } from '@genvr/runtime';
 import { browserUserAvatarStorage, type UserAvatarStorage } from '../src/user-avatar-library';
 import { browserMadeMotionStorage } from '../src/made-motion-library';
 import { MadeMovesController, madeMovesBridge, memoryMadeMotionStore } from '../../../apps/web/lib/made-moves';
@@ -135,7 +135,13 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
   const [library] = useState(() => !options.userLibrary ? null : options.userLibrary.storage ?? browserUserAvatarStorage(options.userLibrary.scope));
   // Board A25: without a host library, the Avatar editor saves characters as files in a folder (local Studio server).
   const [characterFolder] = useState(() => options.liveBridge ? characterFolderLibrary(options.liveBridge) : null);
-  const [userAvatars] = useState(() => library ? new UserAvatarSession(library) : null);
+  // An imported body asked for by id (a saved character after a reload) comes from the local library; set before the stage asks.
+  const [userAvatars] = useState(() => {
+    const session = library ? new UserAvatarSession(library) : null;
+    if (session) setItemBodyResolver((id) => session.body(id));
+    return session;
+  });
+  useEffect(() => () => setItemBodyResolver(null), []);
   const selfLibraryBody = useRef<((id: BodyId) => void) | undefined>(undefined);
   const localLooks = useRef(new Map<string, AvatarLook>()), agentRows = useRef<StudioAgent[]>([]);
   const restoreLibrary = async (target: string) => {
