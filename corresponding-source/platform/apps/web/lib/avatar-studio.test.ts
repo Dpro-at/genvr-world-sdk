@@ -68,4 +68,12 @@ describe('avatar_studio (AV-01)', () => {
     expect(() => runAvatarStudio({ action: 'open_version', character: 'hero-abc123' })).toThrow(/Send character and version/);
     off();
   });
+
+  it('A25b: cover takes a new picture with the chosen camera, studio background by default', async () => {
+    const editor = { ...fakeEditor(), takeCover: vi.fn(async () => {}) };
+    const off = avatarStudioBridge.register(editor as unknown as CharacterEditor);
+    await expect(runAvatarStudio({ action: 'cover', framing: 'face' })).resolves.toMatchObject({ framing: 'face', background: 'studio', pose: 'current' });
+    expect(editor.takeCover).toHaveBeenCalledWith({ framing: 'face', background: 'studio', pose: 'current' });
+    off();
+  });
 });

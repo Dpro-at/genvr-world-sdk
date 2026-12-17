@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpen, Bookmark, Check, ChevronRight, Globe2, Info, Mic, Palette, PersonStanding, Play, Plus, Radio, Ruler, Save, Search, Smile, User, type LucideIcon } from 'lucide-react';
+import { BookOpen, Bookmark, Check, ChevronRight, Globe2, Info, Mic, Palette, PersonStanding, Play, Plus, Radio, Ruler, Search, Smile, User, type LucideIcon } from 'lucide-react';
 import { EXPRESSIONS } from '@genvr/assistant';
 import { useStudioHost, type StudioVoice, type StudioVoicePicker } from '../../../lib/studio-host';
 import { VOICE_TABS, baseLanguage, languageName, voiceLanguages, voiceTabs, type VoiceTab } from '../../../lib/voice-picker';
@@ -15,6 +15,7 @@ const TAB_WORDS: Record<VoiceTab, { label: string; hint: string; icon: LucideIco
 const VOICE_TAB_KEY = 'genvr.voicePicker.tab';
 import type { CharacterEditor } from './use-character-editor';
 import { BodySection, ColorSection, FaceSection, FolderQuestion, RecipeSection, ShapeSection } from './character-controls';
+import { CoverSheet, SaveAsSheet, SaveMenu, SavedCharacters, VersionsSheet, type SaveSheet } from './save-menu';
 
 type Tab = 'look' | 'shape' | 'face' | 'colours' | 'voice' | 'saved';
 const TABS: ReadonlyArray<{ id: Tab; label: string; icon: LucideIcon }> = [
@@ -102,8 +103,19 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
   const [tab, setTab] = useState<Tab>(wanted ?? 'look');
   useEffect(() => { const l = (t: Tab) => setTab(t); listeners.add(l); return () => { listeners.delete(l); }; }, []);
   const { recipe } = editor, shape = recipe.shape;
+  // Board A30: Look shows the ready characters or my saved ones.
+  const [lookPart, setLookPart] = useState<'characters' | 'saved'>('characters');
+  const [sheet, setSheet] = useState<SaveSheet>(null);
+  const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
+  const say = (text: string, undo?: () => void) => setNotice({ text, ...(undo ? { undo } : {}) });
+  useEffect(() => { if (!notice) return; const t = window.setTimeout(() => setNotice(null), notice.undo ? 9000 : 5000); return () => window.clearTimeout(t); }, [notice]);
   const face = editor.info?.expressionSupported ? `${editor.info.expression}` : 'no face on this body';
-  const body = <div className="space-y-3">
+  const lookSwitch = <div role="tablist" aria-label="Characters or my saved characters" className="flex gap-0.5 rounded-lg border border-ink/10 bg-ink/5 p-0.5 text-xs">
+    {([['characters', 'Characters'], ['saved', 'Saved']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={lookPart === id} onClick={() => setLookPart(id)}
+      className={`flex-1 rounded-md py-1 ${lookPart === id ? 'bg-paper font-semibold text-ink shadow-sm' : 'text-ink/60 hover:text-ink'}`}>{label}{id === 'saved' && editor.saved.length ? ` · ${editor.saved.length}` : ''}</button>)}
+  </div>;
+  const body = lookPart === 'saved' ? <div className="space-y-3">{lookSwitch}<SavedCharacters editor={editor} openSheet={setSheet} onMessage={say} /></div> : <div className="space-y-3">
+    {lookSwitch}
     {host.userAvatarControls ? <div>{host.userAvatarControls('characters', '', (b) => editor.change((r) => ({ ...r, body: b })))}</div> : null}
     {host.hostPicker ? null : <BodySection editor={editor} />}
     <div>
@@ -143,15 +155,19 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
     <div className="flex items-center gap-1.5 border-b border-ink/10 px-2 py-1.5">
       <input aria-label="Character name" value={recipe.name} maxLength={60} onChange={(e) => { const name = e.target.value; editor.change((r) => ({ ...r, name: name.trim() ? name : r.name })); }}
         className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 text-sm font-bold text-ink outline-none hover:bg-ink/5 focus:bg-paper focus:ring-1 focus:ring-ink/30" />
-      <button type="button" onClick={() => { editor.save(); }} title={editor.savedIn ?? 'Save in this browser'} className="inline-flex items-center gap-1 rounded-md bg-ink px-2.5 py-1.5 text-xs font-bold text-paper">
-        {isSaved ? <Check className="size-3.5" /> : <Save className="size-3.5" />}{isSaved ? 'Saved' : 'Save'}</button>
-      <button type="button" aria-label="More: export, import, my characters" title="Export, import, my characters" onClick={() => setTab('saved')} className="inline-flex size-7 items-center justify-center rounded-md hover:bg-ink/10"><Bookmark className="size-4" /></button>
+      <SaveMenu editor={editor} isSaved={isSaved} openSheet={setSheet} onMessage={say} />
     </div>
+    {notice ? <p role="status" className="flex items-center gap-2 border-b border-ink/10 bg-ink/5 px-3 py-1.5 text-[11px] font-semibold text-ink/70"><span className="min-w-0 flex-1">{notice.text}</span>
+      {notice.undo ? <button type="button" className="font-bold text-ink underline" onClick={() => { const undo = notice.undo!; setNotice(null); undo(); }}>Undo</button> : null}</p> : null}
     <div role="tablist" aria-label="Avatar tools" className="flex gap-0.5 border-b border-ink/10 bg-surface p-1">
       {TABS.map(({ id, label, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={label} title={label} onClick={() => setTab(id)}
         className={`flex h-8 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-bold ${tab === id ? 'flex-1 bg-ink text-paper' : 'min-w-8 text-ink/60 hover:bg-ink/5 hover:text-ink'}`}><Icon className="size-4" />{tab === id ? label : null}</button>)}
     </div>
-    <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)!.label} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 [scrollbar-width:none]"><FolderQuestion editor={editor} />{content[tab]}</div>
+    <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)!.label} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 [scrollbar-width:none]"><FolderQuestion editor={editor} />
+      {sheet?.kind === 'versions' ? <VersionsSheet key={sheet.id} editor={editor} id={sheet.id} name={sheet.name} close={() => setSheet(null)} onMessage={say} /> : null}
+      {sheet?.kind === 'cover' ? <CoverSheet editor={editor} close={() => setSheet(null)} onMessage={say} /> : null}
+      {sheet?.kind === 'saveAs' ? <SaveAsSheet editor={editor} close={() => setSheet(null)} onMessage={say} /> : null}
+      {content[tab]}</div>
   </div>;
 }
 

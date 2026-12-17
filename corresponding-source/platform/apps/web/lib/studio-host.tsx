@@ -54,6 +54,13 @@ export interface StudioHost {
     /** Board A25b: every saved state of one character, newest first, and one of them. */
     versions?(avatar: string): Promise<Array<{ version: string; savedAt: number; kind: 'saved' | 'autosave'; current: boolean }>>;
     version?(avatar: string, version: string): Promise<{ version: string; savedAt: number; name: string; recipe: unknown }>;
+    /** Board A25b Cover picture: a new picture for a saved character, without a new version. */
+    cover?(avatar: string, cover: string): Promise<{ avatar: string }>;
+    /** Board A25 Show in folder (owner only): the character's folder, or the whole folder, in Finder / Explorer. */
+    reveal?(avatar?: string): Promise<{ shown: boolean }>;
+    /** Board A30 right-click Forget: out of the list, kept on disk; restore is its Undo. */
+    forget?(avatar: string): Promise<{ avatar: string; kept: string }>;
+    restore?(kept: string): Promise<{ avatar: string }>;
   };
   characterLook?: (look: AvatarLook) => void;
   presentationStage?: (stage: CharacterStage | null) => void;

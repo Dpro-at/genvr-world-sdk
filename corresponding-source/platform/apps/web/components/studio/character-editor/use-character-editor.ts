@@ -13,7 +13,7 @@ import type {
   CharacterStageInfo,
   CharacterViewMode,
 } from '@genvr/runtime/character';
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { api } from '../../../lib/api';
 import { useStudioHost } from '../../../lib/studio-host';
 
@@ -33,6 +33,21 @@ export interface CharacterVersion {
   savedAt: number;
   kind: 'saved' | 'autosave';
   current: boolean;
+}
+
+/** Board A25b Cover picture: framing, background and pose of the picture. */
+export interface CoverOptions {
+  framing: 'full' | 'bust' | 'face';
+  background: 'studio' | 'clear';
+  pose: 'current' | 'relaxed';
+}
+
+/** A name not used by any saved character: "Nilo copy", "Nilo copy 2", … */
+function freeName(base: string, saved: SavedRecipe[], suffix = ' copy'): string {
+  const names = new Set(saved.map((entry) => entry.recipe.name));
+  let name = `${base}${suffix}`.slice(0, 60);
+  for (let n = 2; names.has(name); n += 1) name = `${base}${suffix} ${n}`.slice(0, 60);
+  return name;
 }
 
 /** Changes to a saved character are kept this long after the last edit before an automatic version is written. */
@@ -79,8 +94,23 @@ export interface CharacterEditor {
   /** The live stage (null until the 3D view is up). */
   stage: RefObject<CharacterStage | null>;
   saved: SavedRecipe[];
-  /** Saves the character: in this browser, or in the host's avatar library when it has one (a new version each time). */
-  save: () => Promise<{ name: string; created: boolean } | null>;
+  /** Saves the character: in this browser, or in the host's avatar library when it has one (a new version each time).
+   * With `as`, Save as…: the character gets that name and saves as a new character. */
+  save: (as?: string) => Promise<{ name: string; created: boolean } | null>;
+  /** Board A25b Cover picture: a new picture of the open, saved character (no new version). */
+  takeCover: (options: CoverOptions) => Promise<void>;
+  /** Board A25 Show in folder: the character's folder (or the whole folder) in Finder / Explorer; null when not possible. */
+  reveal: ((id?: string) => Promise<void>) | null;
+  /** Board A30 right-click: Forget keeps the files (returns what Undo needs); Rename keeps the versions. */
+  forget: (id: string) => Promise<string | null>;
+  restore: (kept: string) => Promise<void>;
+  rename: (id: string, name: string) => Promise<void>;
+  /** Board A25b Versions: shows a version on the stage without changing anything; endPreview opens it, a copy, or goes back. */
+  previewVersion: (id: string, version: string) => Promise<void>;
+  endPreview: (keep: 'open' | 'copy' | null) => void;
+  previewing: boolean;
+  /** Board A30 New: a fresh character with a free name. */
+  newCharacter: () => void;
   remove: (id: string) => void;
   /** Where Save keeps characters: a host library's line (AV19), or null for this browser. */
   savedIn: string | null;
@@ -221,7 +251,34 @@ export function useCharacterEditor(): CharacterEditor {
     stage.current?.play(name);
   }, []);
 
-  const save = useCallback(async (): Promise<{ name: string; created: boolean } | null> => {
+  /** The stage picture for My characters; "studio" paints a soft backdrop behind the character. */
+  const picture = useCallback(async (framing: CoverOptions['framing'], background: CoverOptions['background']) => {
+    const raw = await stage.current?.capturePreview({ width: 256, height: 256, framing });
+    if (!raw) return undefined;
+    let out = raw;
+    if (background === 'studio') {
+      const image = new Image();
+      image.src = raw;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      const paint = canvas.getContext('2d');
+      if (paint) {
+        const backdrop = paint.createRadialGradient(128, 110, 20, 128, 128, 190);
+        backdrop.addColorStop(0, '#4a4e57'); backdrop.addColorStop(1, '#1c1e23');
+        paint.fillStyle = backdrop; paint.fillRect(0, 0, 256, 256); paint.drawImage(image, 0, 0, 256, 256);
+        out = canvas.toDataURL('image/png');
+      }
+    }
+    return /^data:image\/(webp|png);base64,/.test(out) && out.length < 270_000 ? out : undefined;
+  }, []);
+
+  const save = useCallback(async (as?: string): Promise<{ name: string; created: boolean } | null> => {
+    const newName = as?.trim().slice(0, 60);
+    if (as !== undefined && !newName) throw new Error('A character needs a name.');
+    if (newName && saved.some((entry) => entry.recipe.name === newName)) throw new Error(`"${newName}" is already one of your characters. Choose another name.`);
+    const current = newName ? { ...recipe, name: newName } : recipe;
+    if (newName) change((r) => ({ ...r, name: newName }));
     // Board A25b: the first Save asks where characters live (once); Save continues after the answer.
     if (library?.folder && !folder?.folder) {
       setFolderQuestion(true);
@@ -229,30 +286,30 @@ export function useCharacterEditor(): CharacterEditor {
       if (!answered) return null;
     }
     if (library) {
-      const same = saved.find((entry) => entry.recipe.name === recipe.name);
+      const same = saved.find((entry) => entry.recipe.name === current.name);
+      // A character that has a picture keeps it (a new one comes from Take cover picture); a new one gets one now.
       let cover: string | undefined;
-      try {
-        const picture = await stage.current?.capturePreview({ width: 256, height: 256, framing: 'full' });
-        if (picture && /^data:image\/(webp|png);base64,/.test(picture) && picture.length < 270_000) cover = picture;
-      } catch { /* the character is saved without a picture */ }
-      const result = await library.save({ ...(same ? { avatar: same.id } : {}), name: recipe.name, recipe, ...(cover ? { cover } : {}), ...(library.folder ? { kind: 'saved' as const } : {}) });
+      if (!same?.cover) {
+        try { cover = await picture('full', 'clear'); } catch { /* the character is saved without a picture */ }
+      }
+      const result = await library.save({ ...(same ? { avatar: same.id } : {}), name: current.name, recipe: current, ...(cover ? { cover } : {}), ...(library.folder ? { kind: 'saved' as const } : {}) });
       lastSaved.current = result.avatar;
       await reloadLibrary().catch(() => {});
-      return { name: recipe.name, created: result.created };
+      return { name: current.name, created: result.created };
     }
     setSaved((list) => {
-      const same = list.find((entry) => entry.recipe.name === recipe.name);
+      const same = list.find((entry) => entry.recipe.name === current.name);
       const entry: SavedRecipe = {
         id: same?.id ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
         savedAt: Date.now(),
-        recipe,
+        recipe: current,
       };
       const next = [entry, ...list.filter((one) => one.id !== entry.id)].slice(0, MAX_SAVED);
       writeStorage(SAVED_KEY, next);
       return next;
     });
-    return { name: recipe.name, created: !saved.some((entry) => entry.recipe.name === recipe.name) };
-  }, [recipe, library, saved, reloadLibrary, folder]);
+    return { name: current.name, created: !saved.some((entry) => entry.recipe.name === current.name) };
+  }, [recipe, library, saved, reloadLibrary, folder, picture, change]);
 
   const chooseFolder = useCallback(async (path: string | null) => {
     const resolve = waitingSave.current;
@@ -266,8 +323,9 @@ export function useCharacterEditor(): CharacterEditor {
   }, [library, reloadLibrary]);
 
   // Board A25: a character already saved in the folder keeps every change as an automatic version.
+  const [previewing, setPreviewing] = useState(false);
   useEffect(() => {
-    if (!library?.folder || !folder?.folder) return;
+    if (!library?.folder || !folder?.folder || previewing) return;
     const same = saved.find((entry) => entry.recipe.name === recipe.name);
     if (!same || JSON.stringify(same.recipe) === JSON.stringify(recipe)) return;
     const timer = window.setTimeout(() => {
@@ -276,7 +334,7 @@ export function useCharacterEditor(): CharacterEditor {
         .catch(() => { /* the next Save or change tries again */ });
     }, AUTOSAVE_MS);
     return () => window.clearTimeout(timer);
-  }, [recipe, saved, library, folder, reloadLibrary]);
+  }, [recipe, saved, library, folder, reloadLibrary, previewing]);
 
   const versions = useCallback(async (id: string) => (library?.versions ? library.versions(id) : []), [library]);
 
@@ -312,11 +370,75 @@ export function useCharacterEditor(): CharacterEditor {
     const row = await library.version(id, version);
     const opened = readCharacterRecipe(row.recipe);
     if (!asCopy) { load(opened); return; }
-    const names = new Set(saved.map((entry) => entry.recipe.name));
-    let name = `${opened.name} copy`.slice(0, 60);
-    for (let n = 2; names.has(name); n += 1) name = `${opened.name} copy ${n}`.slice(0, 60);
-    load({ ...opened, name });
+    load({ ...opened, name: freeName(opened.name, saved) });
   }, [library, load, saved]);
+
+  const previewBase = useRef<CharacterRecipe | null>(null);
+  const previewVersion = useCallback(async (id: string, version: string) => {
+    if (!library?.version) throw new Error('Versions need the characters folder.');
+    const row = await library.version(id, version);
+    if (!previewBase.current) previewBase.current = latest.current;
+    setPreviewing(true);
+    setRecipe(readCharacterRecipe(row.recipe));
+  }, [library]);
+  const endPreview = useCallback((keep: 'open' | 'copy' | null) => {
+    const base = previewBase.current, shown = latest.current;
+    previewBase.current = null;
+    setPreviewing(false);
+    if (!base) return;
+    // Back to what was open; opening is then one normal change, so Undo returns to it.
+    setRecipe(base);
+    if (keep) change(() => (keep === 'copy' ? { ...shown, name: freeName(shown.name, saved) } : shown));
+  }, [change, saved]);
+
+  const takeCover = useCallback(async ({ framing, background, pose }: CoverOptions) => {
+    const same = saved.find((entry) => entry.recipe.name === recipe.name);
+    if (!same) throw new Error('Save the character first; the picture belongs to a saved character.');
+    if (!library?.cover) throw new Error('Cover pictures need the characters folder.');
+    // Relaxed: the character stands in its idle move for the picture, then the move that was playing comes back.
+    const was = clip, relax = pose === 'relaxed' && was !== 'Idle';
+    if (relax) { stage.current?.play('Idle'); await new Promise((done) => window.setTimeout(done, 600)); }
+    try {
+      const cover = await picture(framing, background);
+      if (!cover) throw new Error('The picture could not be taken. Try again when the character is on the stage.');
+      await library.cover(same.id, cover);
+    } finally {
+      if (relax) stage.current?.play(was);
+    }
+    await reloadLibrary().catch(() => {});
+  }, [saved, recipe, library, clip, picture, reloadLibrary]);
+
+  const reveal = useMemo(() => (library?.reveal ? async (id?: string) => { await library.reveal!(id); } : null), [library]);
+
+  const forget = useCallback(async (id: string) => {
+    if (library?.forget) { const { kept } = await library.forget(id); await reloadLibrary().catch(() => {}); return kept; }
+    if (!library) { remove(id); return null; }
+    throw new Error('This library cannot forget characters.');
+  }, [library, reloadLibrary, remove]);
+  const restore = useCallback(async (kept: string) => {
+    if (!library?.restore) return;
+    await library.restore(kept);
+    await reloadLibrary().catch(() => {});
+  }, [library, reloadLibrary]);
+
+  const rename = useCallback(async (id: string, name: string) => {
+    const clean = name.trim().slice(0, 60);
+    const entry = saved.find((one) => one.id === id);
+    if (!entry || !clean || clean === entry.recipe.name) return;
+    if (saved.some((one) => one.recipe.name === clean)) throw new Error(`"${clean}" is already one of your characters.`);
+    const renamed = { ...entry.recipe, name: clean };
+    if (library) {
+      await library.save({ avatar: id, name: clean, recipe: renamed, ...(library.folder ? { kind: 'saved' as const } : {}) });
+      await reloadLibrary().catch(() => {});
+    } else {
+      setSaved((list) => { const next = list.map((one) => (one.id === id ? { ...one, recipe: renamed } : one)); writeStorage(SAVED_KEY, next); return next; });
+    }
+    if (latest.current.name === entry.recipe.name) change((r) => ({ ...r, name: clean }));
+  }, [saved, library, reloadLibrary, change]);
+
+  const newCharacter = useCallback(() => {
+    load({ ...DEFAULT_CHARACTER_RECIPE, name: freeName('New character', saved, '') });
+  }, [load, saved]);
 
   const exportJson = useCallback(
     () => JSON.stringify({ ...recipe, version: CHARACTER_RECIPE_VERSION }, null, 2),
@@ -342,6 +464,15 @@ export function useCharacterEditor(): CharacterEditor {
     stage,
     saved,
     save,
+    takeCover,
+    reveal,
+    forget,
+    restore,
+    rename,
+    previewVersion,
+    endPreview,
+    previewing,
+    newCharacter,
     remove,
     savedIn: library?.source ?? null,
     undoSave,

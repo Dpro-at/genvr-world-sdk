@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { execFile } from 'node:child_process';
 
 /**
  * Characters saved in the Avatar editor, kept as files on this computer (board A25/A25b).
@@ -17,7 +18,15 @@ const ID = /^[a-z0-9-]{1,80}$/;
 const VERSION = /^\d{13}-(saved|autosave)\.json$/;
 const MAX_RECIPE = 256 * 1024, MAX_COVER = 270_000, MAX_VERSIONS = 60, MAX_CHARACTERS = 500;
 
-export function createCharacterFolder({ configPath = resolve(homedir(), '.genvr', 'characters-folder.json'), suggested = resolve(homedir(), 'Documents', 'GenVR', 'Characters') } = {}) {
+/** Shows a file or folder in Finder / Explorer / the file manager (Show in folder). */
+function showInFileManager(path, isFile) {
+  const [command, args] = process.platform === 'darwin' ? ['open', isFile ? ['-R', path] : [path]]
+    : process.platform === 'win32' ? ['explorer.exe', isFile ? [`/select,${path}`] : [path]]
+    : ['xdg-open', [isFile ? dirname(path) : path]];
+  return new Promise(done => { execFile(command, args, () => done()); });
+}
+
+export function createCharacterFolder({ configPath = resolve(homedir(), '.genvr', 'characters-folder.json'), suggested = resolve(homedir(), 'Documents', 'GenVR', 'Characters'), reveal = showInFileManager } = {}) {
   const folder = async () => {
     try { const value = JSON.parse(await readFile(configPath, 'utf8')).folder; return typeof value === 'string' && isAbsolute(value) ? value : null; }
     catch { return null; }
@@ -39,6 +48,13 @@ export function createCharacterFolder({ configPath = resolve(homedir(), '.genvr'
       if (data) return `data:image/${type};base64,${data.toString('base64')}`;
     }
     return undefined;
+  };
+  const writeCover = async (dir, cover) => {
+    const match = /^data:image\/(webp|png);base64,([A-Za-z0-9+/=]+)$/.exec(cover);
+    if (!match || cover.length > MAX_COVER) throw new Error('The cover picture must be a small PNG or WebP.');
+    await write(join(dir, `cover.${match[1]}`), Buffer.from(match[2], 'base64'));
+    // Only one picture per character: a new PNG replaces an older WebP and the other way round.
+    await rename(join(dir, `cover.${match[1] === 'png' ? 'webp' : 'png'}`), join(dir, '.old-cover')).catch(() => {});
   };
   const versionsOf = async dir => (await readdir(join(dir, 'versions')).catch(() => [])).filter(name => VERSION.test(name)).sort().reverse();
   const all = async root => {
@@ -89,10 +105,8 @@ export function createCharacterFolder({ configPath = resolve(homedir(), '.genvr'
       if (kind === 'autosave' && same && JSON.stringify(same.recipe) === JSON.stringify(recipe)) return { avatar: id, created: false, unchanged: true };
       await write(join(dir, 'versions', `${savedAt}-${kind}.json`), { savedAt, kind, name, recipe });
       await write(join(dir, 'character.json'), { id, name, savedAt, recipe });
-      if (typeof cover === 'string') {
-        const match = /^data:image\/(webp|png);base64,([A-Za-z0-9+/=]+)$/.exec(cover);
-        if (match && cover.length <= MAX_COVER) await write(join(dir, `cover.${match[1]}`), Buffer.from(match[2], 'base64'));
-      }
+      // A picture that is not a small PNG/WebP is left out; the character is still saved.
+      if (typeof cover === 'string') await writeCover(dir, cover).catch(() => {});
       // Old autosaves go first when there are too many versions; saved versions are kept longest.
       const versions = await versionsOf(dir);
       const extra = versions.length - MAX_VERSIONS;
@@ -115,6 +129,36 @@ export function createCharacterFolder({ configPath = resolve(homedir(), '.genvr'
       const row = await json(join(inside(await need(), checkId(avatar)), 'versions', version + '.json')).catch(() => null);
       if (!row) throw new Error('Unknown version.');
       return { version, savedAt: row.savedAt, kind: row.kind, name: row.name, recipe: row.recipe };
+    },
+    /** Board A25b Cover picture: a new picture for a saved character (no new version). */
+    async cover({ avatar, cover }) {
+      const dir = inside(await need(), checkId(avatar));
+      if (!(await json(join(dir, 'character.json')).catch(() => null))) throw new Error('Unknown character.');
+      if (typeof cover !== 'string') throw new Error('The cover picture must be a small PNG or WebP.');
+      await writeCover(dir, cover);
+      return { avatar };
+    },
+    /** Show in folder: the character's folder (or the whole Characters folder) in Finder / Explorer. Owner only. */
+    async reveal({ avatar } = {}) {
+      const root = await need();
+      const path = avatar ? join(inside(root, checkId(avatar)), 'character.json') : root;
+      await reveal(path, Boolean(avatar));
+      return { shown: true };
+    },
+    /** Forget: the character leaves the list into <folder>/.forgotten (nothing is deleted); restore brings it back. */
+    async forget({ avatar }) {
+      const root = await need(), id = checkId(avatar);
+      await mkdir(inside(root, '.forgotten'), { recursive: true });
+      const kept = `${id}-${Date.now()}`;
+      await rename(inside(root, id), inside(root, '.forgotten', kept));
+      return { avatar: id, kept };
+    },
+    async restore({ kept }) {
+      if (typeof kept !== 'string' || !/^[a-z0-9-]{1,80}-\d{13}$/.test(kept)) throw new Error('Nothing to restore.');
+      const root = await need(), id = kept.replace(/-\d{13}$/, '');
+      if (await json(join(inside(root, id), 'character.json')).catch(() => null)) throw new Error('A character with this name is back already.');
+      await rename(inside(root, '.forgotten', kept), inside(root, id));
+      return { avatar: id };
     },
     /** Undo of a Save: the previous version comes back; a first save's Undo moves the character out of the list. */
     async undo({ avatar }) {

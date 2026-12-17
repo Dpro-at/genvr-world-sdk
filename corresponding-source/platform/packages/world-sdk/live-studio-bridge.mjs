@@ -41,9 +41,10 @@ export function createLiveStudioBridge({ token = randomBytes(32).toString('hex')
         // Board A25: characters saved as files on this computer. Choosing the folder is the owner's (the Studio page
         // sends its own origin; the MCP process never calls this route).
         if (!characters) throw new Error('Saving characters to a folder is not configured.');
-        const ops = ['state', 'list', 'save', 'versions', 'version', 'undo', 'choose'];
+        const ops = ['state', 'list', 'save', 'versions', 'version', 'undo', 'choose', 'cover', 'reveal', 'forget', 'restore'];
         if (!ops.includes(body.op)) throw new Error('Unknown characters operation.');
         if (body.op === 'choose' && req.headers.origin !== host.origin) { json(res, 403, { error: 'Only the owner chooses the characters folder, in the Studio.' }); return true; }
+        if (body.op === 'reveal' && req.headers.origin !== host.origin) { json(res, 403, { error: 'Only the owner opens folders, in the Studio.' }); return true; }
         json(res, 200, { result: await characters[body.op](body) });
       }
       else if (path === '/studio-bridge/sessions') json(res, 200, { sessions: list() });

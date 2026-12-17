@@ -66,6 +66,28 @@ it('only the Studio page chooses the folder through the bridge', async () => {
   expect(await answer({}, { op: 'choose', folder: join(dir, 'Characters') })).toMatchObject({ status: 403 });
   expect(await answer({ origin: 'http://127.0.0.1:41529' }, { op: 'choose', folder: join(dir, 'Characters') })).toMatchObject({ status: 200 });
   expect(await answer({}, { op: 'state' })).toMatchObject({ status: 200, body: { result: { folder: join(dir, 'Characters') } } });
+  expect(await answer({}, { op: 'reveal' })).toMatchObject({ status: 403 });
   expect(await answer({}, { op: 'remove' })).toMatchObject({ status: 400 });
   bridge.close();
+});
+
+it('cover picture, show in folder, forget and restore (A25b, A30)', async () => {
+  const shown = [];
+  store = createCharacterFolder({ configPath: join(dir, 'config.json'), suggested: join(dir, 'Characters'), reveal: async (path, isFile) => { shown.push([path, isFile]); } });
+  await store.choose({ folder: join(dir, 'Characters') });
+  const { avatar } = await store.save({ name: 'Nilo', recipe: recipe('Nilo'), cover: 'not a picture' });
+  expect((await store.list())[0].cover).toBeUndefined();
+  await store.cover({ avatar, cover: 'data:image/png;base64,iVBORw0KGgo=' });
+  const [row] = await store.list();
+  expect(row).toMatchObject({ cover: 'data:image/png;base64,iVBORw0KGgo=', versions: 1 });
+  await expect(store.cover({ avatar, cover: 'data:text/html;base64,AAAA' })).rejects.toThrow(/small PNG or WebP/);
+  await expect(store.cover({ avatar: 'nobody-123456', cover: 'data:image/png;base64,iVBORw0KGgo=' })).rejects.toThrow(/Unknown character/);
+  await store.reveal({ avatar });
+  await store.reveal();
+  expect(shown).toEqual([[join(dir, 'Characters', avatar, 'character.json'), true], [join(dir, 'Characters'), false]]);
+  const { kept } = await store.forget({ avatar });
+  expect(await store.list()).toEqual([]);
+  await expect(store.restore({ kept: '../evil-1234567890123' })).rejects.toThrow(/Nothing to restore/);
+  expect(await store.restore({ kept })).toEqual({ avatar });
+  expect((await store.list()).map(one => one.name)).toEqual(['Nilo']);
 });

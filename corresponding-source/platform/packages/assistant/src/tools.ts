@@ -74,12 +74,16 @@ export const TOOL_ARGS = {
    * save / export the recipe. `recipe` parts merge into the current recipe and are checked by the recipe schema.
    */
   avatar_studio: z.object({
-    action: z.enum(['inspect', 'set', 'view', 'expression', 'play', 'save', 'export', 'reset_shape', 'undo', 'redo', 'undo_save', 'versions', 'open_version', 'moves_mine', 'move_use', 'move_unuse', 'move_preview']),
+    action: z.enum(['inspect', 'set', 'view', 'expression', 'play', 'save', 'export', 'reset_shape', 'undo', 'redo', 'undo_save', 'versions', 'open_version', 'cover', 'moves_mine', 'move_use', 'move_unuse', 'move_preview']),
     /** Board A25b: a saved character (`saved` id from inspect) and one of its versions (from `versions`). */
     character: z.string().min(1).max(100).optional(),
     version: z.string().min(1).max(40).optional(),
     /** open_version: open it as a new character instead of going back. */
     copy: z.boolean().optional(),
+    /** Board A25b cover: a new picture of the open, saved character (camera, background, pose). */
+    framing: z.enum(['full', 'bust', 'face']).optional(),
+    background: z.enum(['studio', 'clear']).optional(),
+    pose: z.enum(['current', 'relaxed']).optional(),
     recipe: z.record(z.string(), z.unknown()).optional(),
     view: z.enum(['normal', 'first-person', 'skeleton', 'skeleton-mesh', 'wireframe', 'clay', 'normals', 'muscles', 'fat']).optional(),
     shading: z.enum(['smooth', 'flat']).optional(),

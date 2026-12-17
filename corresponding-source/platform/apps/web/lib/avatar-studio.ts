@@ -11,11 +11,12 @@ export const avatarStudioBridge = {
 };
 
 type Input = {
-  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview';
+  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview';
   /** Board M19: a made motion (My motions id or name), its key 1–8 or the base move it replaces, once or loop. */
   motion?: string | undefined; slot?: number | undefined; replaces?: 'Idle' | 'Walk' | 'Run' | 'Jump' | undefined; once?: boolean | undefined;
   recipe?: Record<string, unknown> | undefined; view?: CharacterEditor['view'] | undefined; shading?: CharacterEditor['shading'] | undefined;
   character?: string | undefined; version?: string | undefined; copy?: boolean | undefined;
+  framing?: 'full' | 'bust' | 'face' | undefined; background?: 'studio' | 'clear' | undefined; pose?: 'current' | 'relaxed' | undefined;
   expression?: 'neutral' | 'smile' | 'angry' | 'sad' | 'surprised' | 'thinking' | undefined; clip?: string | undefined;
 };
 
@@ -96,6 +97,10 @@ export function runAvatarStudio(input: Input): unknown {
       if (!input.character || !input.version) throw new Error('Send character and version (from versions).');
       const opened = input.version, asCopy = input.copy ?? false;
       return editor.openVersion(input.character, opened, asCopy).then(() => ({ opened, asCopy }));
+    }
+    case 'cover': {
+      const options = { framing: input.framing ?? 'full', background: input.background ?? 'studio', pose: input.pose ?? 'current' } as const;
+      return editor.takeCover(options).then(() => ({ cover: editor.recipe.name, ...options }));
     }
     case 'export': return { recipe: JSON.parse(editor.exportJson()) as unknown };
     case 'undo': if (!editor.undo()) throw new Error('Nothing to undo on the character.'); return { undone: true };
