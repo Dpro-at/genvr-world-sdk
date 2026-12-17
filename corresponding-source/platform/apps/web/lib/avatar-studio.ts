@@ -11,10 +11,11 @@ export const avatarStudioBridge = {
 };
 
 type Input = {
-  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview';
+  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview';
   /** Board M19: a made motion (My motions id or name), its key 1–8 or the base move it replaces, once or loop. */
   motion?: string | undefined; slot?: number | undefined; replaces?: 'Idle' | 'Walk' | 'Run' | 'Jump' | undefined; once?: boolean | undefined;
   recipe?: Record<string, unknown> | undefined; view?: CharacterEditor['view'] | undefined; shading?: CharacterEditor['shading'] | undefined;
+  character?: string | undefined; version?: string | undefined; copy?: boolean | undefined;
   expression?: 'neutral' | 'smile' | 'angry' | 'sad' | 'surprised' | 'thinking' | undefined; clip?: string | undefined;
 };
 
@@ -32,7 +33,8 @@ const describe = (editor: CharacterEditor) => ({
   // What the Standard robot's feet and screen face can do (board A11).
   ...(editor.recipe.body === 'robot' ? { body: { toes: 5, toeJoint: 'ToeBase 0–45° (bends up when the heel lifts)', eyes: 'round, blink, follow the viewer' } } : {}),
   pickableBodies: PICKABLE_BODIES.map((body) => body.id),
-  saved: editor.saved.map((s) => ({ id: s.id, name: s.recipe.name, savedAt: s.savedAt })),
+  saved: editor.saved.map((s) => ({ id: s.id, name: s.recipe.name, savedAt: s.savedAt, ...(s.versions !== undefined ? { versions: s.versions } : {}) })),
+  ...(editor.folder ? { charactersFolder: editor.folder.folder ? 'chosen' : 'not chosen yet (the owner chooses it on the first Save)' } : {}),
 });
 
 /** Runs one avatar_studio call on the Avatar tab; throws with a reason a person or agent can act on. */
@@ -77,8 +79,24 @@ export function runAvatarStudio(input: Input): unknown {
     }
     case 'play': { if (!input.clip) throw new Error('Send clip (a move id from list_avatar_motions).'); editor.play(input.clip); return { playing: input.clip }; }
     // AV19: in a host library (Girru) Save writes the library item, a new version each time; undo_save is its Undo.
-    case 'save': return editor.save().then((result) => ({ saved: editor.recipe.name, ...(editor.savedIn ? { savedIn: editor.savedIn, newItem: result?.created ?? false } : {}) }));
+    case 'save':
+      // Board A25b: where characters live is the owner's choice, asked once in the Studio; an agent never answers it.
+      if (editor.folder && !editor.folder.folder) throw new Error('The owner has not chosen the characters folder yet. Ask them to press Save once in the Avatar tab.');
+      return editor.save().then((result) => ({ saved: editor.recipe.name, ...(editor.savedIn ? { savedIn: editor.savedIn, newItem: result?.created ?? false } : {}) }));
     case 'undo_save': return editor.undoSave().then((done) => { if (!done) throw new Error('No save to undo (only the last save into a host library can be undone).'); return { undone: 'save' }; });
+    case 'versions': {
+      if (!input.character) throw new Error('Send character (a saved id from inspect).');
+      const character = input.character;
+      return editor.versions(character).then((versions) => {
+        if (!versions.length) throw new Error('No versions for this character (versions need the characters folder).');
+        return { character, versions };
+      });
+    }
+    case 'open_version': {
+      if (!input.character || !input.version) throw new Error('Send character and version (from versions).');
+      const opened = input.version, asCopy = input.copy ?? false;
+      return editor.openVersion(input.character, opened, asCopy).then(() => ({ opened, asCopy }));
+    }
     case 'export': return { recipe: JSON.parse(editor.exportJson()) as unknown };
     case 'undo': if (!editor.undo()) throw new Error('Nothing to undo on the character.'); return { undone: true };
     case 'redo': if (!editor.redo()) throw new Error('Nothing to redo on the character.'); return { redone: true };

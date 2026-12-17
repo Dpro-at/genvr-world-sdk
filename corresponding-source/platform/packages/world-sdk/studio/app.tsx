@@ -44,6 +44,7 @@ import { DEFAULT_PREVIEW } from '../../../apps/web/components/studio/device-bar'
 import { DeviceEmulator } from '../../../apps/web/components/studio/device-emulator';
 import type { LogEntry } from '../../../apps/web/components/studio/console-panel';
 import { StudioHostProvider, useStudioHost, type StudioVoicePicker } from '../../../apps/web/lib/studio-host';
+import { characterFolderLibrary } from './character-folder-client';
 import { openAvatarTab } from '../../../apps/web/components/studio/character-editor/character-tabs';
 import { createChatStore, sameContext, type StudioChatOptions, type StudioChatStore, type StudioContext } from '../../../apps/web/lib/studio-chat';
 import { setPlatformEnabled } from '../../../apps/web/lib/api';
@@ -132,6 +133,8 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
   useEffect(()=>{if(embedLayout){const query=new URLSearchParams(window.location.search);const values=Object.fromEntries(['background','color','framing','media','worldId'].flatMap(key=>query.has(key)?[[key,query.get(key)]]:[]));presentation.execute({kind:'display',open:true,layout:embedLayout,framing:['watch','circle','banner'].includes(embedLayout)?'bust':'full',...values,...(query.has('worldSpot')?(()=>{try{return {worldSpot:JSON.parse(query.get('worldSpot')!)};}catch{return {};}})():{})});}},[]);
   const [presentationAgents, setPresentationAgents] = useState<StudioAgent[]>([]);
   const [library] = useState(() => !options.userLibrary ? null : options.userLibrary.storage ?? browserUserAvatarStorage(options.userLibrary.scope));
+  // Board A25: without a host library, the Avatar editor saves characters as files in a folder (local Studio server).
+  const [characterFolder] = useState(() => options.liveBridge ? characterFolderLibrary(options.liveBridge) : null);
   const [userAvatars] = useState(() => library ? new UserAvatarSession(library) : null);
   const selfLibraryBody = useRef<((id: BodyId) => void) | undefined>(undefined);
   const localLooks = useRef(new Map<string, AvatarLook>()), agentRows = useRef<StudioAgent[]>([]);
@@ -469,7 +472,7 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
     avatarLive: () => { presentation.execute({kind:'display',open:true}); },
     ...(options.liveBridge ? { openVoice: () => setVoiceOpen(true) } : {}),
     ...(voicePicker ? { voicePicker } : {}),
-    ...(library?.recipes && library.saveRecipe && library.undoRecipe ? { characterLibrary: { source: library.source ?? 'In your avatar library', list: () => library.recipes!(), save: entry => library.saveRecipe!(entry), undo: avatar => library.undoRecipe!(avatar) } } : {}),
+    ...(library?.recipes && library.saveRecipe && library.undoRecipe ? { characterLibrary: { source: library.source ?? 'In your avatar library', list: () => library.recipes!(), save: entry => library.saveRecipe!(entry), undo: avatar => library.undoRecipe!(avatar) } } : characterFolder ? { characterLibrary: characterFolder } : {}),
     characterRecipe: recipe => { const key=JSON.stringify(recipe); if(key!==liveRecipeKey.current){liveRecipeKey.current=key;setLiveRecipe(recipe);} },
     characterLook: look => { const key = JSON.stringify(look); if (runtime.current && key !== characterFingerprint.current) { runtime.current.setAvatarLook(look); characterFingerprint.current = key; } },
     userAvatarLibrary, avatarVoice,

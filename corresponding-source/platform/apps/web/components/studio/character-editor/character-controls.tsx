@@ -2,7 +2,7 @@
 
 import { MOTION_CATEGORIES, motionCategories, avatarMotionEntries } from '@genvr/runtime';
 import { EXPRESSIONS } from '@genvr/assistant';
-import { Smile, Angry, Frown, Brain, CircleHelp, Meh, Ruler, Palette, ScanFace, ChevronDown, Star } from 'lucide-react';
+import { Smile, Angry, Frown, Brain, CircleHelp, Meh, Ruler, Palette, ScanFace, ChevronDown, Star, History, Folder, Copy } from 'lucide-react';
 import { useStudioHost } from '../../../lib/studio-host';
 
 import {
@@ -1149,8 +1149,15 @@ export function RecipeSection({ editor }: { editor: CharacterEditor }) {
     link.click();
     URL.revokeObjectURL(url);
   };
+  const [openVersions, setOpenVersions] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-2">
+      {editor.folder?.folder ? (
+        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink/55" title={editor.folder.folder}>
+          <Folder className="size-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{editor.autosavedAt ? 'Saved automatically · ' : ''}Characters folder on this computer</span>
+        </p>
+      ) : null}
       <label className="flex flex-col gap-1 text-xs font-bold text-ink/75">
         Name
         <input
@@ -1172,8 +1179,9 @@ export function RecipeSection({ editor }: { editor: CharacterEditor }) {
             setCanUndo(false);
             editor
               .save()
-              .then(() => {
+              .then((result) => {
                 // AV19: in a host library (Girru) each Save is a new version of the same character, with Undo.
+                if (!result) return;
                 setMessage(editor.savedIn ? `Saved "${recipe.name}". ${editor.savedIn}.` : `Saved "${recipe.name}" in this browser.`);
                 setCanUndo(Boolean(editor.savedIn));
               })
@@ -1220,20 +1228,32 @@ export function RecipeSection({ editor }: { editor: CharacterEditor }) {
       {editor.saved.length > 0 ? (
         <ul aria-label="Saved characters" className="mt-1 flex flex-col gap-1">
           {editor.saved.map((entry) => (
-            <li key={entry.id} className="flex items-center gap-1">
+            <li key={entry.id} className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 onClick={() => editor.load(entry.recipe)}
-                className="min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left text-xs font-bold text-ink hover:bg-ink/5"
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-bold text-ink hover:bg-ink/5"
               >
+                {entry.cover ? <img src={entry.cover} alt="" className="size-8 shrink-0 rounded-md bg-ink/5 object-cover" /> : null}
+                <span className="min-w-0 flex-1">
                 <span className="block truncate">{entry.recipe.name}</span>
                 <span className="block truncate text-[10px] font-semibold text-ink/50">
-                  {entry.recipe.body.startsWith('user.')
-                    ? 'Uploaded body'
-                    : findBody(entry.recipe.body).manifest.name}{' '}
-                  · {Math.round(entry.recipe.shape.height * 100)}% height
+                  {entry.versions !== undefined
+                    ? `Saved ${savedWhen(entry.savedAt)} · ${entry.versions === 1 ? '1 version' : `${entry.versions} versions`}`
+                    : `${entry.recipe.body.startsWith('user.') ? 'Uploaded body' : findBody(entry.recipe.body).manifest.name} · ${Math.round(entry.recipe.shape.height * 100)}% height`}
+                </span>
                 </span>
               </button>
+              {entry.versions !== undefined ? <button
+                type="button"
+                aria-label={`Versions of ${entry.recipe.name}`}
+                title="Versions"
+                aria-expanded={openVersions === entry.id}
+                onClick={() => setOpenVersions((open) => (open === entry.id ? null : entry.id))}
+                className="rounded-lg p-1.5 text-ink/50 hover:bg-ink/5 hover:text-ink"
+              >
+                <History className="size-4" aria-hidden />
+              </button> : null}
               {editor.savedIn ? null : <button
                 type="button"
                 aria-label={`Delete ${entry.recipe.name}`}
@@ -1243,10 +1263,72 @@ export function RecipeSection({ editor }: { editor: CharacterEditor }) {
               >
                 <Trash2 className="size-4" aria-hidden />
               </button>}
+              {openVersions === entry.id ? <VersionList editor={editor} id={entry.id} name={entry.recipe.name} onMessage={setMessage} /> : null}
             </li>
           ))}
         </ul>
       ) : null}
+    </div>
+  );
+}
+
+/** "2 min ago", "yesterday", "12 Dec": how long ago a character was saved. */
+function savedWhen(at: number): string {
+  const minutes = Math.round((Date.now() - at) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const date = new Date(at), today = new Date();
+  if (date.toDateString() === today.toDateString()) return `today ${date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  if (new Date(today.getTime() - 86400000).toDateString() === date.toDateString()) return 'yesterday';
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+/** Board A25b Versions: every saved state, newest first; opening one changes nothing until it is opened. */
+function VersionList({ editor, id, name, onMessage }: { editor: CharacterEditor; id: string; name: string; onMessage: (text: string | null) => void }) {
+  const [rows, setRows] = useState<Awaited<ReturnType<CharacterEditor['versions']>> | null>(null);
+  useEffect(() => {
+    let live = true;
+    editor.versions(id).then((list) => { if (live) setRows(list); }).catch(() => { if (live) setRows([]); });
+    return () => { live = false; };
+  }, [editor, id, editor.saved]);
+  const open = (version: string, asCopy: boolean) => {
+    editor.openVersion(id, version, asCopy)
+      .then(() => onMessage(asCopy ? `Opened a copy of "${name}". Save keeps it as a new character.` : `Opened an older version of "${name}". Undo goes back.`))
+      .catch((error: unknown) => onMessage(error instanceof Error ? error.message : 'Opening the version failed.'));
+  };
+  return (
+    <ul aria-label={`Versions of ${name}`} className="ml-2 flex w-full flex-col gap-0.5 border-l border-ink/10 pl-2">
+      {rows === null ? <li className="text-[11px] text-ink/50">Loading versions</li> : null}
+      {rows?.map((row) => (
+        <li key={row.version} className="flex items-center gap-1 text-[11px] font-semibold text-ink/70">
+          <span className="min-w-0 flex-1 truncate">{savedWhen(row.savedAt)} · {row.kind === 'autosave' ? 'Autosave' : 'Saved'}{row.current ? ' · now' : ''}</span>
+          {row.current ? null : <button type="button" onClick={() => open(row.version, false)} className="rounded-md px-1.5 py-0.5 font-bold text-ink hover:bg-ink/5">Open</button>}
+          <button type="button" aria-label="Open as copy" title="Open as copy" onClick={() => open(row.version, true)} className="rounded-md p-1 text-ink/55 hover:bg-ink/5 hover:text-ink"><Copy className="size-3.5" aria-hidden /></button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Board A25b First save: where characters live, asked once; an agent cannot answer it. */
+export function FolderQuestion({ editor }: { editor: CharacterEditor }) {
+  const [path, setPath] = useState(editor.folder?.suggested ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const suggested = editor.folder?.suggested;
+  useEffect(() => { if (suggested) setPath((current) => current || suggested); }, [suggested]);
+  if (!editor.folderQuestion) return null;
+  return (
+    <div role="dialog" aria-label="Where should your characters live?" className="mb-3 flex flex-col gap-2 rounded-xl bg-ink/5 p-3">
+      <p className="text-xs font-bold text-ink">Where should your characters live?</p>
+      <input aria-label="Characters folder" value={path} onChange={(event) => setPath(event.target.value)}
+        className="rounded-lg bg-paper px-2 py-1.5 text-xs font-semibold text-ink ring-1 ring-ink/10 outline-none focus:ring-ink/40" />
+      <p className="text-[11px] text-ink/55">Asked once. An agent cannot choose it for you.</p>
+      {error ? <p role="alert" className="text-[11px] font-semibold text-ink">{error}</p> : null}
+      <div className="flex justify-end gap-1.5">
+        <button type="button" onClick={() => { editor.chooseFolder(null); }} className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-ink/70 hover:bg-ink/5">Cancel</button>
+        <button type="button" onClick={() => { setError(null); editor.chooseFolder(path.trim()).catch((e: unknown) => setError(e instanceof Error ? e.message : 'That folder cannot be used.')); }}
+          className="rounded-lg bg-ink px-2.5 py-1.5 text-xs font-bold text-paper">Use this folder</button>
+      </div>
     </div>
   );
 }

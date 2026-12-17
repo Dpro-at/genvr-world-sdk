@@ -22,7 +22,21 @@ export interface SavedRecipe {
   id: string;
   savedAt: number;
   recipe: CharacterRecipe;
+  /** Board A25: the picture taken on Save, and how many versions the folder keeps (folder libraries). */
+  cover?: string;
+  versions?: number;
 }
+
+/** One saved state of a character (board A25b Versions). */
+export interface CharacterVersion {
+  version: string;
+  savedAt: number;
+  kind: 'saved' | 'autosave';
+  current: boolean;
+}
+
+/** Changes to a saved character are kept this long after the last edit before an automatic version is written. */
+const AUTOSAVE_MS = 4000;
 
 const DRAFT_KEY = 'genvr-character-draft-v1';
 const SAVED_KEY = 'genvr-character-recipes-v1';
@@ -72,6 +86,18 @@ export interface CharacterEditor {
   savedIn: string | null;
   /** Undo of the last Save into a host library; false when there is nothing to undo. */
   undoSave: () => Promise<boolean>;
+  /** Board A25b: the characters folder (null without a folder library; `folder` null until the owner chooses one). */
+  folder: { folder: string | null; suggested: string } | null;
+  /** True while the first-save question (where characters live) is open. */
+  folderQuestion: boolean;
+  /** The owner's answer to the first-save question; the waiting Save then runs. Cancel with null. */
+  chooseFolder: (folder: string | null) => Promise<void>;
+  /** When the last automatic version was written (folder libraries), for "Saved automatically". */
+  autosavedAt: number | null;
+  /** Board A25b: every saved state of a character, newest first (empty without a folder library). */
+  versions: (id: string) => Promise<CharacterVersion[]>;
+  /** Opens one version on the stage; as a copy it gets a new name and saves as a new character. */
+  openVersion: (id: string, version: string, asCopy: boolean) => Promise<void>;
   /** Reads a recipe file; returns an error message, or null when it was loaded. */
   importText: (text: string) => string | null;
   exportJson: () => string;
@@ -104,7 +130,15 @@ export function useCharacterEditor(): CharacterEditor {
   const reloadLibrary = useCallback(async () => {
     if (!library) return;
     const rows = await library.list();
-    setSaved(rows.map((row) => ({ id: row.avatar, savedAt: row.savedAt, recipe: readCharacterRecipe(row.recipe) })).slice(0, MAX_SAVED));
+    setSaved(rows.map((row) => ({ id: row.avatar, savedAt: row.savedAt, recipe: readCharacterRecipe(row.recipe), ...(row.cover ? { cover: row.cover } : {}), ...(row.versions !== undefined ? { versions: row.versions } : {}) })).slice(0, MAX_SAVED));
+  }, [library]);
+  const [folder, setFolder] = useState<CharacterEditor['folder']>(null);
+  const [folderQuestion, setFolderQuestion] = useState(false);
+  const [autosavedAt, setAutosavedAt] = useState<number | null>(null);
+  const waitingSave = useRef<((saved: boolean) => void) | null>(null);
+  useEffect(() => {
+    if (!library?.folder) { setFolder(null); return; }
+    library.folder.state().then(setFolder).catch(() => setFolder(null));
   }, [library]);
 
   // The draft and the saved list from this browser (or the host library).
@@ -187,7 +221,13 @@ export function useCharacterEditor(): CharacterEditor {
     stage.current?.play(name);
   }, []);
 
-  const save = useCallback(async () => {
+  const save = useCallback(async (): Promise<{ name: string; created: boolean } | null> => {
+    // Board A25b: the first Save asks where characters live (once); Save continues after the answer.
+    if (library?.folder && !folder?.folder) {
+      setFolderQuestion(true);
+      const answered = await new Promise<boolean>((resolve) => { waitingSave.current = resolve; });
+      if (!answered) return null;
+    }
     if (library) {
       const same = saved.find((entry) => entry.recipe.name === recipe.name);
       let cover: string | undefined;
@@ -195,7 +235,7 @@ export function useCharacterEditor(): CharacterEditor {
         const picture = await stage.current?.capturePreview({ width: 256, height: 256, framing: 'full' });
         if (picture && /^data:image\/(webp|png);base64,/.test(picture) && picture.length < 270_000) cover = picture;
       } catch { /* the character is saved without a picture */ }
-      const result = await library.save({ ...(same ? { avatar: same.id } : {}), name: recipe.name, recipe, ...(cover ? { cover } : {}) });
+      const result = await library.save({ ...(same ? { avatar: same.id } : {}), name: recipe.name, recipe, ...(cover ? { cover } : {}), ...(library.folder ? { kind: 'saved' as const } : {}) });
       lastSaved.current = result.avatar;
       await reloadLibrary().catch(() => {});
       return { name: recipe.name, created: result.created };
@@ -212,7 +252,33 @@ export function useCharacterEditor(): CharacterEditor {
       return next;
     });
     return { name: recipe.name, created: !saved.some((entry) => entry.recipe.name === recipe.name) };
-  }, [recipe, library, saved, reloadLibrary]);
+  }, [recipe, library, saved, reloadLibrary, folder]);
+
+  const chooseFolder = useCallback(async (path: string | null) => {
+    const resolve = waitingSave.current;
+    waitingSave.current = null;
+    if (path === null || !library?.folder) { setFolderQuestion(false); resolve?.(false); return; }
+    const chosen = await library.folder.choose(path);
+    setFolder((current) => ({ suggested: current?.suggested ?? chosen.folder, folder: chosen.folder }));
+    setFolderQuestion(false);
+    await reloadLibrary().catch(() => {});
+    resolve?.(true);
+  }, [library, reloadLibrary]);
+
+  // Board A25: a character already saved in the folder keeps every change as an automatic version.
+  useEffect(() => {
+    if (!library?.folder || !folder?.folder) return;
+    const same = saved.find((entry) => entry.recipe.name === recipe.name);
+    if (!same || JSON.stringify(same.recipe) === JSON.stringify(recipe)) return;
+    const timer = window.setTimeout(() => {
+      library.save({ avatar: same.id, name: recipe.name, recipe, kind: 'autosave' })
+        .then(() => { setAutosavedAt(Date.now()); return reloadLibrary(); })
+        .catch(() => { /* the next Save or change tries again */ });
+    }, AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [recipe, saved, library, folder, reloadLibrary]);
+
+  const versions = useCallback(async (id: string) => (library?.versions ? library.versions(id) : []), [library]);
 
   const undoSave = useCallback(async () => {
     const avatar = lastSaved.current;
@@ -241,6 +307,17 @@ export function useCharacterEditor(): CharacterEditor {
     [load],
   );
 
+  const openVersion = useCallback(async (id: string, version: string, asCopy: boolean) => {
+    if (!library?.version) throw new Error('Versions need the characters folder.');
+    const row = await library.version(id, version);
+    const opened = readCharacterRecipe(row.recipe);
+    if (!asCopy) { load(opened); return; }
+    const names = new Set(saved.map((entry) => entry.recipe.name));
+    let name = `${opened.name} copy`.slice(0, 60);
+    for (let n = 2; names.has(name); n += 1) name = `${opened.name} copy ${n}`.slice(0, 60);
+    load({ ...opened, name });
+  }, [library, load, saved]);
+
   const exportJson = useCallback(
     () => JSON.stringify({ ...recipe, version: CHARACTER_RECIPE_VERSION }, null, 2),
     [recipe],
@@ -268,6 +345,12 @@ export function useCharacterEditor(): CharacterEditor {
     remove,
     savedIn: library?.source ?? null,
     undoSave,
+    folder,
+    folderQuestion,
+    chooseFolder,
+    autosavedAt,
+    versions,
+    openVersion,
     importText,
     exportJson,
     undo,

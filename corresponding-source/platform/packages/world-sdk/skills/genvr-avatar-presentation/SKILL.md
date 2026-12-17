@@ -83,7 +83,8 @@ Character recipe editing is separate from this presentation tool: use `avatar_st
 - `colors` (skin, hair, top, bottom, shoes…), `hair`, `body` and `animations` (`idle` = the move it stands with, `emotes` = up to 16 favourite moves, the ★ list in Avatar → Moves).
 - `view` shows the body as `normal`, `first-person`, `skeleton`, `skeleton-mesh`, `muscles` (red), `fat` (yellow), `wireframe`, `clay` or `normals`; `shading` is `smooth` or `flat`. Views change only the display, not the recipe.
 - `expression` shows `neutral`, `smile`, `angry`, `sad`, `surprised` or `thinking` on the face. It is refused when the body has no face controls; say so instead of claiming it worked.
-- `play` plays a move id (from `list_avatar_motions`); `reset_shape` returns the shape to normal; `save` keeps the character in this browser; `export` returns the recipe JSON.
+- `play` plays a move id (from `list_avatar_motions`); `reset_shape` returns the shape to normal; `save` keeps the character: in the host's avatar library (Girru), else as files in the owner's Characters folder on this computer, else in this browser; `export` returns the recipe JSON.
+- Characters folder: the owner chooses it on their first Save, once. When `inspect` says `charactersFolder` is not chosen yet, do not save: ask the owner to press Save in the Avatar tab. A saved character keeps every change as an automatic version. `versions` with `character` (a `saved` id) lists them, newest first; `open_version` with `character` and `version` puts one on the stage (`copy: true` opens it as a new character instead). Opening changes nothing on disk until the next save.
 - `undo` / `redo` step through the character's edits (a slider drag is one step), the same as Ctrl+Z / Ctrl+Y on the Avatar tab.
 
 ```json

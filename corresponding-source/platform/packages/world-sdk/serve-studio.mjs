@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createLocalVoice } from './local-voice.mjs';
 import { createLiveStudioBridge } from './live-studio-bridge.mjs';
+import { createCharacterFolder } from './character-folder.mjs';
 import { homedir } from 'node:os';
 import { createServer } from 'node:http';
 import { readFile, realpath, mkdir, writeFile, rename } from 'node:fs/promises';
@@ -51,7 +52,7 @@ export function createStudioServer({ bridge, privateMotions } = {}) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   let bridge;
   const voice = createLocalVoice({ generated: (audio, sessionId, projectId) => { const candidates=bridge.list().filter(row=>row.projectId===projectId); return bridge.call(audio.control ? 'avatar_speech_control' : 'avatar_speech', audio, sessionId ?? (candidates.length===1?candidates[0].id:undefined)); } });
-  bridge = createLiveStudioBridge({ voice });
+  bridge = createLiveStudioBridge({ voice, characters: createCharacterFolder(process.env.GENVR_CHARACTERS_CONFIG ? { configPath: process.env.GENVR_CHARACTERS_CONFIG } : {}) });
   const tree = resolve(root, '../../../../.local-runtime/motion-library');
   const privateMotions = process.env.GENVR_PRIVATE_MOTIONS ? resolve(process.env.GENVR_PRIVATE_MOTIONS) : await realpath(tree).catch(() => undefined);
   const server = createStudioServer({ bridge, privateMotions });

@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 const allowed = new Set(['share_studio', 'present_avatar', 'user_avatar_library', 'list_avatar_motions', 'inspect_studio', 'studio_action', 'set_camera', 'get_camera', 'reset_camera', 'capture_photo', 'avatar_speech', 'avatar_speech_control', 'avatar_studio', 'motion_lab', 'place_play']);
 /** Authenticated loopback mailbox. Only named Studio operations cross the boundary. */
-export function createLiveStudioBridge({ token = randomBytes(32).toString('hex'), timeout = 60000, voice } = {}) {
+export function createLiveStudioBridge({ token = randomBytes(32).toString('hex'), timeout = 60000, voice, characters } = {}) {
   const sessions = new Map(), pending = new Map();
   const list = () => [...sessions.values()].filter(row => Date.now() - row.seen < 45000).map(({ id, projectId, title, placeId, capabilities }) => ({ id, projectId, title, placeId, capabilities, local: true }));
   const json = (res, status, value) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); };
@@ -36,6 +36,15 @@ export function createLiveStudioBridge({ token = randomBytes(32).toString('hex')
         if (body.sessionId && !selected) throw new Error('Studio session expired.');
         if (selected && body.projectId && selected.projectId !== body.projectId) throw new Error('Voice project does not match the selected Studio session.');
         json(res, 200, { result: await voice.call({ ...body, ...(selected ? { projectId: selected.projectId, sessionId: selected.id } : {}) }) });
+      }
+      else if (path === '/studio-bridge/characters') {
+        // Board A25: characters saved as files on this computer. Choosing the folder is the owner's (the Studio page
+        // sends its own origin; the MCP process never calls this route).
+        if (!characters) throw new Error('Saving characters to a folder is not configured.');
+        const ops = ['state', 'list', 'save', 'versions', 'version', 'undo', 'choose'];
+        if (!ops.includes(body.op)) throw new Error('Unknown characters operation.');
+        if (body.op === 'choose' && req.headers.origin !== host.origin) { json(res, 403, { error: 'Only the owner chooses the characters folder, in the Studio.' }); return true; }
+        json(res, 200, { result: await characters[body.op](body) });
       }
       else if (path === '/studio-bridge/sessions') json(res, 200, { sessions: list() });
       else if (path === '/studio-bridge/connect') {

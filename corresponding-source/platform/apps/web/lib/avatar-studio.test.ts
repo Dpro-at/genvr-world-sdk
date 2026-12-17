@@ -51,4 +51,21 @@ describe('avatar_studio (AV-01)', () => {
     await expect(runAvatarStudio({ action: 'undo_save' })).rejects.toThrow(/No save to undo/);
     off();
   });
+  it('A25b: an agent cannot choose the characters folder; versions and open_version use the folder', async () => {
+    const editor = { ...fakeEditor(), savedIn: 'Saved in your Characters folder on this computer', folder: { folder: null, suggested: '/home/me/Documents/GenVR/Characters' },
+      save: vi.fn(async () => ({ name: 'Hero', created: true })),
+      versions: vi.fn(async () => [{ version: '1797500000000-saved', savedAt: 1797500000000, kind: 'saved', current: true }]),
+      openVersion: vi.fn(async () => {}) };
+    const off = avatarStudioBridge.register(editor as unknown as CharacterEditor);
+    expect(() => runAvatarStudio({ action: 'save' })).toThrow(/owner has not chosen/);
+    expect(editor.save).not.toHaveBeenCalled();
+    expect(runAvatarStudio({ action: 'inspect' })).toMatchObject({ charactersFolder: expect.stringMatching(/not chosen/) });
+    editor.folder = { folder: '/home/me/Documents/GenVR/Characters', suggested: '/home/me/Documents/GenVR/Characters' } as never;
+    await expect(runAvatarStudio({ action: 'save' })).resolves.toMatchObject({ newItem: true });
+    await expect(runAvatarStudio({ action: 'versions', character: 'hero-abc123' })).resolves.toMatchObject({ versions: [{ kind: 'saved', current: true }] });
+    await expect(runAvatarStudio({ action: 'open_version', character: 'hero-abc123', version: '1797500000000-saved', copy: true })).resolves.toEqual({ opened: '1797500000000-saved', asCopy: true });
+    expect(editor.openVersion).toHaveBeenCalledWith('hero-abc123', '1797500000000-saved', true);
+    expect(() => runAvatarStudio({ action: 'open_version', character: 'hero-abc123' })).toThrow(/Send character and version/);
+    off();
+  });
 });

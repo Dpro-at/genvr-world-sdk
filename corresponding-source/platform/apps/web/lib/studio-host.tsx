@@ -46,9 +46,14 @@ export interface StudioHost {
   /** A host's own avatar library (Girru): Save in the avatar editor writes there, a new version each time, with Undo. */
   characterLibrary?: {
     source: string;
-    list(): Promise<Array<{ avatar: string; name: string; recipe: unknown; savedAt: number }>>;
-    save(entry: { avatar?: string; name: string; recipe: import('@genvr/contracts').CharacterRecipe; cover?: string }): Promise<{ avatar: string; created: boolean }>;
+    list(): Promise<Array<{ avatar: string; name: string; recipe: unknown; savedAt: number; cover?: string; versions?: number }>>;
+    save(entry: { avatar?: string; name: string; recipe: import('@genvr/contracts').CharacterRecipe; cover?: string; kind?: 'saved' | 'autosave' }): Promise<{ avatar: string; created: boolean }>;
     undo(avatar: string): Promise<{ avatar: string; forgotten: boolean }>;
+    /** Board A25b: a library in a folder on this computer, chosen once by the owner (null until then). */
+    folder?: { state(): Promise<{ folder: string | null; suggested: string }>; choose(folder: string): Promise<{ folder: string }> };
+    /** Board A25b: every saved state of one character, newest first, and one of them. */
+    versions?(avatar: string): Promise<Array<{ version: string; savedAt: number; kind: 'saved' | 'autosave'; current: boolean }>>;
+    version?(avatar: string, version: string): Promise<{ version: string; savedAt: number; name: string; recipe: unknown }>;
   };
   characterLook?: (look: AvatarLook) => void;
   presentationStage?: (stage: CharacterStage | null) => void;

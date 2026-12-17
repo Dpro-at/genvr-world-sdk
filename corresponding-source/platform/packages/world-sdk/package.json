@@ -32,6 +32,7 @@
     "serve-studio.mjs",
     "README.md",
     "live-studio-bridge.mjs",
+    "character-folder.mjs",
     "local-voice.mjs",
     "voice-worker.py",
     "voice-requirements.txt",

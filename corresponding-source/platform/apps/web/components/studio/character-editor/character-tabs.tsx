@@ -14,7 +14,7 @@ const TAB_WORDS: Record<VoiceTab, { label: string; hint: string; icon: LucideIco
 };
 const VOICE_TAB_KEY = 'genvr.voicePicker.tab';
 import type { CharacterEditor } from './use-character-editor';
-import { BodySection, ColorSection, FaceSection, RecipeSection, ShapeSection } from './character-controls';
+import { BodySection, ColorSection, FaceSection, FolderQuestion, RecipeSection, ShapeSection } from './character-controls';
 
 type Tab = 'look' | 'shape' | 'face' | 'colours' | 'voice' | 'saved';
 const TABS: ReadonlyArray<{ id: Tab; label: string; icon: LucideIcon }> = [
@@ -143,7 +143,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
     <div className="flex items-center gap-1.5 border-b border-ink/10 px-2 py-1.5">
       <input aria-label="Character name" value={recipe.name} maxLength={60} onChange={(e) => { const name = e.target.value; editor.change((r) => ({ ...r, name: name.trim() ? name : r.name })); }}
         className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 text-sm font-bold text-ink outline-none hover:bg-ink/5 focus:bg-paper focus:ring-1 focus:ring-ink/30" />
-      <button type="button" onClick={() => { editor.save(); }} title="Save in this browser" className="inline-flex items-center gap-1 rounded-md bg-ink px-2.5 py-1.5 text-xs font-bold text-paper">
+      <button type="button" onClick={() => { editor.save(); }} title={editor.savedIn ?? 'Save in this browser'} className="inline-flex items-center gap-1 rounded-md bg-ink px-2.5 py-1.5 text-xs font-bold text-paper">
         {isSaved ? <Check className="size-3.5" /> : <Save className="size-3.5" />}{isSaved ? 'Saved' : 'Save'}</button>
       <button type="button" aria-label="More: export, import, my characters" title="Export, import, my characters" onClick={() => setTab('saved')} className="inline-flex size-7 items-center justify-center rounded-md hover:bg-ink/10"><Bookmark className="size-4" /></button>
     </div>
@@ -151,7 +151,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
       {TABS.map(({ id, label, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={label} title={label} onClick={() => setTab(id)}
         className={`flex h-8 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-bold ${tab === id ? 'flex-1 bg-ink text-paper' : 'min-w-8 text-ink/60 hover:bg-ink/5 hover:text-ink'}`}><Icon className="size-4" />{tab === id ? label : null}</button>)}
     </div>
-    <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)!.label} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 [scrollbar-width:none]">{content[tab]}</div>
+    <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)!.label} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 [scrollbar-width:none]"><FolderQuestion editor={editor} />{content[tab]}</div>
   </div>;
 }
 
