@@ -1,5 +1,6 @@
 import { Bone, BufferAttribute, BufferGeometry, Group, MeshStandardMaterial, Skeleton, SkinnedMesh, Vector3 } from 'three';
 import { expect, it } from 'vitest';
+import { summarizeCharacterContract } from '@genvr/contracts';
 import { canonicalCharacter, realHeight } from '../studio/user-avatar-import';
 it('normalizes numbered namespaces, duplicate hierarchy aliases and character height', () => {
   const root = new Group(), bones: Bone[] = [];
@@ -122,4 +123,17 @@ it('leaves out rig helpers outside the Hips tree that move no vertex', () => {
   expect(names).toContain('Hips');
   expect(names.some(name => /control|IK/i.test(name))).toBe(false);
   expect(canonicalCharacter(root).joints.find(joint => joint.name === 'Hips')?.parent ?? null).not.toBe('root_control');
+});
+
+it('checks every import against the character contract and keeps a short summary (CHARACTER-CONTRACT)', () => {
+  const root = humanoid(0), face = root.children.find(child => (child as SkinnedMesh).isSkinnedMesh) as SkinnedMesh;
+  const jaw = new BufferAttribute(new Float32Array(12), 3); jaw.name = 'jawOpen';
+  face.geometry.morphAttributes.position = [jaw]; face.geometry.morphTargetsRelative = true; face.updateMorphTargets();
+  const { contract } = canonicalCharacter(root);
+  // The test body has the core joints but no fingers or toes: it works, with less detail.
+  expect(contract.ok).toBe(true);
+  expect(contract.rig).toBeNull();
+  expect(contract.problems.map(problem => problem.code)).toEqual(['missing-detail-joints', 'missing-face-shapes']);
+  expect(contract.face).toEqual({ arkit: 1, of: 52, visemes: 0, speech: 'jaw' });
+  expect(summarizeCharacterContract(contract)).toEqual({ rig: null, joints: contract.joints.found, arkit: 1, visemes: 0, speech: 'jaw' });
 });

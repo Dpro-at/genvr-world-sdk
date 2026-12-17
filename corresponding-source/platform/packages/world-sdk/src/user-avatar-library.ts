@@ -1,3 +1,4 @@
+import { CharacterContractSummary } from '@genvr/contracts';
 import { z } from 'zod';
 
 export const USER_AVATAR_BYTES = 64 * 1024 * 1024;
@@ -21,6 +22,8 @@ export const UserAvatarMetadata = z.object({
   restPose: z.literal('t-from-a').optional(),
   /** A host library item this character was made from (Girru: an avatar uploaded in Settings › Avatar). */
   avatar: z.string().regex(/^own-[a-f0-9]{10}$/).optional(),
+  /** What the character contract found at import: 52 joints, face shapes, how it speaks (CHARACTER-CONTRACT). */
+  contract: CharacterContractSummary.optional(),
 }).strict().refine(row => row.id.split('.')[1] === row.provider && (row.provider === 'file' || row.sourcePage !== undefined), 'The id, provider and source page do not match.');
 export type UserAvatarMetadata = z.infer<typeof UserAvatarMetadata>;
 export interface UserAvatarAsset { metadata: UserAvatarMetadata; data: ArrayBuffer; }

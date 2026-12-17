@@ -3,6 +3,7 @@ import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { checkCharacterContract, summarizeCharacterContract, type CharacterContractReport } from '@genvr/contracts';
 import { unifyMorphs } from '@genvr/runtime';
 import { avatarDigest, USER_AVATAR_BYTES, UserAvatarMetadata, type UserAvatarAsset } from '../src/user-avatar-library';
 
@@ -128,7 +129,7 @@ export function realHeight(raw: number): number {
   return Math.round(metres * 1000) / 1000;
 }
 
-export function canonicalCharacter(root: Group): { root: Group; joints: NonNullable<UserAvatarMetadata['joints']>; height: number; restPose?: 't-from-a' } {
+export function canonicalCharacter(root: Group): { root: Group; joints: NonNullable<UserAvatarMetadata['joints']>; height: number; restPose?: 't-from-a'; contract: CharacterContractReport } {
   const meshes: SkinnedMesh[] = [];
   root.traverse(node => { if ((node as SkinnedMesh).isSkinnedMesh) meshes.push(node as SkinnedMesh); });
   if (!meshes.length) throw new Error('No rigged character found. Download With Skin.');
@@ -240,7 +241,12 @@ export function canonicalCharacter(root: Group): { root: Group; joints: NonNulla
   const character = new SkinnedMesh(geometry, materials); character.name = 'ImportedCharacter';
   // Shape names by index, so the export keeps them (targetNames) and the face can find them by name.
   character.updateMorphTargets(); character.add(bones[0]!); character.updateMatrixWorld(true); character.bind(new Skeleton(bones), new Matrix4());
-  const out = new Group(); out.add(character); return { root: out, joints, height, ...(restPose ? { restPose } : {}) };
+  // CHARACTER-CONTRACT: what this body can do in the editor (joints, face shapes, speech), saved with it.
+  const weights = geometry.getAttribute('skinWeight');
+  let maxInfluencesPerVertex = 0;
+  for (let i = 0; i < weights.count; i++) { let used = 0; for (let k = 0; k < weights.itemSize; k++) if (weights.getComponent(i, k) > 0) used++; if (used > maxInfluencesPerVertex) maxInfluencesPerVertex = used; }
+  const contract = checkCharacterContract({ joints, faceShapes: shapeNames, maxInfluencesPerVertex, heightMetres: height });
+  const out = new Group(); out.add(character); return { root: out, joints, height, ...(restPose ? { restPose } : {}), contract };
 }
 
 async function glb(root: Group, clips: AnimationClip[] = []): Promise<ArrayBuffer> {
@@ -279,7 +285,7 @@ export async function importUserAvatar(file: File, mode: 'character' | 'motion',
     let hasMesh = false; parsed.root.traverse(node => { if ((node as SkinnedMesh).isSkinnedMesh) hasMesh = true; });
     if (mode === 'character' && hasMesh) {
       const character = canonicalCharacter(parsed.root);
-      await add('character', nameOf(file.name), await glb(character.root), { joints: character.joints, height: character.height, ...(character.restPose ? { restPose: character.restPose } : {}) });
+      await add('character', nameOf(file.name), await glb(character.root), { joints: character.joints, height: character.height, ...(character.restPose ? { restPose: character.restPose } : {}), contract: summarizeCharacterContract(character.contract) });
     } else if (!result.length) throw new Error('No rigged character or skeletal animation found in this file.');
     return result;
   } finally {
