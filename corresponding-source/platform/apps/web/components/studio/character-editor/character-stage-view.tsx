@@ -186,7 +186,7 @@ export function CharacterStageView({
         >
           {([
             ['Colours…', () => openAvatarTab('colours')],
-            ['Shape and body…', () => openAvatarTab('shape')],
+            ['Body and sizes…', () => openAvatarTab('shape')],
             ['Face and expression…', () => openAvatarTab('face')],
             ['Face close-up', () => stage.current?.focusFace()],
             ['Show muscles', () => editor.setView('muscles')],

@@ -15,11 +15,12 @@ const TAB_WORDS: Record<VoiceTab, { label: string; hint: string; icon: LucideIco
 const VOICE_TAB_KEY = 'genvr.voicePicker.tab';
 import type { CharacterEditor } from './use-character-editor';
 import { BodySection, ColorSection, FaceSection, FolderQuestion, RecipeSection, ShapeSection } from './character-controls';
+import { MeasureView } from './body-measure';
 import { CoverSheet, SaveAsSheet, SaveMenu, SavedCharacters, VersionsSheet, type SaveSheet } from './save-menu';
 
 type Tab = 'look' | 'shape' | 'face' | 'colours' | 'voice' | 'saved';
 const TABS: ReadonlyArray<{ id: Tab; label: string; icon: LucideIcon }> = [
-  { id: 'look', label: 'Look', icon: PersonStanding }, { id: 'shape', label: 'Shape', icon: Ruler }, { id: 'face', label: 'Face', icon: Smile },
+  { id: 'look', label: 'Look', icon: PersonStanding }, { id: 'shape', label: 'Body', icon: Ruler }, { id: 'face', label: 'Face', icon: Smile },
   { id: 'colours', label: 'Colours', icon: Palette }, { id: 'voice', label: 'Voice', icon: Mic }, { id: 'saved', label: 'Saved', icon: Bookmark },
 ];
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-paper px-2.5 py-1.5 text-xs font-semibold hover:bg-ink/10 disabled:opacity-35';
@@ -27,6 +28,18 @@ const Help = ({ text }: { text: string }) => <span title={text} aria-label={text
 /** The tab other parts of the studio ask for (a right-click on the avatar, the header). */
 let wanted: Tab | null = null; const listeners = new Set<(t: Tab) => void>();
 export const openAvatarTab = (tab: Tab) => { wanted = tab; listeners.forEach((l) => l(tab)); };
+
+/** Board A31: the Body tab (was Shape): Measure (real sizes with pins) and Shape (height, width, size, build). */
+function BodyTab({ editor }: { editor: CharacterEditor }) {
+  const [view, setView] = useState<'measure' | 'shape'>('measure');
+  return <div className="space-y-2.5">
+    <div role="tablist" aria-label="Body views" className="flex gap-0.5 rounded-lg border border-ink/10 bg-ink/5 p-0.5 text-xs">
+      {([['measure', 'Measure', 'Real sizes in cm or inches, with pins'], ['shape', 'Shape', 'Height, width, size and build']] as const).map(([id, label, hint]) =>
+        <button key={id} type="button" role="tab" aria-selected={view === id} title={hint} onClick={() => setView(id)} className={`flex-1 rounded-md py-1 ${view === id ? 'bg-paper font-semibold text-ink shadow-sm' : 'text-ink/60 hover:text-ink'}`}>{label}</button>)}
+    </div>
+    {view === 'measure' ? <MeasureView editor={editor} /> : <ShapeSection editor={editor} />}
+  </div>;
+}
 
 /** Board A16: the Voice tab inside a host with its own voice settings (Girru). Making, copying and engines stay there. */
 function VoicePickerTab({ picker, avatarLive }: { picker: StudioVoicePicker; avatarLive?: () => void }) {
@@ -119,7 +132,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
     {host.userAvatarControls ? <div>{host.userAvatarControls('characters', '', (b) => editor.change((r) => ({ ...r, body: b })))}</div> : null}
     {host.hostPicker ? null : <BodySection editor={editor} />}
     <div>
-      <Summary icon={Ruler} title="Shape" value={`${Math.round(shape.height * 100)}% · ${editor.info?.height ? `${editor.info.height.toFixed(2)} m` : ''} · muscle ${shape.muscle >= 0 ? '+' : ''}${shape.muscle.toFixed(1)}`} open={() => setTab('shape')} />
+      <Summary icon={Ruler} title="Body" value={`${Math.round(shape.height * 100)}% · ${editor.info?.height ? `${editor.info.height.toFixed(2)} m` : ''} · muscle ${shape.muscle >= 0 ? '+' : ''}${shape.muscle.toFixed(1)}`} open={() => setTab('shape')} />
       <Summary icon={Smile} title="Face" value={face} open={() => setTab('face')} />
       <Summary icon={Palette} title="Colours" value={recipe.colors.top} open={() => setTab('colours')} />
       <Summary icon={Mic} title="Voice" value={host.voicePicker ? 'choose' : 'choose or clone'} open={() => setTab('voice')} />
@@ -147,7 +160,7 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
     {!host.openVoice ? <p className="text-ink/50">Voices need the local voice service (a live Studio).</p> : null}
   </div>;
   const content: Record<Tab, ReactNode> = {
-    look: body, shape: <ShapeSection editor={editor} />, face: faceTab, colours: <ColorSection editor={editor} />, voice: voiceTab,
+    look: body, shape: <BodyTab editor={editor} />, face: faceTab, colours: <ColorSection editor={editor} />, voice: voiceTab,
     saved: <div className="space-y-2"><div className="flex items-center gap-1.5"><span className="flex-1 text-[10px] font-semibold uppercase tracking-wide text-ink/50">Name, save, export, import · my characters</span><Help text="Private on this device. Agents save with avatar_studio save." /></div><RecipeSection editor={editor} /></div>,
   };
   const isSaved = editor.saved.some((s) => JSON.stringify(s.recipe) === JSON.stringify(recipe));

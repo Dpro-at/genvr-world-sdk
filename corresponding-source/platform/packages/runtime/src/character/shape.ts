@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { NORMAL_CHARACTER_SHAPE, type CharacterShape } from '@genvr/contracts';
 import type { AvatarBody, BodyJoint } from '@genvr/core-library';
+import { measureBoneFactors } from './measure.js';
 
 /**
  * Character shaping (CHAR-01): height, weight and overall size on the body's own skeleton. Bone names, parents and
@@ -66,6 +67,8 @@ export interface ShapeBone {
   /** Rest (T-pose) local position under its parent. */
   rest: Vector3;
   role: BoneRole;
+  /** Joint name, for body measurements (board A31); without it only height, weight and size apply. */
+  name?: string;
 }
 
 export interface ShapeInput {
@@ -94,7 +97,12 @@ const NORMAL: CharacterShape = NORMAL_CHARACTER_SHAPE;
 export function shapeSkin(input: ShapeInput, shape: CharacterShape = NORMAL): ShapeOutput {
   const { bones } = input;
   const count = bones.length;
-  const factors = bones.map((bone) => boneFactors(bone.role, shape, input.proportional));
+  const factors = bones.map((bone) => {
+    const base = boneFactors(bone.role, shape, input.proportional);
+    if (!bone.name || !shape.measures) return base;
+    const measure = measureBoneFactors(bone.name, shape.measures);
+    return { length: base.length * measure.length, thickness: base.thickness * measure.thickness };
+  });
   const at: Vector3[] = [];
   const turn: Quaternion[] = [];
   const size: Vector3[] = [];

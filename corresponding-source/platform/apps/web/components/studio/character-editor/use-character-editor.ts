@@ -5,8 +5,11 @@ import {
   DEFAULT_CHARACTER_RECIPE,
   parseCharacterRecipe,
   readCharacterRecipe,
+  type BodyBuild,
+  type BodySize,
   type CharacterRecipe,
 } from '@genvr/contracts';
+import { buildShape, fitShape, resetSize } from './body-fit';
 import type {
   CharacterShading,
   CharacterStage,
@@ -133,6 +136,17 @@ export interface CharacterEditor {
   exportJson: () => string;
   /** The creator's own uploaded bodies (signed in), shown after Genvr's bodies. */
   myBodies: Array<{ id: `user.${string}`; name: string }>;
+  /** Board A31: sizes of the character now (metres; empty while it loads). */
+  sizes: Partial<Record<BodySize, number>>;
+  /** Board A31: one size to a value in metres; pinned sizes are held. Returns the sizes that hit their limit. */
+  setSize: (size: BodySize, metres: number) => BodySize[];
+  /** Board A31: keep a size fixed while others change (its value now), or let it go. */
+  pinSize: (size: BodySize, on: boolean) => void;
+  clearPins: () => void;
+  /** Board A31: a size back to the body as made. */
+  resetSize: (size: BodySize) => void;
+  /** Board A31 ready builds (Slim, Average, Muscular, Heavy); pinned sizes are held. */
+  applyBuild: (build: BodyBuild) => void;
   /** Character edits step back and forward (AV-UNDO): a slider drag is one step. */
   undo: () => boolean;
   redo: () => boolean;
@@ -440,6 +454,50 @@ export function useCharacterEditor(): CharacterEditor {
     load({ ...DEFAULT_CHARACTER_RECIPE, name: freeName('New character', saved, '') });
   }, [load, saved]);
 
+  // Board A31: sizes. The stage measures a shape without drawing it, so a typed size and the pins are fitted first.
+  const measureShape = useCallback(
+    (shape: CharacterRecipe['shape']) => stage.current?.measureShape(shape) ?? {},
+    [],
+  );
+  const setSize = useCallback(
+    (size: BodySize, metres: number) => {
+      const current = latest.current.shape;
+      const pins = { ...current.pins };
+      if (pins[size] !== undefined) pins[size] = metres;
+      const fitted = fitShape(current, { ...pins, [size]: metres }, measureShape);
+      change((r) => ({ ...r, shape: { ...fitted.shape, pins } }));
+      return fitted.stopped;
+    },
+    [change, measureShape],
+  );
+  const pinSize = useCallback(
+    (size: BodySize, on: boolean) => {
+      const metres = info?.sizes[size];
+      change((r) => {
+        const pins = { ...r.shape.pins };
+        if (on && metres) pins[size] = Math.round(metres * 10000) / 10000;
+        else delete pins[size];
+        return { ...r, shape: { ...r.shape, pins } };
+      });
+    },
+    [change, info],
+  );
+  const clearPins = useCallback(() => change((r) => ({ ...r, shape: { ...r.shape, pins: {} } })), [change]);
+  const resetOne = useCallback(
+    (size: BodySize) => {
+      const reset = resetSize(latest.current.shape, size);
+      change((r) => ({ ...r, shape: { ...fitShape(reset, reset.pins, measureShape).shape, pins: reset.pins } }));
+    },
+    [change, measureShape],
+  );
+  const applyBuild = useCallback(
+    (build: BodyBuild) => {
+      const built = buildShape(latest.current.shape, build);
+      change((r) => ({ ...r, shape: { ...fitShape(built, built.pins, measureShape).shape, pins: built.pins } }));
+    },
+    [change, measureShape],
+  );
+
   const exportJson = useCallback(
     () => JSON.stringify({ ...recipe, version: CHARACTER_RECIPE_VERSION }, null, 2),
     [recipe],
@@ -484,6 +542,12 @@ export function useCharacterEditor(): CharacterEditor {
     openVersion,
     importText,
     exportJson,
+    sizes: info?.sizes ?? {},
+    setSize,
+    pinSize,
+    clearPins,
+    resetSize: resetOne,
+    applyBuild,
     undo,
     redo,
     myBodies,

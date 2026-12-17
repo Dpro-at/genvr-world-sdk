@@ -10,6 +10,7 @@ export {
   type ShapeInput,
   type ShapeOutput,
 } from './shape.js';
+export { jointKey, measureBody, measureBoneFactors, type BodyMeasurements, type MeasureInput, type MeasureTape } from './measure.js';
 export {
   armsOnlyIndex,
   CHARACTER_VIEW_MODES,

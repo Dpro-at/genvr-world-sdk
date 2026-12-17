@@ -74,7 +74,7 @@ export const TOOL_ARGS = {
    * save / export the recipe. `recipe` parts merge into the current recipe and are checked by the recipe schema.
    */
   avatar_studio: z.object({
-    action: z.enum(['inspect', 'set', 'view', 'expression', 'play', 'save', 'export', 'reset_shape', 'undo', 'redo', 'undo_save', 'versions', 'open_version', 'cover', 'moves_mine', 'move_use', 'move_unuse', 'move_preview']),
+    action: z.enum(['inspect', 'set', 'view', 'expression', 'play', 'save', 'export', 'reset_shape', 'undo', 'redo', 'undo_save', 'versions', 'open_version', 'cover', 'measure', 'set_size', 'pin', 'clear_pins', 'reset_size', 'build', 'moves_mine', 'move_use', 'move_unuse', 'move_preview']),
     /** Board A25b: a saved character (`saved` id from inspect) and one of its versions (from `versions`). */
     character: z.string().min(1).max(100).optional(),
     version: z.string().min(1).max(40).optional(),
@@ -84,6 +84,11 @@ export const TOOL_ARGS = {
     framing: z.enum(['full', 'bust', 'face']).optional(),
     background: z.enum(['studio', 'clear']).optional(),
     pose: z.enum(['current', 'relaxed']).optional(),
+    /** Board A31 sizes: measure reads them; set_size (size, cm, pin), pin (size, pin), reset_size (size), build. */
+    size: z.enum(['height', 'shoulders', 'chest', 'torso', 'waist', 'hips', 'neck', 'neckLength', 'arm', 'upperArm', 'forearm', 'leg', 'thigh', 'calf']).optional(),
+    cm: z.number().min(1).max(400).optional(),
+    pin: z.boolean().optional(),
+    build: z.enum(['slim', 'average', 'muscular', 'heavy']).optional(),
     recipe: z.record(z.string(), z.unknown()).optional(),
     view: z.enum(['normal', 'first-person', 'skeleton', 'skeleton-mesh', 'wireframe', 'clay', 'normals', 'muscles', 'fat']).optional(),
     shading: z.enum(['smooth', 'flat']).optional(),

@@ -1,5 +1,6 @@
 import { normalizeCharacterRig } from './character-rig-compatibility.js';
 import { z } from 'zod';
+import { BODY_MEASURES, BODY_MEASURE_INFO, BODY_SIZES, type BodyMeasure } from './body-measures.js';
 import {
   BodyId,
   BUILD_KEYS,
@@ -88,8 +89,30 @@ export const CharacterShape = z
     fatRegions: z.partialRecord(z.enum(FAT_REGIONS), z.number().min(-1).max(1)).default({}),
     /** Face controls (nose, eyes, mouth, cheeks, jaw, brows, head), -1..1 each; absent is 0 (FACE-01). */
     face: z.partialRecord(z.enum(FACE_FEATURES), z.number().min(-1).max(1)).default({}),
+    /** Body measurements (board A31): a factor per measure on the body's own skeleton, 1 the body as made. */
+    measures: z
+      .object(
+        Object.fromEntries(
+          BODY_MEASURES.map((name) => [name, z.number().min(BODY_MEASURE_INFO[name].min).max(BODY_MEASURE_INFO[name].max).optional()]),
+        ) as Record<BodyMeasure, z.ZodOptional<z.ZodNumber>>,
+      )
+      .strict()
+      .default({}),
+    /** Sizes held while other values change (board A31 pins): metres, by measure or `height`. */
+    pins: z.partialRecord(z.enum(BODY_SIZES as [string, ...string[]]), z.number().min(0.02).max(4)).default({}),
   })
   .strict();
+
+/** Each measure factor inside its own limits (the bar stops at its limit, never an error). */
+export function clampMeasures(all: Partial<Record<BodyMeasure, number>>): Partial<Record<BodyMeasure, number>> {
+  const out: Partial<Record<BodyMeasure, number>> = {};
+  for (const [name, value] of Object.entries(all) as Array<[BodyMeasure, number]>) {
+    const { min, max } = BODY_MEASURE_INFO[name];
+    const kept = Math.round(Math.min(max, Math.max(min, value)) * 1000) / 1000;
+    if (kept !== 1) out[name] = kept;
+  }
+  return out;
+}
 export type CharacterShape = z.infer<typeof CharacterShape>;
 export const NORMAL_CHARACTER_SHAPE: CharacterShape = {
   height: 1,
@@ -103,6 +126,8 @@ export const NORMAL_CHARACTER_SHAPE: CharacterShape = {
   muscles: {},
   fatRegions: {},
   face: {},
+  measures: {},
+  pins: {},
 };
 
 /**

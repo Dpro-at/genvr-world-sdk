@@ -76,4 +76,19 @@ describe('avatar_studio (AV-01)', () => {
     expect(editor.takeCover).toHaveBeenCalledWith({ framing: 'face', background: 'studio', pose: 'current' });
     off();
   });
+  it('A31: an agent reads sizes in cm, sets one with a pin, applies a build', () => {
+    const editor = { ...fakeEditor(), sizes: { height: 1.8, waist: 0.84 }, setSize: vi.fn(() => []), pinSize: vi.fn(), clearPins: vi.fn(), resetSize: vi.fn(), applyBuild: vi.fn() };
+    const off = avatarStudioBridge.register(editor as unknown as CharacterEditor);
+    const read = runAvatarStudio({ action: 'measure' }) as { groups: Array<{ title: string; sizes: Record<string, number | null> }> };
+    expect(read.groups[0]).toEqual({ title: 'Whole body', sizes: { height: 180 } });
+    expect(read.groups.find((g) => g.title === 'Lower torso')?.sizes.waist).toBe(84);
+    expect(runAvatarStudio({ action: 'set_size', size: 'waist', cm: 80, pin: true })).toMatchObject({ set: 'waist', cm: 80 });
+    expect(editor.pinSize).toHaveBeenCalledWith('waist', true);
+    expect(editor.setSize).toHaveBeenCalledWith('waist', 0.8);
+    expect(() => runAvatarStudio({ action: 'set_size', size: 'waist' })).toThrow(/cm/);
+    expect(() => runAvatarStudio({ action: 'pin' })).toThrow(/size/);
+    runAvatarStudio({ action: 'build', build: 'heavy' });
+    expect(editor.applyBuild).toHaveBeenCalledWith('heavy');
+    off();
+  });
 });

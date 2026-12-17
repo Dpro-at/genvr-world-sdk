@@ -1,4 +1,4 @@
-import { parseCharacterRecipe, NORMAL_CHARACTER_SHAPE, type CharacterRecipe } from '@genvr/contracts';
+import { BODY_BUILD_NAMES, BODY_MEASURE_GROUPS, BODY_SIZES, parseCharacterRecipe, NORMAL_CHARACTER_SHAPE, type BodyBuild, type BodySize, type CharacterRecipe } from '@genvr/contracts';
 import { HIDDEN_BODY_IDS, PICKABLE_BODIES } from '@genvr/core-library';
 import type { CharacterEditor } from '../components/studio/character-editor/use-character-editor';
 import { madeMovesBridge } from './made-moves';
@@ -11,12 +11,14 @@ export const avatarStudioBridge = {
 };
 
 type Input = {
-  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview';
+  action: 'inspect' | 'set' | 'view' | 'expression' | 'play' | 'save' | 'export' | 'reset_shape' | 'undo' | 'redo' | 'undo_save' | 'versions' | 'open_version' | 'cover' | 'measure' | 'set_size' | 'pin' | 'clear_pins' | 'reset_size' | 'build' | 'moves_mine' | 'move_use' | 'move_unuse' | 'move_preview';
   /** Board M19: a made motion (My motions id or name), its key 1–8 or the base move it replaces, once or loop. */
   motion?: string | undefined; slot?: number | undefined; replaces?: 'Idle' | 'Walk' | 'Run' | 'Jump' | undefined; once?: boolean | undefined;
   recipe?: Record<string, unknown> | undefined; view?: CharacterEditor['view'] | undefined; shading?: CharacterEditor['shading'] | undefined;
   character?: string | undefined; version?: string | undefined; copy?: boolean | undefined;
   framing?: 'full' | 'bust' | 'face' | undefined; background?: 'studio' | 'clear' | undefined; pose?: 'current' | 'relaxed' | undefined;
+  /** Board A31 sizes: a size, a value in centimetres, a pin, a ready build. */
+  size?: BodySize | undefined; cm?: number | undefined; pin?: boolean | undefined; build?: BodyBuild | undefined;
   expression?: 'neutral' | 'smile' | 'angry' | 'sad' | 'surprised' | 'thinking' | undefined; clip?: string | undefined;
 };
 
@@ -37,6 +39,21 @@ const describe = (editor: CharacterEditor) => ({
   saved: editor.saved.map((s) => ({ id: s.id, name: s.recipe.name, savedAt: s.savedAt, ...(s.versions !== undefined ? { versions: s.versions } : {}) })),
   ...(editor.folder ? { charactersFolder: editor.folder.folder ? 'chosen' : 'not chosen yet (the owner chooses it on the first Save)' } : {}),
 });
+
+const sizeOf = (size: BodySize | undefined): BodySize => {
+  if (!size || !BODY_SIZES.includes(size)) throw new Error(`Send size: one of ${BODY_SIZES.join(', ')}.`);
+  return size;
+};
+/** Board A31: every size in centimetres by group, and the pinned ones. */
+const measured = (editor: CharacterEditor) => {
+  const cm = (m: number | undefined) => (m ? Math.round(m * 1000) / 10 : null);
+  return {
+    unit: 'cm',
+    groups: BODY_MEASURE_GROUPS.map((group) => ({ title: group.title, sizes: Object.fromEntries(group.sizes.map((size) => [size, cm(editor.sizes[size])])) })),
+    pinned: Object.fromEntries(Object.entries(editor.recipe.shape.pins).map(([size, m]) => [size, cm(m)])),
+    builds: BODY_BUILD_NAMES,
+  };
+};
 
 /** Runs one avatar_studio call on the Avatar tab; throws with a reason a person or agent can act on. */
 export function runAvatarStudio(input: Input): unknown {
@@ -101,6 +118,22 @@ export function runAvatarStudio(input: Input): unknown {
     case 'cover': {
       const options = { framing: input.framing ?? 'full', background: input.background ?? 'studio', pose: input.pose ?? 'current' } as const;
       return editor.takeCover(options).then(() => ({ cover: editor.recipe.name, ...options }));
+    }
+    case 'measure': return measured(editor);
+    case 'set_size': {
+      const size = sizeOf(input.size);
+      if (!(input.cm !== undefined && input.cm > 0)) throw new Error('Send cm: the size in centimetres.');
+      if (input.pin) editor.pinSize(size, true);
+      const stopped = editor.setSize(size, input.cm / 100);
+      return { set: size, cm: input.cm, ...(stopped.length ? { endOfRange: stopped } : {}), note: 'Sizes update on the next frame; call measure to read them.' };
+    }
+    case 'pin': { const size = sizeOf(input.size); editor.pinSize(size, input.pin ?? true); return { size, pinned: input.pin ?? true }; }
+    case 'clear_pins': editor.clearPins(); return { pins: {} };
+    case 'reset_size': { const size = sizeOf(input.size); editor.resetSize(size); return { reset: size }; }
+    case 'build': {
+      if (!input.build || !BODY_BUILD_NAMES.includes(input.build)) throw new Error(`Send build: one of ${BODY_BUILD_NAMES.join(', ')}.`);
+      editor.applyBuild(input.build);
+      return { build: input.build, pinsHeld: Object.keys(editor.recipe.shape.pins) };
     }
     case 'export': return { recipe: JSON.parse(editor.exportJson()) as unknown };
     case 'undo': if (!editor.undo()) throw new Error('Nothing to undo on the character.'); return { undone: true };

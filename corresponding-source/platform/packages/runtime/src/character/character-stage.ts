@@ -17,6 +17,7 @@ import {
   HemisphereLight,
   InstancedMesh,
   LineBasicMaterial,
+  Line,
   LineSegments,
   LoopRepeat,
   Matrix4,
@@ -44,7 +45,7 @@ import {
   type SkinnedMesh,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { MUSCLE_GROUPS, MUSCLE_ZONE_COLORS, checkCharacterContract, recipeLook, summarizeCharacterContract, type CharacterContractSummary, type CharacterRecipe } from '@genvr/contracts';
+import { MUSCLE_GROUPS, MUSCLE_ZONE_COLORS, checkCharacterContract, recipeLook, summarizeCharacterContract, type BodySize, type CharacterContractSummary, type CharacterRecipe, type CharacterShape } from '@genvr/contracts';
 import {
   CORE_ANIMATIONS,
   findBody,
@@ -55,7 +56,8 @@ import {
 import type { RigBone } from '@genvr/core-library';
 import { clipTilt, createGenvrAvatar, fixedClip, type GenvrAvatar } from '../avatar.js';
 import { FACE_DIRECTIONS, ViewCube, type ViewFace } from '../view-cube.js';
-import { boneRoles, shapedBody, shapeSkin, type BoneRole, type ShapeBone } from './shape.js';
+import { boneRoles, shapedBody, shapeSkin, type BoneRole, type ShapeBone, type ShapeOutput } from './shape.js';
+import { measureBody, type BodyMeasurements } from './measure.js';
 import { startMusclePaint, type MusclePaintMode } from './muscle-paint-mode.js';
 import type { MusclePaint } from './human/paint.js';
 import { armsOnlyIndex, viewModeSetup, type CharacterShading, type CharacterViewMode } from './view-modes.js';
@@ -79,6 +81,8 @@ export interface CharacterStageInfo {
   /** What this body can do in the editor (CHARACTER-CONTRACT): 52 joints, face shapes, how it speaks. */
   contract: CharacterContractSummary;
   backend: 'WebGPU' | 'WebGL';
+  /** Body measurements in metres (board A31), read from the shaped body; empty while it loads. */
+  sizes: Partial<Record<BodySize, number>>;
 }
 
 export interface CharacterStageColors {
@@ -147,6 +151,10 @@ export interface CharacterStage {
   turnView(degrees: number): void;
   zoomView(factor: number): void;
   onChange(listener: (info: CharacterStageInfo) => void): () => void;
+  /** Board A31: the sizes the body would have at another shape, without drawing it (fitting a typed size). */
+  measureShape(shape: CharacterShape): Partial<Record<BodySize, number>>;
+  /** Board A31 Show tapes: tapes and rulers on the body and a height ruler beside it; `focus` is drawn brighter. */
+  setTapes(on: boolean, focus?: BodySize | null): void;
   /**
    * The muscle paint tool (generated bodies): the character is replaced by the default boy, static, to paint
    * muscles on; `stopPaint` brings the character back.
@@ -415,6 +423,7 @@ export async function createCharacterStage({
         bind: skeleton.boneInverses[i]!.clone().invert(),
         rest: bone.position.clone(),
         role: roles[i] ?? 'other',
+        name: bone.name,
       }));
     // The old copies are no longer drawn (the avatar may have disposed the owned one already).
     if (base) {
@@ -496,6 +505,7 @@ export async function createCharacterStage({
       },
       recipe.shape,
     );
+    measured = measureOut(out);
     const target = base.owned.getAttribute('position') as BufferAttribute;
     (target.array as Float32Array).set(out.positions);
     target.needsUpdate = true;
@@ -512,6 +522,89 @@ export async function createCharacterStage({
     const shaped = shapedBody(base.body, out.rest, recipe.shape);
     clips = CORE_ANIMATIONS.map((animation) => fixedClip(animation, shaped));
     restart(clipName, action?.time ?? 0);
+    drawTapes();
+  };
+
+  /** Shapes the drawn body's source at a shape (nothing is drawn). */
+  const shapeOf = (shape: CharacterShape): ShapeOutput | null =>
+    base
+      ? shapeSkin(
+          {
+            positions: base.source.getAttribute('position').array,
+            skinIndex: base.source.getAttribute('skinIndex').array,
+            skinWeight: base.source.getAttribute('skinWeight').array,
+            bones: base.bones,
+            proportional: Boolean(base.body.proportional),
+          },
+          shape,
+        )
+      : null;
+  const measureOut = (out: ShapeOutput): BodyMeasurements | null =>
+    base
+      ? measureBody({
+          positions: out.positions,
+          skinIndex: base.source.getAttribute('skinIndex').array,
+          skinWeight: base.source.getAttribute('skinWeight').array,
+          index: base.source.index?.array ?? null,
+          names: base.mesh.skeleton.bones.map((bone) => bone.name),
+          joints: out.bind.map((matrix) => new Vector3().setFromMatrixPosition(matrix)),
+        })
+      : null;
+
+  // Board A31 tapes: each tape hangs on its bone, so it follows the moves; the height ruler stands beside the body.
+  let measured: BodyMeasurements | null = null;
+  let tapesOn = false;
+  let tapeFocus: BodySize | null = null;
+  const tapeLines: Array<Line> = [];
+  const tapeMaterial = new LineBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.75, depthTest: false });
+  const tapeFocusMaterial = new LineBasicMaterial({ color: 0xfbbf24, depthTest: false });
+  const clearTapes = () => {
+    for (const line of tapeLines.splice(0)) {
+      line.removeFromParent();
+      line.geometry.dispose();
+    }
+  };
+  const drawTapes = () => {
+    clearTapes();
+    if (!tapesOn || !base || !measured) return;
+    const skeleton = base.mesh.skeleton;
+    const bindMatrix = base.mesh.bindMatrix;
+    const local = new Vector3();
+    for (const [size, tape] of Object.entries(measured.tapes) as Array<[BodySize, NonNullable<BodyMeasurements['tapes'][BodySize]>]>) {
+      const bone = skeleton.bones[tape.bone];
+      if (!bone) continue;
+      const toBone = skeleton.boneInverses[tape.bone]!.clone().multiply(bindMatrix);
+      const points: number[] = [];
+      for (let i = 0; i < tape.points.length; i += 3) {
+        local.set(tape.points[i]!, tape.points[i + 1]!, tape.points[i + 2]!).applyMatrix4(toBone);
+        points.push(local.x, local.y, local.z);
+      }
+      // WebGPU has no loop lines: a closed tape ends where it started.
+      if (tape.closed && points.length >= 6) points.push(points[0]!, points[1]!, points[2]!);
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
+      const line = new Line(geometry, size === tapeFocus ? tapeFocusMaterial : tapeMaterial);
+      line.renderOrder = size === tapeFocus ? 13 : 12;
+      line.frustumCulled = false;
+      bone.add(line);
+      tapeLines.push(line);
+    }
+    // Height ruler: a line from the floor to the top of the head, a tick every 10 cm (longer every 50 cm).
+    const box = base.owned.boundingBox;
+    const x = (box ? box.min.x : -0.4) - 0.12;
+    const ruler: number[] = [x, 0, 0, x, height, 0];
+    for (let cm = 0; cm <= height * 100 + 0.01; cm += 10) {
+      const tick = cm % 50 === 0 ? 0.06 : 0.03;
+      ruler.push(x, cm / 100, 0, x + tick, cm / 100, 0);
+    }
+    ruler.push(x - 0.04, height, 0, x + 0.12, height, 0);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(ruler), 3));
+    const line = new LineSegments(geometry, tapeFocus === 'height' ? tapeFocusMaterial : tapeMaterial);
+    line.renderOrder = 12;
+    line.frustumCulled = false;
+    scene.add(line);
+    tapeLines.push(line);
   };
 
   let motionRequest = 0;
@@ -633,6 +726,7 @@ export async function createCharacterStage({
       mouth: avatar.mouth,
       contract: contractOf(),
       backend,
+      sizes: measured?.sizes ?? {},
     };
   };
   const emit = () => {
@@ -835,6 +929,16 @@ export async function createCharacterStage({
     get clips() {
       return clips.map((clip) => clip.name);
     },
+    measureShape(shape) {
+      const out = shapeOf(shape);
+      return (out && measureOut(out)?.sizes) ?? {};
+    },
+    setTapes(on, focus = null) {
+      if (on === tapesOn && focus === tapeFocus) return;
+      tapesOn = on;
+      tapeFocus = focus;
+      drawTapes();
+    },
     setRecipe(next) {
       const bodyChanged = next.body !== recipe.body;
       recipe = next;
@@ -1014,6 +1118,9 @@ export async function createCharacterStage({
     },
     dispose() {
       disposed=true;
+      clearTapes();
+      tapeMaterial.dispose();
+      tapeFocusMaterial.dispose();
       painting?.dispose();
       renderer.setAnimationLoop(null);
       resize.disconnect();
