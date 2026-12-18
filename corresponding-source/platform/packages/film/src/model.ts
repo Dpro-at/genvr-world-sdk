@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FilmCamera, FilmCueVoice } from '@genvr/contracts';
 import { LookId } from './looks.js';
 import { FilmScreen, MediaScreen } from './screen.js';
+import { Lesson } from './lesson.js';
 
 /** Limits stay as in the first Studio Filming version until the owner raises them (FILM-02 plan, question 1). */
 export const LIMITS = {
@@ -322,6 +323,8 @@ export const FilmProject = z.object({
   director: DirectorRun.optional(),
   /** Screen films (FL7b): zooms on the film's clock, the pointer look and the device frame. */
   screen: FilmScreen.optional(),
+  /** E-Learning films (EL2, EL3): what the lesson is for, and its parts with the teacher's check. */
+  lesson: Lesson.optional(),
 }).strict();
 export type FilmProject = z.infer<typeof FilmProject>;
 

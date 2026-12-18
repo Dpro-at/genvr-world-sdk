@@ -34,6 +34,7 @@ import { LAB_ROBOT_LEG, LabController, newLabData, runMotionLab, type MotionShar
 import { createRuntime, DEFAULT_BRUSH, DEFAULT_RIVER, type GenvrRuntime, type ToolStatus } from '@genvr/runtime';
 import { runTool, TOOL_ARGS, EXPRESSIONS, type AssistantHost, type ChatModel } from '@genvr/assistant';
 import { CreateFlow, type CreationOptions } from '../../../apps/web/components/create-flow';
+import type { LessonSetup } from '../../../apps/web/components/new-lesson-dialog';
 import { PlaySettingsPicker } from '../../../apps/web/components/play-settings';
 import { BuildPanel } from '../../../apps/web/components/build-panel';
 import { PlayControls } from '../../../apps/web/components/play-controls';
@@ -49,7 +50,7 @@ import { createChatStore, sameContext, type StudioChatOptions, type StudioChatSt
 import { setPlatformEnabled } from '../../../apps/web/lib/api';
 import { useStudioFilming } from '../../../apps/web/lib/use-studio-filming';
 import { storage as saveFilm } from '../../../apps/web/lib/video-studio/storage';
-import { emptyFilm, filmSettings, readFilmFile, type FilmLook } from '@genvr/film';
+import { FilmSession, emptyFilm, filmSettings, readFilmFile, type FilmLook } from '@genvr/film';
 import { browserStudioStorage, createLabProject, myLabId, createStudioProject, importStudioProject, readStudioProject, STUDIO_PROJECT_BYTES, type StudioProject, type StudioStorage } from '../src/studio-project';
 import { syncStudioAgents, type StudioAgent } from '../src/studio-agents';
 import type { StoreEntry } from '../../../apps/web/lib/store-items';
@@ -569,8 +570,8 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
   };
   // Board FL3: Pick a style › Films. A plain place with no placed items, and an empty film whose look is
   // saved in Film settings; it opens on Filming. Nothing is generated until the person asks.
-  const createFilm = async (look: FilmLook) => {
-    const next = { ...createStudioProject('blocky', 'empty'), title: `${look.name} film` };
+  const createFilm = async (look: FilmLook, lesson?: LessonSetup) => {
+    const next = { ...createStudioProject('blocky', 'empty'), title: lesson?.topic ?? `${look.name} film` };
     // The look's example film opens straight in the editor (like Open project file); without one, the film starts empty.
     let film = emptyFilm(), assets: Array<{ id: string; blob: Blob }> = [];
     const folder = options.filmLookExamples === false ? null : options.filmLookExamples ?? '/film-looks/';
@@ -586,6 +587,17 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
     if (look.group === 'screen' && !film.media.length && look.id === 'screen-short-post') {
       film.size = { width: 1080, height: 1920 };
       film.settings = { ...film.settings, caption: { ...film.settings.caption, size: 'large' } };
+    }
+    // E-Learning films (EL2): the lesson the teacher described, its parts as scenes, captions in the chosen languages.
+    if (lesson) {
+      const { languages, ...args } = lesson;
+      film.settings = { ...film.settings, languages: languages.map(lang => ({ lang, level: 'text' as const })) };
+      if (look.id === 'learn-short-clip' && !film.media.length) film.size = { width: 1080, height: 1920 };
+      if (!film.lesson) {
+        const session = new FilmSession(film, () => crypto.randomUUID()), made = session.run('lesson.new', args);
+        if (!made.ok) throw new Error(made.reason);
+        film = session.project;
+      }
     }
     await saveFilm(`sdk-studio:${next.id}`, { project: film, assets });
     // Look films are edited, not shot in the 3D world: open the Edit workspace.

@@ -5,6 +5,7 @@ import type { FilmLook } from '@genvr/film';
 import { ArrowLeft, Clapperboard, Gamepad2, Sprout } from 'lucide-react';
 import { useState } from 'react';
 import { FilmLookPicker } from './film-look-picker';
+import { NewLessonDialog, type LessonSetup } from './new-lesson-dialog';
 import { PlaySettingsPicker } from './play-settings';
 import { Badge, ErrorNote, Page } from './ui-content';
 import { STYLE_CARDS, styleName, type StyleId } from '../lib/styles';
@@ -21,11 +22,13 @@ export interface CreationOptions { style: StyleId; worldKind: WorldKind | 'small
 export function CreateFlow({ onCreate, onCreateFilm, onImport }: {
   onCreate: (options: CreationOptions) => Promise<void>;
   /** Board FL3: with it the page has a Games | Films switch; Films opens the picked look's example film (empty when none is installed). */
-  onCreateFilm?: (look: FilmLook) => Promise<void>;
+  onCreateFilm?: (look: FilmLook, lesson?: LessonSetup) => Promise<void>;
   onImport: () => void;
 }) {
   const [making, setMaking] = useState<'games' | 'films'>('games');
   const [busyLook, setBusyLook] = useState<string | null>(null);
+  /** Board EL2: an E-Learning look first asks what the lesson is for. */
+  const [lessonLook, setLessonLook] = useState<FilmLook | null>(null);
   const [busy, setBusy] = useState<StyleId | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [play, setPlay] = useState<PlaySettings>(() => defaultPlaySettings());
@@ -46,12 +49,14 @@ export function CreateFlow({ onCreate, onCreateFilm, onImport }: {
     }
   };
 
-  const createFilm = async (look: FilmLook) => {
+  const createFilm = async (look: FilmLook, lesson?: LessonSetup) => {
     if (!onCreateFilm) return;
+    if (look.group === 'elearning' && !lesson) { setLessonLook(look); return; }
     setBusyLook(look.id);
     setError(null);
     try {
-      await onCreateFilm(look);
+      await onCreateFilm(look, lesson);
+      setLessonLook(null);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not start this film.');
     } finally {
@@ -85,6 +90,7 @@ export function CreateFlow({ onCreate, onCreateFilm, onImport }: {
         </p>
         {switcher}
         <FilmLookPicker busy={busyLook} onPick={(look) => void createFilm(look)} />
+        {lessonLook ? <NewLessonDialog look={lessonLook} busy={busyLook !== null} onCancel={() => setLessonLook(null)} onPlan={(setup) => void createFilm(lessonLook, setup)} /> : null}
         <div className="mt-6">
           <ErrorNote message={error} />
         </div>

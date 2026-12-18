@@ -31,6 +31,7 @@ import { LinePanel } from './film/line-panel';
 import { LinkPanel } from './film/link-panel';
 import { SoundClipPanel } from './film/sound-clip-panel';
 import { ScreenPanel, isScreenFilm } from './film/screen-panel';
+import { LessonPanel, isLessonFilm } from './film/lesson-panel';
 import { ScreenLaneHeads, ScreenLanes } from './film/screen-lanes';
 import { WorkflowShotInspector } from './film/workflow-view';
 import { useStudioHost } from '../../lib/studio-host';
@@ -472,13 +473,15 @@ export function VideoSceneInspector({ filming }: { filming: StudioFilming }) {
   const chosenLink = useChosenLink(), linkOpen = !castOpen && !sceneOpen && Boolean(chosenLink && filming.studio.project.links?.some((l) => l.id === chosenLink));
   const chosenCue = useChosenCue(), cueOpen = !castOpen && !sceneOpen && !linkOpen && Boolean(chosenCue);
   const soundClip = filming.studio.project.tracks.find((t) => t.kind === 'sound' && t.clips.some((c) => c.id === filming.studio.selected)) ? filming.studio.selected : null;
-  const head = castOpen ? { title: 'Character', icon: Users } : episodeOpen ? { title: 'Episode', icon: Film } : linkOpen ? { title: 'Link', icon: ArrowLeftRight } : cueOpen ? { title: 'Line', icon: Mic } : (workspace === 'shoot' || workspace === 'edit') && !filming.studio.selected && !sceneOpen && !flowOpen && !soundClip && isScreenFilm(filming.studio.project) ? { title: 'Screen film', icon: Camera } : soundClip && !sceneOpen && !flowOpen ? { title: 'Sound', icon: Volume2 } : sceneOpen ? { title: 'Scene sheet', icon: Clapperboard } : flowOpen ? { title: 'Shot', icon: Camera } : INSPECTOR_TITLE[workspace] ?? INSPECTOR_TITLE.shoot!, HeadIcon = head.icon;
+  const head = castOpen ? { title: 'Character', icon: Users } : episodeOpen ? { title: 'Episode', icon: Film } : linkOpen ? { title: 'Link', icon: ArrowLeftRight } : cueOpen ? { title: 'Line', icon: Mic } : (workspace === 'shoot' || workspace === 'edit') && !filming.studio.selected && !sceneOpen && !flowOpen && !soundClip && isLessonFilm(filming.studio.project) ? { title: 'Lesson', icon: BookOpen } : (workspace === 'shoot' || workspace === 'edit') && !filming.studio.selected && !sceneOpen && !flowOpen && !soundClip && isScreenFilm(filming.studio.project) ? { title: 'Screen film', icon: Camera } : soundClip && !sceneOpen && !flowOpen ? { title: 'Sound', icon: Volume2 } : sceneOpen ? { title: 'Scene sheet', icon: Clapperboard } : flowOpen ? { title: 'Shot', icon: Camera } : INSPECTOR_TITLE[workspace] ?? INSPECTOR_TITLE.shoot!, HeadIcon = head.icon;
   const body = castOpen ? <CastInspector filming={filming} /> : episodeOpen ? <EpisodePanel filming={filming} /> : sceneOpen ? <SceneInspector filming={filming} />
     : linkOpen ? <LinkPanel filming={filming} linkId={chosenLink!} onClose={() => sceneSelection.setLink(null)} />
     : cueOpen ? <LinePanel filming={filming} cueId={chosenCue!.id} {...(chosenCue!.media ? { shotMedia: chosenCue!.media } : {})} onClose={() => sceneSelection.setCue(null)} />
     : flowOpen ? <WorkflowShotInspector filming={filming} />
     : soundClip ? <SoundClipPanel filming={filming} clipId={soundClip} onClose={() => filming.studio.select(null)} />
     : workspace === 'captions' ? <CaptionsTable filming={filming} />
+    // E-Learning films (EL3): with nothing selected, Shoot and Edit show the lesson, its parts and the teacher's check.
+    : (workspace === 'shoot' || workspace === 'edit') && !filming.studio.selected && isLessonFilm(filming.studio.project) ? <LessonPanel filming={filming} />
     // Screen films (FL7b): with nothing selected, Shoot and Edit show the recordings, zoom, pointer and frame.
     : (workspace === 'shoot' || workspace === 'edit') && !filming.studio.selected && isScreenFilm(filming.studio.project) ? <ScreenPanel filming={filming} />
     // Design v11: Transitions and Colour open that section of the selected shot; with no shot chosen they keep their list.

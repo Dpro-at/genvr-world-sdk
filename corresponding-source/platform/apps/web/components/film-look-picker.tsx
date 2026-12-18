@@ -4,12 +4,19 @@ import { FILM_LOOKS, LOOK_GROUPS, type FilmLook, type LookGroup } from '@genvr/f
 import { useState } from 'react';
 import { Badge } from './ui-content';
 
-const GROUP_NAMES: Record<LookGroup, string> = { film: 'Film', motion: 'Motion', cartoon: 'Cartoon', anime: 'Anime', screen: 'Screen' };
+const GROUP_NAMES: Record<LookGroup, string> = { film: 'Film', motion: 'Motion', cartoon: 'Cartoon', anime: 'Anime', screen: 'Screen', elearning: 'E-Learning' };
 /** Screen looks (FL7) are made from a screen recording; their line says how they show it. */
 const SCREEN_LINES: Record<string, string> = {
   'screen-app-tutorial': 'Wide 16:9 · zoom on each click',
   'screen-website-tour': 'Wide 16:9 · browser frame',
   'screen-short-post': 'Tall 9:16 · big captions',
+  'learn-lesson': 'Unterrichtsvideo · 16:9 · key terms, recap',
+  'learn-whiteboard': 'Tafelbild-Erklärung · drawn while explained',
+  'learn-course-episode': 'Kursfolge · course = series',
+  'learn-short-clip': 'Lernclip · 9:16 · one idea',
+  'learn-quiz': 'Quizvideo · question, pause, answer',
+  'learn-language': 'Sprachlektion · word, picture, spoken',
+  'learn-step-by-step': 'Schritt für Schritt · numbered steps',
 };
 
 /** A drawn cover for a Screen look until its picture is made: a laptop or a phone with a pointer. */
@@ -29,11 +36,35 @@ function ScreenCover({ id }: { id: string }) {
 /** The cover of a film look on the create page (see public/create/README.md). */
 export const lookCover = (id: string) => `/create/looks/${id}.webp`;
 
-const GROUP_TINTS: Record<LookGroup, string> = { film: '#2A303C', motion: '#0E7490', cartoon: '#B45309', anime: '#7C3AED', screen: '#334155' };
+const GROUP_TINTS: Record<LookGroup, string> = { film: '#2A303C', motion: '#0E7490', cartoon: '#B45309', anime: '#7C3AED', screen: '#334155', elearning: '#065F46' };
+
+/** Drawn covers for the E-Learning looks (EL1), until their pictures are made. */
+function LearnCover({ id }: { id: string }) {
+  const box = 'relative aspect-[4/3] w-full overflow-hidden';
+  const bar = (left: string, top: string, width: string, height: string, color: string, round = '4px') =>
+    <span className="absolute" style={{ left, top, width, height, background: color, borderRadius: round }} />;
+  if (id === 'learn-whiteboard') return <div aria-hidden className={box} style={{ background: '#F7F5EF' }}>{bar('12%', '18%', '40%', '6%', '#1F2937')}
+    <svg viewBox="0 0 100 60" className="absolute left-[12%] top-[32%] h-1/2 w-3/5"><path d="M2 50 Q25 5 50 30 T98 12" fill="none" stroke="#0E7490" strokeWidth="2.5" /><circle cx="50" cy="30" r="3" fill="#E5484D" /></svg>
+    <span className="absolute right-[10%] top-[20%] h-[44%] w-[8%] rotate-[18deg] rounded bg-[#D97706]" /></div>;
+  if (id === 'learn-quiz') return <div aria-hidden className={box} style={{ background: '#1E1B4B' }}>{bar('12%', '16%', '76%', '16%', '#F2F3F5', '6px')}
+    {['#22C55E', '#F59E0B', '#3B82F6', '#E5484D'].map((c, i) => <span key={c} className="absolute rounded-md" style={{ left: `${12 + (i % 2) * 39}%`, top: `${42 + Math.floor(i / 2) * 22}%`, width: '37%', height: '17%', background: c }} />)}</div>;
+  if (id === 'learn-language') return <div aria-hidden className={box} style={{ background: '#FEF3C7' }}><span className="absolute left-[14%] top-[18%] h-[58%] w-[32%] rounded-full bg-[#E5484D]" />
+    {bar('53%', '30%', '34%', '9%', '#1F2937')}{bar('53%', '46%', '24%', '7%', '#9CA3AF')}{bar('53%', '58%', '28%', '7%', '#9CA3AF')}</div>;
+  if (id === 'learn-step-by-step') return <div aria-hidden className={box} style={{ background: '#ECFDF5' }}>{[0, 1, 2].map((i) => (
+    <span key={i} className="absolute flex justify-center rounded-lg bg-white ring-2 ring-[#A7F3D0]" style={{ left: `${10 + i * 28}%`, top: '30%', width: '22%', height: '46%' }}>
+      <span className="mt-[12%] flex size-6 items-center justify-center rounded-full bg-[#059669] text-xs font-bold text-white">{i + 1}</span></span>))}</div>;
+  if (id === 'learn-short-clip') return <div aria-hidden className={box} style={{ background: '#0F172A' }}><span className="absolute left-[38%] top-[8%] h-[84%] w-[24%] rounded-xl border-[3px] border-[#334155] bg-[#F8FAFC]">
+    <span className="mx-[12%] mt-[16%] block h-[30%] rounded bg-[#0E7490]" /><span className="mx-[12%] mt-[10%] block h-[8%] rounded bg-[#1F2937]" /></span></div>;
+  if (id === 'learn-course-episode') return <div aria-hidden className={box} style={{ background: '#EEF2FF' }}>{['#C7D2FE', '#A5B4FC', '#6366F1'].map((c, i) => (
+    <span key={c} className="absolute rounded-lg ring-2 ring-white" style={{ left: `${12 + i * 6}%`, top: `${20 + i * 6}%`, width: '56%', height: '50%', background: c }} />))}</div>;
+  return <div aria-hidden className={box} style={{ background: '#F1F5F9' }}>{bar('10%', '16%', '46%', '10%', '#1F2937')}{bar('10%', '34%', '36%', '6%', '#94A3B8')}{bar('10%', '46%', '40%', '6%', '#94A3B8')}
+    {bar('10%', '62%', '26%', '13%', '#FDE68A', '999px')}<span className="absolute right-[10%] top-[22%] h-[52%] w-[28%] rounded-full bg-[#0E7490]" /></div>;
+}
 /** The look's picture, or a plain tile with its name while the picture is not installed. */
 function LookCover({ look }: { look: FilmLook }) {
   const [missing, setMissing] = useState(false);
   if (look.group === 'screen') return <ScreenCover id={look.id} />;
+  if (look.group === 'elearning') return <LearnCover id={look.id} />;
   if (missing) return (
     <div aria-hidden className="flex aspect-[4/3] w-full items-center justify-center p-4 text-center text-sm font-semibold text-white/90" style={{ background: GROUP_TINTS[look.group] }}>{look.name}</div>
   );

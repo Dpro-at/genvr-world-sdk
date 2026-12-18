@@ -4,13 +4,13 @@ import { z } from 'zod';
 export const LookId = z.string().max(40).regex(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/, 'A look id is lower-case words joined by dashes.');
 export type LookId = z.infer<typeof LookId>;
 
-export const LOOK_GROUPS = ['film', 'motion', 'cartoon', 'anime', 'screen'] as const;
+export const LOOK_GROUPS = ['film', 'motion', 'cartoon', 'anime', 'screen', 'elearning'] as const;
 export type LookGroup = (typeof LOOK_GROUPS)[number];
 export interface FilmLook { id: string; group: LookGroup; name: string; }
 
 /**
  * The looks a film can start from, grouped as in New film: film (explainers), motion (product and brand),
- * cartoon and anime (drawn stories), screen (from a screen recording). All are our own: none imitates a studio, series, channel or artist.
+ * cartoon and anime (drawn stories), screen (from a screen recording), elearning (lessons made by teachers, EL1). All are our own: none imitates a studio, series, channel or artist.
  */
 export const FILM_LOOKS: readonly FilmLook[] = [
   { id: 'clean-explainer', group: 'film', name: 'Clean explainer' },
@@ -66,6 +66,13 @@ export const FILM_LOOKS: readonly FilmLook[] = [
   { id: 'screen-app-tutorial', group: 'screen', name: 'App tutorial' },
   { id: 'screen-website-tour', group: 'screen', name: 'Website tour' },
   { id: 'screen-short-post', group: 'screen', name: 'Short post' },
+  { id: 'learn-lesson', group: 'elearning', name: 'Lesson explainer' },
+  { id: 'learn-whiteboard', group: 'elearning', name: 'Whiteboard explainer' },
+  { id: 'learn-course-episode', group: 'elearning', name: 'Course episode' },
+  { id: 'learn-short-clip', group: 'elearning', name: 'Short learning clip' },
+  { id: 'learn-quiz', group: 'elearning', name: 'Quiz video' },
+  { id: 'learn-language', group: 'elearning', name: 'Language lesson' },
+  { id: 'learn-step-by-step', group: 'elearning', name: 'Step by step' },
 ];
 
 /** The look with this id, or undefined for none or an unknown id. */
