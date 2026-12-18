@@ -350,7 +350,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
   /** Undo, redo or a history jump through MCP may not change what only the owner decides (approvals, who writes, the owner's characters). */
   const guardHistory = (id: string, args: unknown = {}) => {
     const film = latestStudio.current.film, target = film.historyTarget(id, args);
-    if (target && ownerStateChanged(film.project, target)) throw new Error('That step changes something only the owner decides (a line approval, who writes a character, or the owner\'s characters). Ask the owner to undo it in the Studio.');
+    if (target && ownerStateChanged(film.project, target)) throw new Error('That step changes something only the owner decides (a line approval, who writes a character, the owner\'s characters, or a lesson part the teacher checks). Ask the owner to undo it in the Studio.');
   };
   /** MCP studio operations: the same command session as the editor's buttons and keys. */
   const handleStudio = async (operation: FilmStudioOperation, signal: AbortSignal): Promise<Blob> => {

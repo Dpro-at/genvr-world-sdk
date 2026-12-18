@@ -21,7 +21,7 @@ const MINUTES = [1, 3, 5, 10];
  * Board EL2: after an E-Learning look, the teacher says what the lesson is for. Subject, school type and grade follow
  * the Austrian school system; the goals are taken from the curriculum by the teacher. The film is made only on "Plan".
  */
-export function NewLessonDialog({ look, busy, onPlan, onCancel, onExample }: { look: FilmLook; busy: boolean; onPlan: (setup: LessonSetup) => void; onCancel: () => void; onExample?: () => void }) {
+export function NewLessonDialog({ look, busy, onPlan, onCancel, onExample, error }: { look: FilmLook; busy: boolean; onPlan: (setup: LessonSetup) => void; onCancel: () => void; onExample?: () => void; error?: string | null }) {
   const lang = lessonLang();
   const [subject, setSubject] = useState<SubjectId>('mathematik');
   const [otherName, setOtherName] = useState('');
@@ -92,7 +92,7 @@ export function NewLessonDialog({ look, busy, onPlan, onCancel, onExample }: { l
             <input className={field} value={course} maxLength={80} placeholder={lt('courseHint', lang)} data-film-id="film.lesson.course" onChange={(e) => setCourse(e.target.value)} /></label>
           <div className="flex gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden /><span><b>{lt('protection', lang)}</b> {lt('protectionText', lang)}</span></div>
-          {problem ? <p role="alert" className="text-sm font-bold text-coral">{problem}</p> : null}
+          {problem || error ? <p role="alert" className="text-sm font-bold text-coral">{problem ?? error}</p> : null}
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t border-ink/10 px-5 py-3">
           <span className="min-w-0 flex-1 text-xs text-ink/60">{lt('aiCheck', lang)}</span>

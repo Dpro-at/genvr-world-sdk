@@ -583,7 +583,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
         film = example.project; assets = example.assets.map(a => ({ id: a.id, blob: new Blob([a.bytes as BlobPart], { type: a.type }) }));
       }
     } catch { /* No example: an empty film in this look. */ }
-    film.settings = { ...filmSettings(film), name: filmSettings(film).name || next.title, look: look.id };
+    film.settings = { ...filmSettings(film), name: filmSettings(film).name || next.title.slice(0, 80), look: look.id };
     // Screen films (FL7) without an example: a short post is tall 9:16 with big captions; the first recording sets the size anyway.
     if (look.group === 'screen' && !film.media.length && look.id === 'screen-short-post') {
       film.size = { width: 1080, height: 1920 };

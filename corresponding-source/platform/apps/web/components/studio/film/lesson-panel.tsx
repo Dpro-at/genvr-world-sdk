@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, BookOpen, Check, CircleDot, Hourglass, Plus, Share2, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
 import { LESSON_LIMITS, LESSON_PART_KINDS, LICENCE_NAMES, PART_NAMES, filmLook, filmSettings, gradeName, lessonChecked, schoolName, type FilmProject, type LessonLicence, type LessonPart, type LessonPartKind } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
+import { NewLessonDialog, type LessonSetup } from '../../new-lesson-dialog';
 import { lessonLang, lt, type LessonLang } from './lesson-text';
 
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-paper px-2.5 py-1.5 text-xs font-semibold hover:bg-ink/10 disabled:opacity-35';
@@ -94,6 +95,26 @@ function PartCard({ part, index, count, lang, filming }: { part: LessonPart; ind
   </li>;
 }
 
+/** An E-Learning film without a lesson yet (e.g. the example was not installed): the teacher starts one here. */
+function StartLesson({ filming, lang }: { filming: StudioFilming; lang: LessonLang }) {
+  const studio = filming.studio, off = studio.rendering || filming.busy;
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const look = filmLook(filmSettings(studio.project).look);
+  const plan = ({ languages, ...args }: LessonSetup) => {
+    const done = studio.film.batch([
+      { id: 'project.settings', args: { languages: languages.map((l) => ({ lang: l, level: 'text' })) } },
+      { id: 'lesson.new', args },
+    ], { atomic: true, label: lt('newLesson', lang) });
+    if (done.ok) { setOpen(false); setError(null); } else setError(done.failed.reason);
+  };
+  return <section aria-label={lt('lessonPanel', lang)} lang={lang} data-film-id="film.lesson" className="space-y-2 px-3 pb-4 text-ink">
+    <p className="text-xs leading-relaxed text-ink/60">{lt('noLesson', lang)}</p>
+    <button type="button" className={primary} disabled={off || !look} data-film-id="film.lesson.start" onClick={() => setOpen(true)}><BookOpen className="size-3.5" />{lt('newLesson', lang)}</button>
+    {open && look ? <NewLessonDialog look={look} busy={off} error={error} onCancel={() => { setOpen(false); setError(null); }} onPlan={plan} /> : null}
+  </section>;
+}
+
 /**
  * E-Learning films (boards EL2, EL3): what the lesson is for, its parts in order (each is a scene), the teacher's check
  * of every part, and how the lesson is shared. Every control runs a lesson.* command; only the teacher can mark a part
@@ -102,7 +123,7 @@ function PartCard({ part, index, count, lang, filming }: { part: LessonPart; ind
 export function LessonPanel({ filming }: { filming: StudioFilming }) {
   const studio = filming.studio, lesson = studio.project.lesson, off = studio.rendering || filming.busy, lang = lessonLang();
   const [kind, setKind] = useState<LessonPartKind>('example');
-  if (!lesson) return <section aria-label={lt('lessonPanel', lang)} className="px-3 pb-4 text-xs text-ink/60">{lt('newLesson', lang)}: {lt('aiCheck', lang)}</section>;
+  if (!lesson) return <StartLesson filming={filming} lang={lang} />;
   const { checked, total } = lessonChecked(lesson);
   return <section aria-label={lt('lessonPanel', lang)} lang={lang} data-film-id="film.lesson" className="space-y-4 px-3 pb-4 text-ink">
     <div className="space-y-1">

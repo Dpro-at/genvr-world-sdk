@@ -32,6 +32,7 @@ const WORDS = {
   needSubject: { de: 'Bitte den Namen des Fachs eingeben.', en: 'Please enter the subject name.' },
   // Lesson panel (EL3)
   lessonPanel: { de: 'Unterrichtseinheit', en: 'Lesson' },
+  noLesson: { de: 'Dieser Film hat noch keine Unterrichtseinheit. Beschreiben Sie sie, dann wird jeder Teil eine Szene.', en: 'This film has no lesson yet. Describe it, and each part becomes a scene.' },
   checkedOf: { de: '{c} von {t} Teilen geprüft.', en: '{c} of {t} parts checked.' },
   checkNote: { de: 'Bitte jeden Teil ansehen und als geprüft markieren, bevor Sie ihn im Unterricht zeigen.', en: 'Please look at each part and mark it checked before you show it in class.' },
   allChecked: { de: 'Alle Teile geprüft.', en: 'All parts checked.' },

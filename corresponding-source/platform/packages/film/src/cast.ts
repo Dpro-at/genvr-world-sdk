@@ -26,7 +26,8 @@ export function approvalsGained(now: FilmProject, next: FilmProject): string[] {
 /**
  * True when going from `now` to `next` changes something only the owner may change (FILM-B2): who writes a
  * character, the owner's own characters and their lines, or any line the owner has ever approved (any field,
- * or whether it exists). Agents may not reach such a change through undo, redo or history jumps.
+ * or whether it exists), or a lesson part becoming checked. Agents may not reach such a change through undo, redo or
+ * history jumps.
  */
 export function ownerStateChanged(now: FilmProject, next: FilmProject): boolean {
   const view = (p: FilmProject, guarded: Set<string>) => JSON.stringify({
@@ -46,5 +47,8 @@ export function ownerStateChanged(now: FilmProject, next: FilmProject): boolean 
   // Guarded: every line the owner ever approved, and every line of a character the owner writes (in either film).
   const ownerCast = new Set([...(now.cast ?? []), ...(next.cast ?? [])].filter((c) => c.linesBy.kind === 'owner').map((c) => c.id));
   const guarded = new Set([...(now.lines ?? []), ...(next.lines ?? [])].filter((l) => l.status === 'approved' || l.approvedOnce || ownerCast.has(l.cast)).map((l) => l.id));
+  // EL3: only the teacher marks a lesson part checked, so no history step may make a part checked.
+  const checkedNow = new Set((now.lesson?.parts ?? []).filter((x) => x.checked).map((x) => x.id));
+  if ((next.lesson?.parts ?? []).some((x) => x.checked && !checkedNow.has(x.id))) return true;
   return view(now, guarded) !== view(next, guarded);
 }

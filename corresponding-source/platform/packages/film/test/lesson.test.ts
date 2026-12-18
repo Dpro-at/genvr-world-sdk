@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FILM_SETTINGS, FILM_LOOKS, FilmSession, LOOK_PARTS, check, emptyFilm, isHostOnly, readFilmFile, writeFilmFile, type FilmProject, type Lesson } from '../src/index.js';
+import { DEFAULT_FILM_SETTINGS, FILM_LOOKS, FilmSession, ownerStateChanged, LOOK_PARTS, check, emptyFilm, isHostOnly, readFilmFile, writeFilmFile, type FilmProject, type Lesson } from '../src/index.js';
 
 const counter = () => { let n = 0; return () => `id${++n}`; };
 const film = (look = 'learn-lesson'): FilmProject => ({ ...emptyFilm(), settings: { ...DEFAULT_FILM_SETTINGS, look } } as FilmProject);
@@ -56,6 +56,18 @@ describe('E-Learning films (EL1–EL3)', () => {
     expect(lesson(s).parts[0]!.checked).toBe(true);
     s.run('lesson.part.set', { part, text: 'Pizza in 8 Stücke: wer bekommt wie viel?' });
     expect(lesson(s).parts[0]!.checked).toBe(false);
+  });
+
+  it('no history step may mark a part checked: only the teacher does that', () => {
+    const { s } = start();
+    const part = lesson(s).parts[0]!.id;
+    s.run('lesson.check', { part });
+    s.run('lesson.check', { part, checked: false });
+    // Undoing the teacher's "not checked" would check the part again: refused for agents.
+    expect(ownerStateChanged(s.project, s.historyTarget('edit.undo')!)).toBe(true);
+    s.run('lesson.part.set', { part: lesson(s).parts[1]!.id, text: 'neu' });
+    // Undoing a plain edit of an unchecked part changes no check: allowed.
+    expect(ownerStateChanged(s.project, s.historyTarget('edit.undo')!)).toBe(false);
   });
 
   it('adds, moves and removes parts with their scenes, and undo brings them back', () => {
