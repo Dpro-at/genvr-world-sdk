@@ -21,7 +21,7 @@ const MINUTES = [1, 3, 5, 10];
  * Board EL2: after an E-Learning look, the teacher says what the lesson is for. Subject, school type and grade follow
  * the Austrian school system; the goals are taken from the curriculum by the teacher. The film is made only on "Plan".
  */
-export function NewLessonDialog({ look, busy, onPlan, onCancel }: { look: FilmLook; busy: boolean; onPlan: (setup: LessonSetup) => void; onCancel: () => void }) {
+export function NewLessonDialog({ look, busy, onPlan, onCancel, onExample }: { look: FilmLook; busy: boolean; onPlan: (setup: LessonSetup) => void; onCancel: () => void; onExample?: () => void }) {
   const lang = lessonLang();
   const [subject, setSubject] = useState<SubjectId>('mathematik');
   const [otherName, setOtherName] = useState('');
@@ -97,6 +97,7 @@ export function NewLessonDialog({ look, busy, onPlan, onCancel }: { look: FilmLo
         <div className="flex flex-wrap items-center gap-3 border-t border-ink/10 px-5 py-3">
           <span className="min-w-0 flex-1 text-xs text-ink/60">{lt('aiCheck', lang)}</span>
           <button type="button" className="rounded-lg px-3 py-2 text-sm font-bold ring-1 ring-ink/20" disabled={busy} onClick={onCancel}>{lt('cancel', lang)}</button>
+          {onExample ? <button type="button" className="rounded-lg px-3 py-2 text-sm font-bold ring-1 ring-ink/20" disabled={busy} data-film-id="film.lesson.example" title={lt('exampleHint', lang)} onClick={onExample}>{lt('example', lang)}</button> : null}
           <button type="button" className="rounded-lg bg-ink px-4 py-2 text-sm font-bold text-paper disabled:opacity-50" disabled={busy} data-film-id="film.lesson.plan" onClick={plan}>{lt('plan', lang)}</button>
         </div>
       </div>

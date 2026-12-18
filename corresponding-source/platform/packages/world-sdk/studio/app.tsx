@@ -575,7 +575,8 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
     // The look's example film opens straight in the editor (like Open project file); without one, the film starts empty.
     let film = emptyFilm(), assets: Array<{ id: string; blob: Blob }> = [];
     const folder = options.filmLookExamples === false ? null : options.filmLookExamples ?? '/film-looks/';
-    if (folder) try {
+    // A lesson the teacher just described starts fresh: the example's own lesson must never replace their setup.
+    if (folder && !lesson) try {
       const response = await fetch(`${folder}${look.id}.genvrfilm`);
       if (response.ok) {
         const example = readFilmFile(new Uint8Array(await response.arrayBuffer()));
@@ -593,11 +594,9 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
       const { languages, ...args } = lesson;
       film.settings = { ...film.settings, languages: languages.map(lang => ({ lang, level: 'text' as const })) };
       if (look.id === 'learn-short-clip' && !film.media.length) film.size = { width: 1080, height: 1920 };
-      if (!film.lesson) {
-        const session = new FilmSession(film, () => crypto.randomUUID()), made = session.run('lesson.new', args);
-        if (!made.ok) throw new Error(made.reason);
-        film = session.project;
-      }
+      const session = new FilmSession(film, () => crypto.randomUUID()), made = session.run('lesson.new', args);
+      if (!made.ok) throw new Error(made.reason);
+      film = session.project;
     }
     await saveFilm(`sdk-studio:${next.id}`, { project: film, assets });
     // Look films are edited, not shot in the 3D world: open the Edit workspace.

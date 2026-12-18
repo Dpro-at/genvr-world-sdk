@@ -26,6 +26,8 @@ const WORDS = {
   aiCheck: { de: 'KI-Inhalte müssen von der Lehrkraft geprüft werden, bevor sie im Unterricht verwendet werden.', en: 'AI content must be checked by the teacher before it is used in class.' },
   cancel: { de: 'Abbrechen', en: 'Cancel' },
   plan: { de: 'Einheit planen', en: 'Plan the lesson' },
+  example: { de: 'Beispiel öffnen', en: 'Open the example' },
+  exampleHint: { de: 'Öffnet die fertige Beispiel-Einheit dieses Looks, ohne Ihre Angaben.', en: 'Opens this look\'s ready example lesson, without your details.' },
   needTopic: { de: 'Bitte ein Thema eingeben.', en: 'Please enter a topic.' },
   needSubject: { de: 'Bitte den Namen des Fachs eingeben.', en: 'Please enter the subject name.' },
   // Lesson panel (EL3)

@@ -49,9 +49,10 @@ export function CreateFlow({ onCreate, onCreateFilm, onImport }: {
     }
   };
 
-  const createFilm = async (look: FilmLook, lesson?: LessonSetup) => {
+  /** E-Learning: "Plan" makes a fresh lesson from the teacher's setup; "Open the example" opens the look's example as it is. */
+  const createFilm = async (look: FilmLook, lesson?: LessonSetup, openExample = false) => {
     if (!onCreateFilm) return;
-    if (look.group === 'elearning' && !lesson) { setLessonLook(look); return; }
+    if (look.group === 'elearning' && !lesson && !openExample) { setLessonLook(look); return; }
     setBusyLook(look.id);
     setError(null);
     try {
@@ -90,7 +91,7 @@ export function CreateFlow({ onCreate, onCreateFilm, onImport }: {
         </p>
         {switcher}
         <FilmLookPicker busy={busyLook} onPick={(look) => void createFilm(look)} />
-        {lessonLook ? <NewLessonDialog look={lessonLook} busy={busyLook !== null} onCancel={() => setLessonLook(null)} onPlan={(setup) => void createFilm(lessonLook, setup)} /> : null}
+        {lessonLook ? <NewLessonDialog look={lessonLook} busy={busyLook !== null} onCancel={() => setLessonLook(null)} onPlan={(setup) => void createFilm(lessonLook, setup)} onExample={() => void createFilm(lessonLook, undefined, true)} /> : null}
         <div className="mt-6">
           <ErrorNote message={error} />
         </div>

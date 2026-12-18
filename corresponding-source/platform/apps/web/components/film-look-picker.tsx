@@ -63,8 +63,9 @@ function LearnCover({ id }: { id: string }) {
 /** The look's picture, or a plain tile with its name while the picture is not installed. */
 function LookCover({ look }: { look: FilmLook }) {
   const [missing, setMissing] = useState(false);
-  if (look.group === 'screen') return <ScreenCover id={look.id} />;
-  if (look.group === 'elearning') return <LearnCover id={look.id} />;
+  // Screen and E-Learning looks show their picture when it is installed, else their drawn cover.
+  if (missing && look.group === 'screen') return <ScreenCover id={look.id} />;
+  if (missing && look.group === 'elearning') return <LearnCover id={look.id} />;
   if (missing) return (
     <div aria-hidden className="flex aspect-[4/3] w-full items-center justify-center p-4 text-center text-sm font-semibold text-white/90" style={{ background: GROUP_TINTS[look.group] }}>{look.name}</div>
   );
