@@ -3,7 +3,19 @@
 Keep **one picture clip**. Each language gets its own voice track and caption track over the same
 picture; Sound and Captions → Scene language switches which one plays and is exported.
 
-## Steps (verified)
+## Caption-only projects
+
+Keep one picture. Use [the silent workflow](film-file.md#optional-scene-and-language-data) when speech is deferred. Choose the active language above Program. Verify that only its captions appear. Preserve the existing title when editing a language track.
+
+## Voice direction for later
+
+Use this path only when the owner requests sound. Begin with the chat beside the editor. Read the film's story, look ID, cast and approved lines. Use the chosen look’s written voice direction for age, energy, pace, emotion and microphone distance. Design an original voice for each character and keep the saved reference consistent across shots. Never imitate a named performer. Leave agent-written lines pending owner approval.
+
+The optional local Voice Designer and Multilingual Voice packages in this SDK require Apple Silicon. Check installed models and supported languages first. Voice Designer does not list Arabic. Multilingual Voice lists Arabic. Test the chosen saved voice with an approved Arabic line before relying on it. If the host lacks a design action, use an existing approved voice or leave the voice unassigned. Keep descriptions within 400 characters.
+
+For future work, ask for owner review after each step when autonomy is `each`. Use the host’s existing avatar voice library. If the host supplies an approved file, place it with [the sound import operation](tools.md#film-operations) at the intended time and verify the returned media and clip. Import alone does not attach a language. Check language assignments, caption timing and playback before export. Avoid duplicating an existing recording. See [model availability](film-file.md#model-availability).
+
+## Recorded dialogue
 
 1. Write one cue per language for the same moment, e.g. `line-ar`, `line-en`, `line-de`, all
    `actor:"self"`, same `start`/`end`.

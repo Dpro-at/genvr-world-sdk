@@ -1,7 +1,6 @@
 # Know every tool, and keep this skill current
 
-The tools grow with every SDK version. Never rely only on this text: discover what the system
-offers **each time you start**, then compare it with this skill.
+Follow [Load once](tools.md#load-once) when connecting. Keep the granted tools and command schemas for the selected session. Refresh volatile state separately. The steps here describe the same initialization pass.
 
 ## 1. How an AI agent finds all the tools
 
@@ -32,7 +31,7 @@ offers **each time you start**, then compare it with this skill.
 
 ## 3. Keep the skill up to date (every session)
 
-1. Run the discovery steps above and note: new tools, new `studio_action` kinds or commands, changed
+1. Review the discovery results already loaded for this session. Note new tools, new `studio_action` kinds or commands, changed
    fields, new capabilities, new errors you met.
 2. Compare with [tools.md](tools.md), [languages.md](languages.md), [series.md](series.md) and
    [mistakes.md](mistakes.md).

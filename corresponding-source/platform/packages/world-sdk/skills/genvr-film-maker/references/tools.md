@@ -1,8 +1,42 @@
 # Film tools
 
-All `studio_action` calls: `{place_id, session_id, operation:{kind:..., ...}}`. Each returns
-`{job_id, local:true}`; poll `get_capture {place_id, job_id}` until `status` is `done` or `failed`.
-Jobs live in the MCP client process that started them: keep one client open for a whole sequence.
+## Load once
+
+At the start of a live Studio session, resolve these names together if the client supports deferred tools. Intersect the list with the current MCP grants. Loading schemas does not invoke any actions.
+
+```text
+get_studio_capabilities list_studio_sessions select_studio_session inspect_studio
+studio_action get_capture list_capture_sessions
+user_avatar_library list_avatar_motions present_avatar avatar_voice
+get_camera set_camera reset_camera capture_photo record_video
+get_design_guide get_avatar_guide
+```
+
+1. Check capabilities, list the sessions and select the intended one. Keep the same MCP client open. Record the returned place and session IDs. If no session is available, use the [offline project guide](film-file.md) for file work.
+2. Run `studio_action` once with the following shape, substituting the active IDs. Poll the returned job through `get_capture`. Keep the returned editor schemas in memory for that server version, session and grant set.
+
+   ```json
+   {"place_id":"<place>","session_id":"<session>","operation":{"kind":"commands"}}
+   ```
+
+3. Reuse those schemas for every shot. Refresh after a reconnect, tool-list change, a different Studio session, a grant or version change, or a stale-schema error. Refresh **state** with `inspect` before using current project IDs. Check a failed operation before retrying to avoid duplicate edits.
+
+The bundled SDK 0.3.0-preview.25 returned the names above from `tools/list` on 2026-12-17. This verifies the server definitions. Live access depends on the selected host. `sound_import` is a `studio_action` operation, so request only the parent tool. The same applies to `record`, `dialogue_track`, `language`, `command`, `batch` and `export`. The guide tools are reference material. Use `list_capture_sessions` for capture discovery and `record_video` for a standalone silent capture. Use the editor's `record` operation for a timeline shot.
+
+## Host-only commands
+
+The matching film registry marks these commands as host-only (`lesson.check` only where the host has lessons). Never submit them directly, in a batch or as part of a suggestion.
+
+| Commands | What to do |
+|---|---|
+| `media.add`, `media.replace` | Use a supported recording operation or open a packaged film in a separate project. |
+| `line.approve`, `director.approve`, `suggestion.mark` | Leave approval and keep/drop decisions to the owner in Studio. |
+| `take.add`, `take.keep`, `take.remove` | Leave voice take management to the host. |
+| `lesson.check` | Only the owner marks a lesson part checked. Say the part is ready and ask them. See [lessons.md](lessons.md). |
+
+## Calling the editor
+
+All `studio_action` calls use `{place_id, session_id, operation:{kind:..., ...}}`. Poll `get_capture {place_id, job_id}` in the same client for a returned job until `done` or `failed`. For an editor command use `operation: {kind:"command", id:"scene.add", args:{name:"Hang time"}}`. For a supported batch use `operation: {kind:"batch", steps:[{id,args}], atomic:true}`. Check each ID and argument schema against the cached list. Use `inspect` to confirm the result and read generated IDs.
 
 ## Session and library
 
@@ -11,14 +45,16 @@ Jobs live in the MCP client process that started them: keep one client open for 
 | `get_studio_capabilities` | what the live connection can do (filming, voice, avatarLive, privateLibrary, sharing) |
 | `list_studio_sessions` / `select_studio_session` | the open Studio window; gives `placeId` and session id |
 | `inspect_studio` | world style/kind, actor, animation, camera, `availableWorlds` |
-| `user_avatar_library` | `list` characters (built-in + private), `assign` to `self` or a host agent, `play` a private motion, `delete` an imported one (waits for the owner's Delete; answers deleted or cancelled) |
+| `user_avatar_library` | `list` characters (built-in + private), `assign` to `self` or a host agent, `play` a private motion. The bundled server exposes these three actions. The source also defines `delete` for imports, which requires the owner’s Delete in Studio. Only use it when the live schema lists it and the owner requested removal. |
 | `list_avatar_motions` | `query`, `category`, `offset`, `limit`; each entry has `id`, `source` (`native` or `private-host-library`) |
 | `present_avatar` | preview `animation` (duration ms ≥ 200), `expression`, `effect`, `notification`, `card`, `display` |
 | `avatar_voice` | `voices`, `models`, `assign`, `speak` (async job → `job`), `replay`, `playback`, `recordings` |
 | `set_camera` / `get_camera` / `reset_camera` | presets and timed path stops |
 | `capture_photo` | PNG of the live view (job) |
 
-## Film operations (`studio_action` `operation.kind`)
+## Film operations
+
+Choose `operation.kind` within `studio_action`.
 
 | kind | Fields | Notes |
 |---|---|---|
@@ -30,17 +66,58 @@ Jobs live in the MCP client process that started them: keep one client open for 
 | `record` | optional `shot_id`, `settings`, `world_sound`, `live_actors`, `scene_id` | timed take with the draft cues; with `scene_id` the new shot joins that scene and the scene's own sound is used |
 | `manual_record` | `action: start / stop`, optional `seconds` 1–30 (default 30) | live take: the person moves the character; `seconds` is the longest it runs; wait for stop's job before editing |
 | `dialogue_track` | `cue_id`, `shot_id` (**clip id**), `language`, `start`, `append` | promotes a cue's audio + text to that language's voice + caption tracks |
-| `sound_import` | `name`, audio MIME, base64 `data` (≤ 8 MB decoded) | imports at the playhead; returns `media` and `clip` |
+| `sound_import` | `name`, `mime`, base64 `data` (≤ 8 MB decoded) | imports at the playhead; returns `media` and `clip` |
+| `picture_import` | `name`, `image/png`/`jpeg`/`webp`, base64 `data` (≤ 8 MB decoded), `move` (`in`, `out`, `left`, `right`, `still`), `seconds` 1–30, optional `scene_id`, `plan_id` | a picture shot: the still picture as a silent shot with a slow camera move, added at the end; fills the planned shot when `plan_id` is given; made in real time, keep the Studio visible; returns the shot's media id. See [screen-and-pictures.md](screen-and-pictures.md) |
 | `lighting` | optional `lights[]` | read or replace up to four spotlights |
 | `export` | optional `shot_id` (**clip id**) or `range: 'marked'`, `width` 320–3840, `height` 240–2160, optional `language`, `captions: 'picture' / 'none'` | full film, one shot or the marked In/Out; `language` keeps only that language's captions and voice (call once per language for one file each); WebM ≤ 40 MB |
 | `language` | `action: 'make_missing'`, `what: captions / voices / both`, optional `languages[]` | fills what Film settings asks for: captions from the film's voice, dubbed voice for text + voice languages; returns `done`, `skipped` (with the reason) and `status` |
 | `undo` / `redo` | — | one editor step each |
 
+### Planned shots
+
+Use [Load once](#load-once) and inspect `film.scenes` before editing. A scene holds the written plan in `plan[]` and the actual recording IDs in `shots[]`. An older film can omit `plan`. In a host without the planning commands, keep the plan in chat or in a [compatible offline project](film-file.md#plan-first-then-fill-the-shots). Never report a card as saved without checking it.
+
+These are editor command IDs for `operation.kind: "command"`. Each individual command is one undo step. The table uses `?` for optional fields.
+
+| Command | Arguments | Effect |
+|---|---|---|
+| `scene.plan.add` | `{scene, name, seconds, action?, camera?, index?, shot?}` | Insert at a zero-based index or append. Save the returned plan ID. Omit `shot` for new work. |
+| `scene.plan.set` | `{scene, plan, name?, action?, seconds?, camera?, shot?}` | Change just the supplied fields. Use a video media ID for `shot`, or `null` to clear the link and keep the take. |
+| `scene.plan.move` | `{scene, plan, index}` | Move the entry within the written plan. The recorded clips stay in place. |
+| `scene.plan.remove` | `{scene, plan}` | Delete only this plan entry. Its recording and timeline placement remain. |
+
+A scene accepts up to 50 entries. Use a name of 1–60 characters, action up to 600, camera up to 120 and a finite duration of 0.5–180 seconds. An omitted action defaults to empty. Include the action and camera when drafting. Indices are integers from 0 to 50, capped at the end of the list. A live take has its own shorter limit.
+
+1. Reuse an existing scene or run `scene.add` and read its ID from the completed job's `result`. For each missing shot, add an entry in story order. Keep the returned ID with its scene. To revise an existing entry, use its ID from `film.scenes[].plan[].id`. Inspect before retrying an interrupted operation.
+2. **Show the ordered plan in chat and wait for approval.** Include what happens, the camera, timing, total duration, any dialogue and intended sound. A plan-only request ends here. A director run in `auto` or `end` mode does not imply consent to generate a new plan. Check any paused director step separately.
+3. After approval, make one take at a time. For a new timed recording use `record` with `scene_id`. Inspect the new picture clip and match its `media` to a video in `film.media`. A successful new recording with `scene_id` already joins that scene. If a separate recording is unassigned, run `scene.shot {scene, media}` once. Repeating this command can reorder a scene or take the recording out of another one.
+4. Use `scene.plan.set {scene, plan, shot}` with the **video media ID**. This link alone does not place media in the scene or on the timeline. Verify the scene's `shots`, the entry's `shot` and the picture clip's `media`. Multiple beats of one continuous performance may share one take. Add the recording to the scene only once. If a recording is deleted, inspect the affected entries before refilling them.
+
+Example operations inside [the Studio envelope](#calling-the-editor), with illustrative IDs. Send the first command, read the plan ID and obtain approval before making the recording.
+
+```json
+{"kind":"command","id":"scene.plan.add","args":{"scene":"sc1","name":"Catch","action":"The keeper catches the ball and steadies herself.","seconds":3,"camera":"Wide, locked"}}
+```
+
+After the take, suppose the plan ID is `p1`, the scene already contains video `m7`, and the timeline clip is `c9`. Fill the card with this command.
+
+```json
+{"kind":"command","id":"scene.plan.set","args":{"scene":"sc1","plan":"p1","shot":"m7"}}
+```
+
+Use `c9` for a single-clip export. Leave an unrecorded entry unlinked. Never substitute a placeholder ID or a still image for the video.
+
+### Caption commands
+
+For silent translated text use `subtitles.set {lang,name,show,lines:[{start,end,text}]}` with times in seconds. First inspect the existing lines. This command replaces the language track's entire list, so preserve titles and earlier lines. Set `show:true` for the main language and `false` for other new tracks. Use `caption.add` for an individual title on a known track. Use `dialogue_track` for a recorded cue with voice or `language` with `action:"make_missing"` when the required source and model exist. Read skipped reasons before promising results.
+
+### Project and story commands
+
 Film settings (set once for the whole film; read them first with `inspect` → `film.settings`):
 `command` `project.settings` with any part of `{ kind: 'film'|'series', name, languages: [{ lang, level: 'text'|'text_voice' }]
 (first = main language), story, shotSeconds 1–30, worldSound, roomVoices, caption: { size, place, inExport },
 titles: { intro, episodeCard, credits, creditsText }, director: { autonomy: 'auto'|'end'|'each' } }`. Parts merge; it is one
-undo step. Video size is `project.size`. Titles and the AI director are stored now and used in a later release.
+undo step. Video size is `project.size`. If the settings schema lists `look`, preserve the selected look ID. Use a supported ID from the host when changing it. The clip command `look.apply` is a separate colour adjustment.
 
 Cast and script (`command`; read `film.cast`, `film.lines`, `film.languageStatus` with `inspect`):
 - `cast.add { name, actor ('self' = my avatar, or a scene actor id), linesBy?: { kind: 'agent', name } | { kind: 'owner' }, role?, personality?, arc? }` → character id.
@@ -53,7 +130,7 @@ Cast and script (`command`; read `film.cast`, `film.lines`, `film.languageStatus
 Scenes and links (`command`; read `film.scenes`, `film.links` with `inspect`):
 - `scene.add { name, place?, when?, instructions?, who?: [{ cast, job }], spots?: [{ name, x, z }], sound?: { mode: 'world'|'own', ambience 0–100, steps 0–100 }, episode? }` → scene id;
   `scene.set { scene, ...any of those }` (sound merges), `scene.move { scene, index }`, `scene.remove { scene, confirm }`.
-- `scene.shot { scene, media, remove?, index? }`: a recording (media id) belongs to one scene; record with `scene_id` to do it at once.
+- For new footage, [write and review the plan](#planned-shots) before recording. Use `scene.shot { scene, media, remove?, index? }` for actual scene membership. A video belongs to one scene. A new recording with `scene_id` joins it automatically.
 - Write exact cues with the scene's named spots: put `at` / `to` on the spot's x/z so the sheet shows the spot name.
 - `link.add { from: { media, at }, to: { media, at }, kind: continue|flashback|back|jump|loop, returnAt? (flashback: required), look: cut|blur|fade|old_film }`,
   `link.set { link, ... , returnAt: null to clear }`, `link.remove { link }`. Links are stored and shown in Workflow; playback through links comes later.
@@ -85,6 +162,7 @@ Editor commands used often: `clip.trim`, `clip.move`, `clip.split`, `clip.set` (
 
 ## IDs you must not mix up
 
-- **media id** (`film.media[].id`): the recorded video file.
+- **scene ID** (`film.scenes[].id`) identifies the scene. **Plan ID** (`film.scenes[].plan[].id`) identifies one written entry in that scene.
+- **media ID** (`film.media[].id`) identifies the recording. Use it for `scene.shot.media` and `scene.plan.set`'s `shot`.
 - **clip id** (`film.tracks[].clips[].id`): its placement on the timeline. `export` and
   `dialogue_track` want the **clip id**; a media id answers "Clip not found in this browser project."
