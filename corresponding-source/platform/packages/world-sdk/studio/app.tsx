@@ -48,12 +48,14 @@ import { openAvatarTab } from '../../../apps/web/components/studio/character-edi
 import { createChatStore, sameContext, type StudioChatOptions, type StudioChatStore, type StudioContext } from '../../../apps/web/lib/studio-chat';
 import { setPlatformEnabled } from '../../../apps/web/lib/api';
 import { useStudioFilming } from '../../../apps/web/lib/use-studio-filming';
+import { storage as saveFilm } from '../../../apps/web/lib/video-studio/storage';
+import { emptyFilm, filmSettings, readFilmFile, type FilmLook } from '@genvr/film';
 import { browserStudioStorage, createLabProject, myLabId, createStudioProject, importStudioProject, readStudioProject, STUDIO_PROJECT_BYTES, type StudioProject, type StudioStorage } from '../src/studio-project';
 import { syncStudioAgents, type StudioAgent } from '../src/studio-agents';
 import type { StoreEntry } from '../../../apps/web/lib/store-items';
 import { StudioSaveQueue, flushStudioClose } from '../src/studio-save';
 
-export interface StudioOptions { sharing?: StudioSharing; /** Board M14: publishes shared lab motions to the GenVR community; without it a share is a local preview. */ motionSharing?: MotionSharePublisher; filmExample?: string | false; liveBridge?: LiveStudioOptions; motionLibrary?: AvatarMotionLibrary; userLibrary?: false | { scope: string; storage?: UserAvatarStorage }; presentation?: AvatarPresentationOptions; storage?: StudioStorage; model?: ChatModel; forceWebGL?: boolean; initialProjectId?: string; agents?: (projectId: string) => Promise<StudioAgent[]>; catalog?: { list(): Promise<StoreEntry[]>; asset(id: string): Promise<StudioProject['assets'][number]> };
+export interface StudioOptions { sharing?: StudioSharing; /** Board M14: publishes shared lab motions to the GenVR community; without it a share is a local preview. */ motionSharing?: MotionSharePublisher; filmExample?: string | false; /** Board FL3: folder of the film looks' example films (`<look id>.genvrfilm`); false = start looks empty. Default `/film-looks/`. */ filmLookExamples?: string | false; liveBridge?: LiveStudioOptions; motionLibrary?: AvatarMotionLibrary; userLibrary?: false | { scope: string; storage?: UserAvatarStorage }; presentation?: AvatarPresentationOptions; storage?: StudioStorage; model?: ChatModel; forceWebGL?: boolean; initialProjectId?: string; agents?: (projectId: string) => Promise<StudioAgent[]>; catalog?: { list(): Promise<StoreEntry[]>; asset(id: string): Promise<StudioProject['assets'][number]> };
   /** Board W1: told which world is open (on open, tab change, rename), so a host's own chat knows the place. */
   onContext?: (context: StudioContext) => void;
   /** Board W1: the host's own chat. The chat then shows on every tab and shows the place, its folder and who answers. */
@@ -84,7 +86,7 @@ const download = (project: StudioProject) => {
 };
 
 type BeforeClose = { current: () => Promise<boolean> };
-function Editor({ initial, storage, options, leave, openOther, beforeClose }: { initial: StudioProject; storage: StudioStorage; options: MountedOptions; leave: () => void; /** Open another project (the Lab tab of a world opens a lab project; null = a new one). */ openOther?: (id: string | null) => Promise<void>; beforeClose: BeforeClose }) {
+function Editor({ initial, storage, options, leave, openOther, beforeClose, startFilming = false }: { initial: StudioProject; storage: StudioStorage; options: MountedOptions; leave: () => void; /** Open another project (the Lab tab of a world opens a lab project; null = a new one). */ openOther?: (id: string | null) => Promise<void>; beforeClose: BeforeClose; /** Board FL3: a film started from Pick a style › Films opens on Filming. */ startFilming?: boolean }) {
   const container = useRef<HTMLDivElement>(null), runtime = useRef<GenvrRuntime | null>(null);
   const characterFingerprint = useRef('');
   const speechPlayback = useRef<AvatarSpeechPlayback|null>(null);
@@ -193,7 +195,7 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose }: { 
   const [agentCount, setAgentCount] = useState<number | null>(null);
   const [ready, setReady] = useState(false), [error, setError] = useState<string | null>(null), [saved, setSaved] = useState('Loading');
   const [metadata, setMetadata] = useState(initial), [settings, setSettings] = useState(false), [testing, setTesting] = useState(false);
-  const [tab, setTab] = useState<StudioTab>(initial.lab ? 'lab' : 'build'), [preview, setPreview] = useState(DEFAULT_PREVIEW);
+  const [tab, setTab] = useState<StudioTab>(initial.lab ? 'lab' : startFilming ? 'filming' : 'build'), [preview, setPreview] = useState(DEFAULT_PREVIEW);
   useEffect(()=>{const world=runtime.current;if(!world||!presentationState.display.open)return;const background=presentationState.display.background==='world'&&!presentationState.display.worldId;world.setPresentationBackdrop(background);world.setPaused(!background);return()=>{world.setPresentationBackdrop(false);world.setPaused(tab==='avatar'&&!testing);};},[presentationState.display.open,presentationState.display.background,presentationState.display.worldId,ready]);
   const [logs, setLogs] = useState<LogEntry[]>([]), desktop = useIsDesktop(options.desktopLayout ? 0 : undefined);
   const [savedLayout, setLayout] = useStudioLayout(tab === 'filming' ? 'filming' : 'build');
@@ -561,13 +563,39 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
   // One motion lab (Mohamed, 2026-10-20): Motion lab opens mine, and makes it only the first time.
   const makeLab = async () => { const next = createLabProject(newLabData()); await storage.write(next); return next; };
   const openMyLab = async () => { const id = myLabId(await storage.list()); setProject(id ? await storage.read(id) : await makeLab()); setError(null); };
+  const [filmStart, setFilmStart] = useState<string | null>(null);
   const create = async ({ style, worldKind, play }: CreationOptions) => {
     const next = createStudioProject(style, worldKind, play); await storage.write(next); setProject(next);
+  };
+  // Board FL3: Pick a style › Films. A plain place with no placed items, and an empty film whose look is
+  // saved in Film settings; it opens on Filming. Nothing is generated until the person asks.
+  const createFilm = async (look: FilmLook) => {
+    const next = { ...createStudioProject('blocky', 'empty'), title: `${look.name} film` };
+    // The look's example film opens straight in the editor (like Open project file); without one, the film starts empty.
+    let film = emptyFilm(), assets: Array<{ id: string; blob: Blob }> = [];
+    const folder = options.filmLookExamples === false ? null : options.filmLookExamples ?? '/film-looks/';
+    if (folder) try {
+      const response = await fetch(`${folder}${look.id}.genvrfilm`);
+      if (response.ok) {
+        const example = readFilmFile(new Uint8Array(await response.arrayBuffer()));
+        film = example.project; assets = example.assets.map(a => ({ id: a.id, blob: new Blob([a.bytes as BlobPart], { type: a.type }) }));
+      }
+    } catch { /* No example: an empty film in this look. */ }
+    film.settings = { ...filmSettings(film), name: filmSettings(film).name || next.title, look: look.id };
+    // Screen films (FL7) without an example: a short post is tall 9:16 with big captions; the first recording sets the size anyway.
+    if (look.group === 'screen' && !film.media.length && look.id === 'screen-short-post') {
+      film.size = { width: 1080, height: 1920 };
+      film.settings = { ...film.settings, caption: { ...film.settings.caption, size: 'large' } };
+    }
+    await saveFilm(`sdk-studio:${next.id}`, { project: film, assets });
+    // Look films are edited, not shot in the 3D world: open the Edit workspace.
+    try { localStorage.setItem('genvr-film-workspace', 'edit'); } catch { /* Optional storage. */ }
+    await storage.write(next); setFilmStart(next.id); setProject(next);
   };
   const previewId = new URLSearchParams(location.search).get('studioPreview');
   if (previewId) return <PlayerPreview id={previewId} storage={storage} options={options} />;
   if (!project) beforeClose.current = async () => true;
-  return project ? <Editor key={project.id} initial={project} storage={storage} options={options} beforeClose={beforeClose} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
+  return project ? <Editor key={project.id} initial={project} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
     openOther={async id => { if (id) { setProject(await storage.read(id)); return; } setProject(await makeLab()); }} /> : options.onHome ? <div className="min-h-dvh bg-paper text-ink">{error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}</div> : <div className="min-h-dvh bg-paper text-ink">
     <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-ink/10 bg-surface px-4 py-2">
       <strong>Genvr Studio</strong>
@@ -581,7 +609,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
       catch (error) { setError(message(error)); }
     }} />
     {error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}
-    <CreateFlow onCreate={create} onImport={() => picker.current?.click()} />
+    <CreateFlow onCreate={create} onCreateFilm={createFilm} onImport={() => picker.current?.click()} />
   </div>;
 }
 

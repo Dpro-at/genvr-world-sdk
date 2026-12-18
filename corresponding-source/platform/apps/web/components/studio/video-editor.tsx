@@ -30,6 +30,8 @@ import { sceneSelection, useChosenEpisode, useChosenCue, useChosenLink, useScene
 import { LinePanel } from './film/line-panel';
 import { LinkPanel } from './film/link-panel';
 import { SoundClipPanel } from './film/sound-clip-panel';
+import { ScreenPanel, isScreenFilm } from './film/screen-panel';
+import { ScreenLaneHeads, ScreenLanes } from './film/screen-lanes';
 import { WorkflowShotInspector } from './film/workflow-view';
 import { useStudioHost } from '../../lib/studio-host';
 import { SceneVoice } from './film/scene-voice';
@@ -281,7 +283,8 @@ export function VideoEditor({ filming }: { filming: StudioFilming }) {
   };
   const width = Math.max(600, (studio.length + 5) * zoom);
   const monitors = <div className="flex h-full w-full bg-black">
-    {workspace === 'edit' ? <SourceMonitor filming={filming} /> : null}
+    {/* Source shows only while a recording is open in it (Open in Shots); Program takes the full width otherwise. */}
+    {workspace === 'edit' && studio.source && project.media.some((m) => m.id === studio.source?.media) ? <SourceMonitor filming={filming} /> : null}
     <div className="relative flex min-w-0 flex-1">
       <ProgramMonitor filming={filming} canvas={canvas} time={playhead} playing={running} play={() => void play(false)}
         stop={() => cancel.current?.abort()} scrub={showFrame} />
@@ -411,6 +414,7 @@ export function VideoEditor({ filming }: { filming: StudioFilming }) {
               </details>
             </div>
             {above.map((track) => <TrackHeader key={track.id} filming={filming} track={track} height={heightOf(track)} onResize={resize(track.kind)} onToggleSize={toggleSize(track.kind)} />)}
+            {isScreenFilm(project) ? <ScreenLaneHeads /> : null}
             {divider}
             {below.map((track) => <TrackHeader key={track.id} filming={filming} track={track} height={heightOf(track)} onResize={resize(track.kind)} onToggleSize={toggleSize(track.kind)} />)}
             <div className="flex items-center gap-1 px-2 py-1.5 text-[10px]" style={{ color: TL.dim }}>Add
@@ -425,6 +429,7 @@ export function VideoEditor({ filming }: { filming: StudioFilming }) {
               <Ruler project={project} zoom={zoom} width={width} range={inOut} onScrub={scrubFrom} onDrag={(e) => { if (e.buttons & 1 && !running) showFrame(seconds(e.clientX)); }} />
             </div>
             {above.map(lane)}
+            {isScreenFilm(project) ? <ScreenLanes filming={filming} zoom={zoom} width={width} /> : null}
             {divider}
             {below.map(lane)}
             <div style={{ left: playhead * zoom }} className="pointer-events-none absolute inset-y-0 z-10 w-px" data-film-id="film.timeline.playhead">
@@ -467,13 +472,15 @@ export function VideoSceneInspector({ filming }: { filming: StudioFilming }) {
   const chosenLink = useChosenLink(), linkOpen = !castOpen && !sceneOpen && Boolean(chosenLink && filming.studio.project.links?.some((l) => l.id === chosenLink));
   const chosenCue = useChosenCue(), cueOpen = !castOpen && !sceneOpen && !linkOpen && Boolean(chosenCue);
   const soundClip = filming.studio.project.tracks.find((t) => t.kind === 'sound' && t.clips.some((c) => c.id === filming.studio.selected)) ? filming.studio.selected : null;
-  const head = castOpen ? { title: 'Character', icon: Users } : episodeOpen ? { title: 'Episode', icon: Film } : linkOpen ? { title: 'Link', icon: ArrowLeftRight } : cueOpen ? { title: 'Line', icon: Mic } : soundClip && !sceneOpen && !flowOpen ? { title: 'Sound', icon: Volume2 } : sceneOpen ? { title: 'Scene sheet', icon: Clapperboard } : flowOpen ? { title: 'Shot', icon: Camera } : INSPECTOR_TITLE[workspace] ?? INSPECTOR_TITLE.shoot!, HeadIcon = head.icon;
+  const head = castOpen ? { title: 'Character', icon: Users } : episodeOpen ? { title: 'Episode', icon: Film } : linkOpen ? { title: 'Link', icon: ArrowLeftRight } : cueOpen ? { title: 'Line', icon: Mic } : (workspace === 'shoot' || workspace === 'edit') && !filming.studio.selected && !sceneOpen && !flowOpen && !soundClip && isScreenFilm(filming.studio.project) ? { title: 'Screen film', icon: Camera } : soundClip && !sceneOpen && !flowOpen ? { title: 'Sound', icon: Volume2 } : sceneOpen ? { title: 'Scene sheet', icon: Clapperboard } : flowOpen ? { title: 'Shot', icon: Camera } : INSPECTOR_TITLE[workspace] ?? INSPECTOR_TITLE.shoot!, HeadIcon = head.icon;
   const body = castOpen ? <CastInspector filming={filming} /> : episodeOpen ? <EpisodePanel filming={filming} /> : sceneOpen ? <SceneInspector filming={filming} />
     : linkOpen ? <LinkPanel filming={filming} linkId={chosenLink!} onClose={() => sceneSelection.setLink(null)} />
     : cueOpen ? <LinePanel filming={filming} cueId={chosenCue!.id} {...(chosenCue!.media ? { shotMedia: chosenCue!.media } : {})} onClose={() => sceneSelection.setCue(null)} />
     : flowOpen ? <WorkflowShotInspector filming={filming} />
     : soundClip ? <SoundClipPanel filming={filming} clipId={soundClip} onClose={() => filming.studio.select(null)} />
     : workspace === 'captions' ? <CaptionsTable filming={filming} />
+    // Screen films (FL7b): with nothing selected, Shoot and Edit show the recordings, zoom, pointer and frame.
+    : (workspace === 'shoot' || workspace === 'edit') && !filming.studio.selected && isScreenFilm(filming.studio.project) ? <ScreenPanel filming={filming} />
     // Design v11: Transitions and Colour open that section of the selected shot; with no shot chosen they keep their list.
     : (workspace === 'transitions' || workspace === 'colour') && shotChosen ? <InspectorBody filming={filming} mode="clip" focus={workspace === 'transitions' ? 'transition' : 'colour'} />
     : workspace === 'transitions' ? <TransitionsWorkspace filming={filming} />

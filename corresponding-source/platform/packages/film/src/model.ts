@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { FilmCamera, FilmCueVoice } from '@genvr/contracts';
+import { LookId } from './looks.js';
+import { FilmScreen, MediaScreen } from './screen.js';
 
 /** Limits stay as in the first Studio Filming version until the owner raises them (FILM-02 plan, question 1). */
 export const LIMITS = {
@@ -38,6 +40,8 @@ export const Media = z.object({
   camera: FilmCamera.nullable(), cues: z.array(SceneCue).max(LIMITS.cues),
   /** A video recording that carries the world's sound (FILM-08); older recordings are silent. */
   hasSound: z.boolean().optional(),
+  /** A screen recording from Girru (FL7): its device, pointer track and steps. */
+  screen: MediaScreen.optional(),
 }).strict();
 export type Media = z.infer<typeof Media>;
 
@@ -152,6 +156,8 @@ export const FilmSettings = z.object({
   titles: z.object({ intro: z.boolean(), episodeCard: z.boolean(), credits: z.boolean(), creditsText: z.string().max(2000) }).strict(),
   /** How much the AI director decides alone. */
   director: z.object({ autonomy: z.enum(['auto', 'end', 'each']) }).strict(),
+  /** The film's look (see `FILM_LOOKS`): how its pictures, motion and voices are made. Absent or '': none chosen. */
+  look: LookId.optional(),
 }).strict();
 export type FilmSettings = z.infer<typeof FilmSettings>;
 export const DEFAULT_FILM_SETTINGS: FilmSettings = {
@@ -205,6 +211,15 @@ export const SceneSound = z.object({ mode: z.enum(['world', 'own']), ambience: z
 export type SceneSound = z.infer<typeof SceneSound>;
 export const DEFAULT_SCENE_SOUND: SceneSound = { mode: 'world', ambience: 56, steps: 80 };
 /** A scene (FILM-C1, boards 7 and 8): its shots, who is in it and their job, the director's instructions, spots, sound. */
+/**
+ * A planned shot (board FL4): the director's written plan of one shot, made before anything is recorded or
+ * generated: what happens, how long, how the camera sees it. `shot` is the recording that fills it, once made.
+ */
+export const PlannedShot = z.object({
+  id, name: z.string().min(1).max(60), action: z.string().max(600), seconds: z.number().finite().min(0.5).max(180),
+  camera: z.string().max(120).optional(), shot: id.optional(),
+}).strict();
+export type PlannedShot = z.infer<typeof PlannedShot>;
 export const Scene = z.object({
   id, name: z.string().min(1).max(60), place: z.string().max(120), when: z.string().max(60),
   instructions: z.string().max(2000),
@@ -214,6 +229,8 @@ export const Scene = z.object({
   spots: z.array(NamedSpot).max(20),
   sound: SceneSound,
   episode: z.number().int().min(1).max(200).default(1),
+  /** Board FL4: the scene's planned shots in story order, before they are recorded or generated. */
+  plan: z.array(PlannedShot).max(50).optional(),
 }).strict();
 export type Scene = z.infer<typeof Scene>;
 /**
@@ -303,6 +320,8 @@ export const FilmProject = z.object({
   /** Episodes of a series (FILM-E1) and the AI director's run (FILM-E3). */
   episodes: z.array(Episode).max(200).optional(),
   director: DirectorRun.optional(),
+  /** Screen films (FL7b): zooms on the film's clock, the pointer look and the device frame. */
+  screen: FilmScreen.optional(),
 }).strict();
 export type FilmProject = z.infer<typeof FilmProject>;
 

@@ -14,3 +14,10 @@
 | world-top.webp | World: 2D top-down | 08-world-2d-top.webp |
 
 To replace one, resize the new original to 512 px (WebP, quality about 80) and keep the file name.
+
+## Film looks (`looks/`)
+
+One 384 x 384 WebP (quality 74) per film look, named by the look id in `@genvr/film` `FILM_LOOKS`, shown on the
+Films side of the create page. The pictures are not in the repository yet: each is added once its origin and licence
+are confirmed. Until then a card shows a plain tile with the look's name (Screen looks draw their own cover).
+To add one, resize the original to 384 px, save it as `looks/<id>.webp` and remove it from the ignore list below.

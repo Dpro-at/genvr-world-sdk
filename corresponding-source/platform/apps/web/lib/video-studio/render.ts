@@ -1,6 +1,7 @@
 import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle, duckGain, filmSettings, fadeGain, filmLength, particlesAt, type ParticleKind, fromSeconds, missingAssets, previousClip, resolveAt, toSeconds, transitionWindow, type CaptionClip, type EffectClip, type TransitionSpec, type FilmProject, type Media, type MediaClip, type Track } from '@genvr/film';
 import { compositorFor, type FilmCompositor, type Layer, type MediaLayer } from './compositor';
 import { drawTitle } from './titles-draw';
+import { drawScreen, screenViewAt, type ScreenView } from './screen-draw';
 import type { Asset } from './model';
 
 function event(target: EventTarget, name: string, signal: AbortSignal): Promise<void> {
@@ -136,6 +137,8 @@ export function layersAt(project: FilmProject, at: number): PlanLayer[] {
 /** Every recording that must play or be seeked at a moment (both sides of a transition included). */
 const videoPlans = (layers: PlanLayer[]): MediaPlan[] =>
   layers.flatMap((l) => l.kind === 'media' ? [l] : l.kind === 'transition' ? [l.a, l.b] : []);
+/** Zoom, pointer and frame of a screen recording on top (FL7b), or null. */
+const screenAt = (project: FilmProject, layers: PlanLayer[], at: number) => screenViewAt(project, videoPlans([...layers].reverse())[0], at);
 /** The top picture layer as a segment, for dialogue captions. */
 const topSegment = (layers: PlanLayer[], at: number): Segment | undefined => {
   const top = videoPlans([...layers].reverse())[0];
@@ -149,12 +152,13 @@ const rgba = (hex: string, opacity: number) => `rgba(${parseInt(hex.slice(1, 3),
 type CaptionLook = { size: 'small' | 'medium' | 'large'; place: 'bottom' | 'top' };
 const CAPTION_SCALE = { small: 0.75, medium: 1, large: 1.35 } as const;
 function drawFrame(ctx: CanvasRenderingContext2D, picture: HTMLCanvasElement | HTMLVideoElement | undefined, lines: string[], style: SubtitleStyle = DEFAULT_SUBTITLE_STYLE,
-  look: CaptionLook = { size: 'medium', place: 'bottom' }) {
+  look: CaptionLook = { size: 'medium', place: 'bottom' }, screen: ScreenView | null = null) {
   const canvas = ctx.canvas;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   const w0 = picture instanceof HTMLVideoElement ? picture.videoWidth : picture?.width ?? 0;
   const h0 = picture instanceof HTMLVideoElement ? picture.videoHeight : picture?.height ?? 0;
-  if (picture && w0) {
+  if (picture && w0 && screen) drawScreen(ctx, picture, w0, h0, screen);
+  else if (picture && w0) {
     const ratio = Math.min(canvas.width / w0, canvas.height / h0);
     const w = w0 * ratio, h = h0 * ratio;
     ctx.drawImage(picture, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
@@ -407,7 +411,7 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
       const playing = new Set([...live].map((id) => videos.get(id)));
       for (const [id, video] of videos) if (!live.has(id)) { stalled.delete(id); if (!playing.has(video) && !video.paused) video.pause(); }
       if (clipGain.size) { const level = soundOf(layers, at); for (const [id, gain] of clipGain) gain.gain.setTargetAtTime(level.get(id) ?? 0, audio!.currentTime, 0.02); }
-      drawFrame(ctx, await picture(compositor, layers, videos, sizeOf(canvas)), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption); progress(at);
+      drawFrame(ctx, await picture(compositor, layers, videos, sizeOf(canvas)), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption, screenAt(project, layers, at)); progress(at);
       if (levels && meters.size) {
         const data = new Float32Array(1024), out: Record<string, number> = {};
         for (const [lane, node] of meters) { node.getFloatTimeDomainData(data); let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v)); out[lane] = 20 * Math.log10(peak || 1e-6); }
@@ -487,7 +491,7 @@ async function drawOnce(project: FilmProject, assets: Asset[], canvas: HTMLCanva
   const live = new Set(project.tracks.flatMap((t) => t.clips.map((c) => c.id)));
   for (const id of [...still.keys()]) if (!live.has(id)) dropStill(id, compositor);
   for (const id of [...still.keys()]) if (still.size > STILL_VIDEOS && !videos.has(id)) dropStill(id, compositor);
-  drawFrame(ctx, await picture(compositor, layers, videos, sizeOf(canvas)), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption);
+  drawFrame(ctx, await picture(compositor, layers, videos, sizeOf(canvas)), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption, screenAt(project, layers, at));
 }
 
 /** A PNG of the film at one moment (MCP `frame`). */

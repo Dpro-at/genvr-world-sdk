@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FilmCamera, FilmWorkspace } from '@genvr/contracts';
 import {
-  FilmSession, LIMITS, emptyFilm, filmLength, fromSeconds, migrate, missingAssets, neededAssets, readFilmFile, toSeconds, writeFilmFile,
+  FilmSession, LIMITS, PointerFile, StepsFile, emptyFilm, mediaScreen, filmLength, fromSeconds, migrate, missingAssets, neededAssets, readFilmFile, toSeconds, writeFilmFile,
   type BatchResult, type BatchStep, type Media, type RunResult,
 } from '@genvr/film';
 import { cueToSeconds, cueToTicks, validateCues, type Asset, type SceneCue } from './model';
@@ -195,6 +195,49 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
     return { media: media.id, clip: placed.result };
   };
 
+  /**
+   * A screen recording from Girru (FL7): the video and, when given, its pointer file (`*.pointer.json`) and steps file
+   * (`*.steps.json`). The first recording of a film sets the video size from the device (upright phone: 9:16).
+   * Then zooms are made from the clicks and, with a steps file, scenes, planned shots and English captions.
+   * One undo step for the whole import.
+   */
+  const addScreenRecording = async (files: File[]) => {
+    if (!loaded()) throw new Error('Wait for your project to load before adding a recording.');
+    const video = files.find((f) => f.type.startsWith('video/'));
+    if (!video) throw new Error('Choose the video of the recording (and its .pointer.json and .steps.json files).');
+    const readJson = async (file: File | undefined) => file ? JSON.parse(await file.text()) as unknown : undefined;
+    const pointerRaw = await readJson(files.find((f) => /\.pointer\.json$/i.test(f.name)));
+    const stepsRaw = await readJson(files.find((f) => /\.steps\.json$/i.test(f.name)));
+    const pointer = pointerRaw === undefined ? undefined : PointerFile.safeParse(pointerRaw);
+    const steps = stepsRaw === undefined ? undefined : StepsFile.safeParse(stepsRaw);
+    const why = (r: { error: { issues: Array<{ message: string }> } }) => r.error.issues[0]?.message ?? '';
+    if (pointer && !pointer.success) throw new Error(`The pointer file is not a Girru pointer file (v1). ${why(pointer)}`.trim());
+    if (steps && !steps.success) throw new Error(`The steps file is not a Girru steps file (v1). ${why(steps)}`.trim());
+    if (currentAssets.current.reduce((n, a) => n + a.blob.size, video.size) > LIMITS.mediaBytes) throw new Error('Project media limit is 128 MB; record a shorter part.');
+    const seconds = await mediaDuration(video, new AbortController().signal);
+    const probe = document.createElement('video'); probe.muted = true; const url = URL.createObjectURL(video);
+    const size = await new Promise<{ w: number; h: number }>((ok) => { probe.onloadedmetadata = () => ok({ w: probe.videoWidth || 1920, h: probe.videoHeight || 1080 }); probe.onerror = () => ok({ w: 1920, h: 1080 }); probe.src = url; });
+    URL.revokeObjectURL(url);
+    const fallback = { kind: size.h > size.w ? 'phone' as const : 'laptop' as const, w: size.w, h: size.h, orientation: size.h > size.w ? 'portrait' as const : 'landscape' as const };
+    const screen = mediaScreen(pointer?.success ? pointer.data : undefined, steps?.success ? steps.data : undefined, fallback, seconds);
+    const asset = crypto.randomUUID(), next = [...currentAssets.current, { id: asset, blob: video }];
+    currentAssets.current = next; setAssets(next);
+    const media: Media = { id: crypto.randomUUID(), kind: 'video', asset, name: video.name.replace(/\.[^.]+$/, '').slice(0, 120) || 'Recording', duration: fromSeconds(seconds), camera: null, cues: [], screen };
+    const first = !project.media.some((m) => m.kind === 'video');
+    const upright = screen.device.orientation === 'portrait';
+    const stepsList: BatchStep[] = [
+      ...(first ? [{ id: 'project.size', args: upright ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 } }] : []),
+      { id: 'media.add', args: { media } },
+      ...(screen.pointer.some((e) => e.kind === 'down') ? [{ id: 'screen.zoom.auto', args: { media: media.id } }] : []),
+      ...(screen.steps.length ? [{ id: 'screen.steps.apply', args: { media: media.id } }] : []),
+    ];
+    const done = film.current.batch(stepsList, { label: `Add recording ${media.name}` });
+    if (!done.ok) throw new Error(`Step ${done.failed.index + 1} (${done.failed.id}): ${done.failed.reason}`);
+    setMessage(`${media.name} added${screen.steps.length ? ' with its scenes and captions' : ''}${screen.pointer.length ? ', zooms made from its clicks' : ''}.`);
+    setOpen(true);
+    return media.id;
+  };
+
   /** A spoken voice for one language (FILM-12b): its sound file becomes that language's voice track, one undo step. */
   const addVoice = async (lang: string, name: string, blob: Blob, options: { start?: number; append?: boolean } = {}) => {
     const seconds = await mediaDuration(blob, new AbortController().signal);
@@ -269,7 +312,7 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
     workspace, setWorkspace, source, setSource, guides, setGuides, ungraded, setUngraded, levels, setLevels,
     run, batch, must, open, setOpen, mode, setMode, plan, setPlan, rendering, setRendering, previewing, setPreviewing,
     snapshot: () => ({ project: film.current.project, assets: currentAssets.current }), isRendering: () => renderBusy.current,
-    addRecording, addAudio, addSound, addVoice, addActorVoice, downloadFile, openFile, restorePrevious, previous, message, setMessage, ready, flush,
+    addRecording, addScreenRecording, addAudio, addSound, addVoice, addActorVoice, downloadFile, openFile, restorePrevious, previous, message, setMessage, ready, flush,
     undoLabel: film.current.history.undoLabel, redoLabel: film.current.history.redoLabel,
   };
 }
