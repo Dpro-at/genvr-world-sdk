@@ -104,7 +104,7 @@ export function describe(project: FilmProject) {
     ...(project.looks ? { looks: Object.keys(project.looks) } : {}),
     tracks: project.tracks.map((t) => ({ id: t.id, kind: t.kind, name: t.name, ...(t.lang ? { lang: t.lang } : {}), locked: t.locked, muted: t.muted, solo: t.solo, hidden: t.hidden,
       clips: t.clips.map((c) => ({ ...c, startSeconds: s(c.start), endSeconds: s(end(c)), ...(c.type === 'media' ? { inSeconds: s(c.in) } : {}) })) })),
-    media: project.media.map((m) => ({ id: m.id, kind: m.kind, name: m.name, seconds: s(m.duration), camera: m.camera?.preset ?? null, hasSound: m.hasSound ?? false,
+    media: project.media.map((m) => ({ id: m.id, kind: m.kind, name: m.name, seconds: s(m.duration), camera: m.camera?.preset ?? null, hasSound: m.hasSound ?? false, ...(m.picture ? { picture: m.picture.move } : {}),
       cues: m.cues.map((c) => ({ ...c, start: s(c.start), end: s(c.end) })) })),
     markers: project.markers.map((m) => ({ ...m, seconds: s(m.at) })),
     draft: project.draft.map((c) => ({ ...c, start: s(c.start), end: s(c.end) })),
@@ -816,7 +816,7 @@ export const COMMANDS: CommandSpec[] = [
   // it and reports its steps. Approving a waiting step is the owner's (host-only); pause and stop are for both.
   {
     id: 'director.start', label: 'Start AI director', group: 'Project', journal: true,
-    args: DirectorRun.pick({ idea: true, kind: true, episodes: true, minutes: true, autonomy: true }).strict(),
+    args: DirectorRun.pick({ idea: true, kind: true, episodes: true, minutes: true, autonomy: true, category: true, world: true, look: true, skill: true }).strict(),
     enabled: (st) => st.project.director && ['running', 'waiting_for_agent', 'paused'].includes(st.project.director.status) ? 'A director run is already going; stop it first.' : null,
     run: (d, a, x) => { d.director = DirectorRun.parse({ ...a, id: x.id(), status: 'waiting_for_agent', steps: [], started: Date.now() }); return d.director.id; },
   },

@@ -101,6 +101,14 @@ export const FilmStudioOperation = z.discriminatedUnion('kind', [
     scene_id: studioId.optional() }).strict(),
   /** Speak one language's subtitles with its free voice onto its voice track (FILM-12b). */
   z.object({ kind: z.literal('sound_import'), name: z.string().min(1).max(120), mime: z.enum(['audio/wav', 'audio/mpeg', 'audio/ogg', 'audio/mp4', 'audio/webm', 'audio/flac', 'audio/aac']), data: z.string().min(4).max(11184812).regex(/^[A-Za-z0-9+/]+={0,2}$/) }).strict(),
+  /**
+   * A picture shot (board FL4): a PNG, JPEG or WebP picture (base64, up to 8 MB) made into a short silent shot with a slow
+   * camera move, placed at the end of the film. `scene_id` puts it in that scene; `plan_id` fills that planned shot.
+   * It is made in real time, so the Studio must stay visible for `seconds`.
+   */
+  z.object({ kind: z.literal('picture_import'), name: z.string().min(1).max(120), mime: z.enum(['image/png', 'image/jpeg', 'image/webp']),
+    data: z.string().min(4).max(11184812).regex(/^[A-Za-z0-9+/]+={0,2}$/), move: z.enum(['in', 'out', 'left', 'right', 'still']).default('in'),
+    seconds: z.number().finite().min(1).max(30).default(4), scene_id: studioId.optional(), plan_id: studioId.optional() }).strict(),
   z.object({ kind: z.literal('dialogue_voice'), cue_id: studioId, voice_id: z.string().uuid(), language: z.string().max(8), shot_id: studioId.optional() }).strict(),
   z.object({ kind: z.literal('dialogue_track'), cue_id: studioId, shot_id: studioId, language: z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/), start: z.number().min(0).max(3600).optional(), append: z.boolean().default(false) }).strict(),
   z.object({ kind: z.literal('dialogue_preview'), cue_id: studioId, shot_id: studioId.optional() }).strict(),

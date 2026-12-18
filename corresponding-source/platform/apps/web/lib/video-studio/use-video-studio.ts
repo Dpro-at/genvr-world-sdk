@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { FilmCamera, FilmWorkspace } from '@genvr/contracts';
 import {
   FilmSession, LIMITS, PointerFile, StepsFile, emptyFilm, mediaScreen, filmLength, fromSeconds, migrate, missingAssets, neededAssets, readFilmFile, toSeconds, writeFilmFile,
-  type BatchResult, type BatchStep, type Media, type RunResult,
+  type BatchResult, type BatchStep, type Media, type PictureMove, type RunResult,
 } from '@genvr/film';
 import { cueToSeconds, cueToTicks, validateCues, type Asset, type SceneCue } from './model';
 import { backupOnce, storage } from './storage';
 import { mediaDuration } from './render';
+import { bakePicture } from './picture-shot';
 
 /**
  * The Studio Filming project in this browser: a film (`@genvr/film`) edited only through its
@@ -201,6 +202,39 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
    * Then zooms are made from the clicks and, with a steps file, scenes, planned shots and English captions.
    * One undo step for the whole import.
    */
+  /**
+   * A picture shot (board FL4): the picture becomes a short silent shot with a slow camera move, placed at the end of
+   * the film. With a scene it joins that scene; with a planned shot of it, it fills that planned shot. One undo step.
+   */
+  const addPictureShot = async (file: Blob, options: { name?: string; move?: PictureMove; seconds?: number; scene?: string; plan?: string } = {}) => {
+    if (!loaded()) throw new Error('Wait for your project to load before adding a picture.');
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Choose a PNG, JPEG or WebP picture.');
+    if (file.size > 20 * 1024 * 1024) throw new Error('Choose a picture up to 20 MB.');
+    const move = options.move ?? 'in', seconds = Math.min(30, Math.max(1, options.seconds ?? 4));
+    const scene = options.scene ? project.scenes?.find((s) => s.id === options.scene) : undefined;
+    if (options.scene && !scene) throw new Error('Scene not found.');
+    const planned = options.plan ? scene?.plan?.find((p) => p.id === options.plan) : undefined;
+    if (options.plan && !planned) throw new Error('Planned shot not found.');
+    setMessage('Making the picture shot…');
+    const video = await bakePicture(file, move, seconds, project.size, new AbortController().signal);
+    if (currentAssets.current.reduce((n, a) => n + a.blob.size, file.size + video.size) > LIMITS.mediaBytes) throw new Error('Project media limit is 128 MB.');
+    const picture = crypto.randomUUID(), asset = crypto.randomUUID();
+    const next = [...currentAssets.current, { id: picture, blob: file }, { id: asset, blob: video }];
+    currentAssets.current = next; setAssets(next);
+    const name = (options.name ?? planned?.name ?? (file instanceof File ? file.name.replace(/\.[^.]+$/, '') : '')).slice(0, 120) || 'Picture';
+    const media: Media = { id: crypto.randomUUID(), kind: 'video', asset, name, duration: fromSeconds(seconds), camera: null, cues: [], picture: { asset: picture, move } };
+    const steps: BatchStep[] = [
+      { id: 'media.add', args: { media } },
+      ...(scene ? [{ id: 'scene.shot', args: { scene: scene.id, media: media.id } }] : []),
+      ...(scene && planned ? [{ id: 'scene.plan.set', args: { scene: scene.id, plan: planned.id, shot: media.id } }] : []),
+    ];
+    const done = film.current.batch(steps, { label: `Picture shot ${name}`, atomic: true });
+    if (!done.ok) throw new Error(`Step ${done.failed.index + 1} (${done.failed.id}): ${done.failed.reason}`);
+    setMessage(`${name} added as a ${seconds} s picture shot${planned ? ` for “${planned.name}”` : scene ? ` in ${scene.name}` : ''}.`);
+    setOpen(true);
+    return media.id;
+  };
+
   const addScreenRecording = async (files: File[]) => {
     if (!loaded()) throw new Error('Wait for your project to load before adding a recording.');
     const video = files.find((f) => f.type.startsWith('video/'));
@@ -312,7 +346,7 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
     workspace, setWorkspace, source, setSource, guides, setGuides, ungraded, setUngraded, levels, setLevels,
     run, batch, must, open, setOpen, mode, setMode, plan, setPlan, rendering, setRendering, previewing, setPreviewing,
     snapshot: () => ({ project: film.current.project, assets: currentAssets.current }), isRendering: () => renderBusy.current,
-    addRecording, addScreenRecording, addAudio, addSound, addVoice, addActorVoice, downloadFile, openFile, restorePrevious, previous, message, setMessage, ready, flush,
+    addRecording, addPictureShot, addScreenRecording, addAudio, addSound, addVoice, addActorVoice, downloadFile, openFile, restorePrevious, previous, message, setMessage, ready, flush,
     undoLabel: film.current.history.undoLabel, redoLabel: film.current.history.redoLabel,
   };
 }

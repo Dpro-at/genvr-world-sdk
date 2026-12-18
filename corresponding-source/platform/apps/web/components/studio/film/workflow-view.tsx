@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Camera, ChevronDown, ChevronUp, ChevronsDownUp, Clapperboard, GripVertical, Search, FolderInput, Info, LayoutGrid, Link2, MapPin, Minus, PanelRight, Plus, Undo2, Users, Workflow, X } from 'lucide-react';
-import { filmSettings, toSeconds, type FilmProject, type Media, type PlannedShot, type ShotLink } from '@genvr/film';
+import { ArrowRight, Camera, ImageIcon, ChevronDown, ChevronUp, ChevronsDownUp, Clapperboard, GripVertical, Search, FolderInput, Info, LayoutGrid, Link2, MapPin, Minus, PanelRight, Plus, Undo2, Users, Workflow, X } from 'lucide-react';
+import { filmSettings, toSeconds, type FilmProject, type Media, type PictureMove, type PlannedShot, type ShotLink } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { sceneSelection, useWorkflowShot } from '../../../lib/video-studio/scene-selection';
 import { stripOf, useJob } from '../../../lib/video-studio/thumbs';
@@ -18,6 +18,8 @@ const input = 'mt-1 w-full rounded-md border border-ink/10 bg-paper px-2 py-1.5 
 const num = 'w-16 rounded-md border border-ink/10 bg-paper px-1.5 py-1 font-mono text-xs';
 const KINDS: Array<[ShotLink['kind'], string]> = [['continue', 'Continue'], ['flashback', 'Flashback'], ['back', 'Back to start'], ['jump', 'Jump to end'], ['loop', 'Loop']];
 const LOOKS: Array<[ShotLink['look'], string]> = [['cut', 'Cut'], ['blur', 'Dream blur'], ['fade', 'Fade'], ['old_film', 'Old film']];
+/** Board FL4: how the camera moves over a picture shot. */
+const MOVES: Array<[PictureMove, string]> = [['in', 'Move closer'], ['out', 'Move back'], ['left', 'Pan left'], ['right', 'Pan right'], ['still', 'Hold still']];
 const DOTS = ['#8B7CF6', '#38BDF8', '#F59E0B', '#34D399', '#F472B6', '#F87171', '#A3E635', '#FB923C'];
 const clock = (s: number) => `${Math.floor(s / 60)}:${Math.round(s % 60).toString().padStart(2, '0')}`;
 
@@ -234,6 +236,7 @@ export function WorkflowView({ filming }: { filming: StudioFilming }) {
               onContextMenu={(e) => setContext(shotMenu(c.media, atPointer(e)))} title={[...(scene?.plan ?? []).filter((p) => p.shot === c.media).map((p) => `${p.name}: ${p.action}`), 'Click = details · drag = reorder or move · right-click = more'].join('\n')}
               className={`relative block h-full w-full overflow-hidden rounded-lg bg-paper text-left shadow-sm ${sel ? 'border-[3px] border-ink' : 'border border-ink/15 hover:ring-1 hover:ring-ink/40'}`}>
               <CardPicture media={m} blob={studio.assets.find((a) => a.id === m.asset)?.blob} />
+              {m.picture ? <span title={`Picture shot · ${MOVES.find(([k]) => k === m.picture!.move)?.[1] ?? ''}`} className="absolute left-1 top-1 flex items-center gap-0.5 rounded bg-black/70 px-1 font-mono text-[9px] font-bold text-white"><ImageIcon className="size-2.5" />picture</span> : null}
               {more ? <span title={`${more} more link${more === 1 ? '' : 's'} — choose the shot to see them`} className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 font-mono text-[9px] font-bold text-sky-300">↗{more}</span> : null}
               {small ? null : <><span className="block truncate px-2 pt-1 text-xs font-bold">{m.name}</span>
                 <span className="flex items-center gap-1 px-2 font-mono text-[10px] text-ink/55">{toSeconds(m.duration).toFixed(0)} s · {m.camera?.preset ?? 'player'}<span className="flex-1" />
@@ -281,6 +284,16 @@ function PlanForm({ filming, scene, plan, close }: { filming: StudioFilming; sce
     const r = plan ? studio.run('scene.plan.set', { scene, plan: plan.id, ...fields }) : studio.run('scene.plan.add', { scene, ...fields });
     if (r.ok) close(); else studio.setMessage(r.reason); };
   const remove = () => { const r = studio.run('scene.plan.remove', { scene, plan: plan!.id }); if (r.ok) close(); else studio.setMessage(r.reason); };
+  // Board FL4: a still picture fills this planned shot (or, for a new one, joins the scene) with a slow camera move.
+  const [move, setMove] = useState<PictureMove>('in');
+  const [making, setMaking] = useState(false);
+  const picked = (file: File | undefined) => {
+    if (!file) return;
+    setMaking(true);
+    studio.addPictureShot(file, { move, seconds: Math.min(30, Math.max(1, d.seconds)), scene, ...(plan ? { plan: plan.id } : { name: d.name.trim() || undefined }) })
+      .then(() => close(), (e: unknown) => studio.setMessage(e instanceof Error ? e.message : 'Could not make the picture shot.'))
+      .finally(() => setMaking(false));
+  };
   return <div className="flex flex-wrap items-end gap-2 border-b border-ink/10 bg-surface px-3 py-2 text-xs" aria-label={plan ? 'Edit planned shot' : 'New planned shot'}>
     <label className="w-36">Shot<input aria-label="Planned shot name" className={input} maxLength={60} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></label>
     <label className="min-w-[16rem] flex-1">What happens<textarea aria-label="What happens" className={`${input} h-14 resize-none`} maxLength={600} placeholder="She plants her feet, leaps and hits the ball…" value={d.action} onChange={(e) => setD({ ...d, action: e.target.value })} /></label>
@@ -288,6 +301,14 @@ function PlanForm({ filming, scene, plan, close }: { filming: StudioFilming; sce
     <label className="w-40">Camera<input aria-label="Planned camera" className={input} maxLength={120} placeholder="Low side, tracking" value={d.camera} onChange={(e) => setD({ ...d, camera: e.target.value })} /></label>
     <button type="button" className={button} disabled={!d.name.trim()} onClick={save}>{plan ? 'Save' : 'Add to plan'}</button>
     {plan ? <button type="button" className={button} onClick={remove}>Delete</button> : null}
+    <span className="flex items-end gap-1.5 border-l border-ink/10 pl-2" data-film-id="film.workflow.picture">
+      <label className="w-32">Picture shot<select aria-label="Camera over the picture" className={input} value={move} onChange={(e) => setMove(e.target.value as PictureMove)}>
+        {MOVES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
+      <label className={`${button} cursor-pointer ${making || studio.rendering ? 'pointer-events-none opacity-35' : ''}`} title="A still picture becomes this shot, with a slow camera move. Keep the editor visible while it is made.">
+        <ImageIcon className="size-3.5" />{making ? 'Making…' : 'Use a picture…'}
+        <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={making || studio.rendering} data-film-id="film.workflow.picture.file"
+          onChange={(e) => { picked(e.target.files?.[0]); e.target.value = ''; }} /></label>
+    </span>
     <button type="button" className={icon} aria-label="Cancel planned shot" onClick={close}><X className="size-3.5" /></button>
   </div>;
 }

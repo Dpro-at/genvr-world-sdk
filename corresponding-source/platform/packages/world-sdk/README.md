@@ -393,6 +393,8 @@ Sound contains Import audio file, an audio-clip selector, source In/Out, timelin
 
 MCP `studio_action` operation `sound_import` accepts `name`, an audio MIME (`audio/wav`, `audio/mpeg`, `audio/ogg`, `audio/mp4`, `audio/webm`, `audio/flac`, `audio/aac`), and base64 `data` (decoded limit8 MB; the Sound file picker accepts20 MB). It imports at the current playhead and selects the resulting audio clip; result contains `media` and `clip` IDs. No arbitrary filesystem paths or external URLs are fetched. Existing semantic commands `clip.trim`, `clip.move`, `clip.split`, `clip.set` volume, `clip.fade`, `clip.remove` and `track.set` operate on it. Discover schemas with operation `commands`; check `failed` on batches. Audio gains above100% can clip; audition before export.
 
+MCP `studio_action` operation `picture_import` makes a picture shot (board FL4): `name`, `mime` (`image/png`, `image/jpeg`, `image/webp`), base64 `data` (decoded limit 8 MB; the Workflow picker accepts 20 MB), `move` (`in` closer, `out` back, `left`, `right`, `still`; default `in`) and `seconds` (1–30, default 4). The picture becomes a silent WebM shot with a slow camera move, made in real time in the open Studio, and is added at the end of the film; `scene_id` puts it in that scene and `plan_id` fills that planned shot. The film keeps the picture (`media.picture`), so the shot can be made again with another move. The result is the new shot's media id.
+
 
 ### Preview6 example and recording
 

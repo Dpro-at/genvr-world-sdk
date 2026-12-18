@@ -98,6 +98,8 @@ function trackRules(project: FilmProject, track: Track, add: (path: string, prob
 /** Every asset id the film needs: recordings and cue sounds. */
 export const neededAssets = (project: FilmProject): Set<string> => new Set([
   ...project.media.map((m) => m.asset),
+  // A picture shot keeps its still picture (FL4) so it can be made again with another move.
+  ...project.media.flatMap((m) => m.picture ? [m.picture.asset] : []),
   ...[...project.media.flatMap((m) => m.cues), ...project.draft].flatMap((c) => c.audio ? [c.audio] : []),
   // A person's recorded voice takes (FILM-D3) stay until they are deleted.
   ...(project.takes ?? []).map((t) => t.asset),
