@@ -66,7 +66,7 @@ export const LOOK_PARTS: Record<string, LessonPartKind[]> = {
 };
 export const DEFAULT_LESSON_PARTS: LessonPartKind[] = ['intro', 'explain', 'recap'];
 
-export const LESSON_LIMITS = { parts: 30, goals: 8 } as const;
+export const LESSON_LIMITS = { parts: 30, goals: 8, terms: 12, sources: 8 } as const;
 
 export const LessonQuiz = z.object({
   question: z.string().max(300), answer: z.string().max(300),
@@ -83,6 +83,15 @@ export const LessonPart = z.object({
   /** Marked checked by the teacher; any change to the part makes it unchecked again. */
   checked: z.boolean(),
   quiz: LessonQuiz.optional(),
+  /** Key terms shown on screen (missing in films saved before; read as none) while this part plays (EL3 "Shown terms"). */
+  terms: z.array(z.string().trim().min(1).max(60)).max(LESSON_LIMITS.terms).optional(),
+  /** Where the content comes from: a book, a page, a curriculum line (EL3 "Sources"). */
+  sources: z.array(z.string().trim().min(1).max(300)).max(LESSON_LIMITS.sources).optional(),
+  /**
+   * "Revise with AI": what the teacher asked the AI to change in this part. The connected AI reads it (project.inspect)
+   * and answers with lesson.part.set and `answered: true`; the part then waits for the teacher's check again.
+   */
+  ask: z.string().trim().min(1).max(300).optional(),
 }).strict();
 export type LessonPart = z.infer<typeof LessonPart>;
 

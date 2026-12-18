@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, BookOpen, Check, CircleDot, Plus, Share2, ShieldCheck, Trash2 } from 'lucide-react';
-import { LESSON_PART_KINDS, LICENCE_NAMES, PART_NAMES, filmLook, filmSettings, gradeName, lessonChecked, schoolName, type FilmProject, type LessonLicence, type LessonPart, type LessonPartKind } from '@genvr/film';
+import { ArrowDown, ArrowUp, BookOpen, Check, CircleDot, Hourglass, Plus, Share2, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
+import { LESSON_LIMITS, LESSON_PART_KINDS, LICENCE_NAMES, PART_NAMES, filmLook, filmSettings, gradeName, lessonChecked, schoolName, type FilmProject, type LessonLicence, type LessonPart, type LessonPartKind } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { lessonLang, lt, type LessonLang } from './lesson-text';
 
@@ -25,6 +25,39 @@ function Saved({ value, onSave, multiline, label, max, id, hint }: { value: stri
     : <input aria-label={label} className={field} maxLength={max} value={text} placeholder={hint} data-film-id={id} onChange={(e) => setText(e.target.value)} onBlur={save} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />;
 }
 
+/** A list of short texts (terms, sources): type and press Enter to add, × to remove; each change is one command. */
+function ListField({ label, hint, items, max, chips, lang, off, id, onSave }: { label: string; hint: string; items: string[]; max: number; chips?: boolean; lang: LessonLang; off: boolean; id: string; onSave: (items: string[]) => void }) {
+  const [text, setText] = useState('');
+  const add = () => { const v = text.trim(); if (!v || items.includes(v) || items.length >= max) return; onSave([...items, v]); setText(''); };
+  const remove = (item: string) => <button type="button" className="text-ink/50 hover:text-ink" disabled={off} aria-label={lt('removeItem', lang, { x: item })} onClick={() => onSave(items.filter((i) => i !== item))}><X className="size-3" /></button>;
+  return <div className="space-y-1" data-film-id={id}>
+    <div className="text-[10px] font-semibold uppercase tracking-wide text-ink/50">{label} · {items.length}/{max}</div>
+    {items.length ? (chips
+      ? <div className="flex flex-wrap gap-1">{items.map((i) => <span key={i} className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-paper px-2 py-0.5 text-[11px] font-semibold">{i}{remove(i)}</span>)}</div>
+      : <ul className="space-y-0.5">{items.map((i) => <li key={i} className="flex items-start gap-1.5 text-[11px] text-ink/80"><span className="min-w-0 flex-1 break-words">{i}</span>{remove(i)}</li>)}</ul>) : null}
+    {items.length < max ? <input aria-label={label} className={field} maxLength={chips ? 60 : 300} placeholder={hint} value={text} disabled={off}
+      onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} onBlur={add} /> : null}
+  </div>;
+}
+
+/** "Revise with AI" (EL3): the teacher says what should change; the connected AI answers through MCP. */
+function ReviseBox({ part, lang, off, run }: { part: LessonPart; lang: LessonLang; off: boolean; run: (id: string, args: Record<string, unknown>) => unknown }) {
+  const [prompt, setPrompt] = useState('');
+  if (part.ask) return <div className="space-y-1 rounded-md border border-violet-500/40 bg-violet-500/10 p-2 text-[11px] text-ink/85" role="status" data-film-id={`film.lesson.part.${part.id}.ask`}>
+    <p className="flex gap-1.5"><Hourglass className="mt-0.5 size-3 shrink-0 text-violet-500" />{lt('reviseOpen', lang, { x: part.ask })}</p>
+    <button type="button" className={button} disabled={off} onClick={() => run('lesson.part.ask', { part: part.id, prompt: '' })}>{lt('reviseCancel', lang)}</button>
+  </div>;
+  return <div className="space-y-1" data-film-id={`film.lesson.part.${part.id}.revise`}>
+    <div className="flex gap-1">
+      <input aria-label={lt('revise', lang)} className={field} maxLength={300} placeholder={lt('reviseHint', lang)} value={prompt} disabled={off}
+        onChange={(e) => setPrompt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && prompt.trim()) { run('lesson.part.ask', { part: part.id, prompt: prompt.trim() }); setPrompt(''); } }} />
+      <button type="button" className={button} disabled={off || !prompt.trim()} title={lt('reviseSend', lang)} onClick={() => { run('lesson.part.ask', { part: part.id, prompt: prompt.trim() }); setPrompt(''); }}>
+        <Sparkles className="size-3.5" />{lt('revise', lang)}</button>
+    </div>
+    <p className="text-[10px] leading-snug text-ink/55">{lt('reviseNote', lang)}</p>
+  </div>;
+}
+
 function PartCard({ part, index, count, lang, filming }: { part: LessonPart; index: number; count: number; lang: LessonLang; filming: StudioFilming }) {
   const studio = filming.studio, off = studio.rendering || filming.busy;
   const [open, setOpen] = useState(false);
@@ -32,6 +65,7 @@ function PartCard({ part, index, count, lang, filming }: { part: LessonPart; ind
   return <li className={`rounded-md border px-2 py-1.5 ${part.checked ? 'border-green-500/40' : 'border-amber-400/50'}`} data-film-id={`film.lesson.part.${part.id}`}>
     <div className="flex items-center gap-1.5">
       <button type="button" className="min-w-0 flex-1 truncate text-left text-xs font-semibold" aria-expanded={open} onClick={() => setOpen(!open)} title={part.text || part.title}>{part.title}</button>
+      {part.ask ? <span title={lt('reviseOpen', lang, { x: part.ask })} className="text-violet-500"><Hourglass className="size-3" /></span> : null}
       {part.checked ? <span className="inline-flex items-center gap-0.5 text-[11px] text-green-600"><Check className="size-3" />{lt('checked', lang)}</span>
         : <span className="inline-flex items-center gap-0.5 text-[11px] text-amber-600"><CircleDot className="size-3" />{lt('notChecked', lang)}</span>}
       <button type="button" className={icon} disabled={off || index === 0} aria-label={lt('moveUp', lang)} title={lt('moveUp', lang)} onClick={() => run('lesson.part.move', { part: part.id, index: index - 1 })}><ArrowUp className="size-3" /></button>
@@ -41,6 +75,10 @@ function PartCard({ part, index, count, lang, filming }: { part: LessonPart; ind
     {open ? <div className="mt-2 space-y-2">
       <Saved label={lt('partTitle', lang)} max={60} value={part.title} id={`film.lesson.part.${part.id}.title`} onSave={(title) => title.trim() && run('lesson.part.set', { part: part.id, title: title.trim() })} />
       <Saved label={lt('partText', lang)} max={1000} multiline value={part.text} id={`film.lesson.part.${part.id}.text`} onSave={(text) => run('lesson.part.set', { part: part.id, text })} />
+      <ListField label={lt('terms', lang)} hint={lt('termsHint', lang)} items={part.terms ?? []} max={LESSON_LIMITS.terms} chips lang={lang} off={off}
+        id={`film.lesson.part.${part.id}.terms`} onSave={(terms) => run('lesson.part.set', { part: part.id, terms })} />
+      <ListField label={lt('sources', lang)} hint={lt('sourcesHint', lang)} items={part.sources ?? []} max={LESSON_LIMITS.sources} lang={lang} off={off}
+        id={`film.lesson.part.${part.id}.sources`} onSave={(sources) => run('lesson.part.set', { part: part.id, sources })} />
       {part.kind === 'quiz' && part.quiz ? <div className="space-y-1.5 rounded-md bg-ink/5 p-2">
         <Saved label={lt('question', lang)} max={300} value={part.quiz.question} id={`film.lesson.part.${part.id}.question`} onSave={(question) => run('lesson.part.set', { part: part.id, quiz: { question } })} />
         <Saved label={lt('answer', lang)} max={300} value={part.quiz.answer} id={`film.lesson.part.${part.id}.answer`} onSave={(answer) => run('lesson.part.set', { part: part.id, quiz: { answer } })} />
@@ -49,6 +87,7 @@ function PartCard({ part, index, count, lang, filming }: { part: LessonPart; ind
             onChange={(e) => { const pause = Math.round(Number(e.target.value)); if (pause >= 1 && pause <= 30) run('lesson.part.set', { part: part.id, quiz: { pause } }); }} /></label>
         <p className="text-[11px] leading-snug text-ink/60">{lt('quizNote', lang)}</p>
       </div> : null}
+      <ReviseBox part={part} lang={lang} off={off} run={run} />
       <button type="button" className={part.checked ? button : primary} disabled={off} data-film-id={`film.lesson.part.${part.id}.check`}
         onClick={() => run('lesson.check', { part: part.id, checked: !part.checked })}><Check className="size-3.5" />{lt(part.checked ? 'markUnchecked' : 'markChecked', lang)}</button>
     </div> : null}

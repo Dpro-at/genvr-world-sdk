@@ -52,6 +52,17 @@ const WORDS = {
   shareNote: { de: 'Offene Bildungsressource (OER): andere Lehrkräfte dürfen die Einheit für die Schule verwenden und weitergeben.', en: 'Open educational resource (OER): other teachers may use and pass on the lesson for school.' },
   classNote: { de: 'Nur für die eigene Klasse: nicht zum Weitergeben.', en: 'Only for your own class: not to be passed on.' },
   author: { de: 'Urheber (Name der Lehrkraft)', en: 'Author (teacher\'s name)' },
+  terms: { de: 'Gezeigte Begriffe', en: 'Shown terms' },
+  termsHint: { de: 'Begriff eingeben und Enter drücken', en: 'Type a term and press Enter' },
+  sources: { de: 'Quellen', en: 'Sources' },
+  sourcesHint: { de: 'Buch, Seite oder Lehrplanzeile, dann Enter', en: 'Book, page or curriculum line, then Enter' },
+  removeItem: { de: '{x} entfernen', en: 'Remove {x}' },
+  revise: { de: 'Mit KI überarbeiten', en: 'Revise with AI' },
+  reviseHint: { de: 'Was soll sich ändern? z. B. einfacher erklären', en: 'What should change? e.g. explain it more simply' },
+  reviseSend: { de: 'Anfrage senden', en: 'Send request' },
+  reviseOpen: { de: 'Wartet auf die KI: „{x}“', en: 'Waiting for the AI: “{x}”' },
+  reviseNote: { de: 'Die verbundene KI überarbeitet nur diesen Teil, zu den Lehrplanzielen. Danach prüfen Sie ihn wieder.', en: 'The connected AI reworks only this part, to the curriculum goals. Then you check it again.' },
+  reviseCancel: { de: 'Anfrage zurücknehmen', en: 'Take back the request' },
   unchecked: { de: '{n} Teile sind noch nicht geprüft. Trotzdem exportieren?', en: '{n} parts are not checked yet. Export anyway?' },
 } as const;
 

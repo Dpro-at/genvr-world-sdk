@@ -82,6 +82,43 @@ describe('E-Learning films (EL1–EL3)', () => {
     expect(s.project.scenes!.some((sc) => sc.id === part.scene)).toBe(true);
   });
 
+  it('reads a part saved without terms or sources as having none', () => {
+    const { s } = start();
+    const part = lesson(s).parts[0]!;
+    delete (part as { terms?: string[] }).terms; delete (part as { sources?: string[] }).sources;
+    expect(s.run('lesson.part.set', { part: part.id, text: 'Neu' })).toMatchObject({ ok: true });
+    expect(check(s.project)).toEqual([]);
+  });
+
+  it('keeps shown terms and sources with the part and its scene, and a change unchecks it', () => {
+    const { s } = start();
+    const part = lesson(s).parts[2]!;
+    s.run('lesson.check', { part: part.id });
+    expect(s.run('lesson.part.set', { part: part.id, terms: ['Zähler', ' Nenner '], sources: ['Lehrplan MS Mathematik, 1. Klasse'] })).toMatchObject({ ok: true });
+    expect(lesson(s).parts[2]).toMatchObject({ terms: ['Zähler', 'Nenner'], sources: ['Lehrplan MS Mathematik, 1. Klasse'], checked: false });
+    const instructions = s.project.scenes!.find((sc) => sc.id === part.scene)!.instructions;
+    expect(instructions).toContain('Shown terms: Zähler, Nenner');
+    expect(instructions).toContain('Sources: Lehrplan MS Mathematik');
+    expect(s.run('lesson.part.set', { part: part.id, terms: Array.from({ length: 13 }, (_, i) => `t${i}`) })).toMatchObject({ ok: false });
+  });
+
+  it('asks the AI to revise a part; the answer closes the request and waits for the teacher', () => {
+    const { s } = start();
+    const part = lesson(s).parts[1]!.id;
+    expect(s.run('lesson.part.set', { part, text: 'x', answered: true })).toMatchObject({ ok: false });
+    s.run('lesson.part.ask', { part, prompt: 'Einfacher erklären, mit Pizza-Beispiel' });
+    s.run('lesson.check', { part });
+    const inspect = s.run('project.inspect', {}) as { ok: true; result: { lesson: Lesson } };
+    expect(inspect.result.lesson.parts[1]!.ask).toBe('Einfacher erklären, mit Pizza-Beispiel');
+    s.run('lesson.part.set', { part, text: 'Eine Pizza hat 8 Stücke. 3 davon sind 3/8.', answered: true });
+    expect(lesson(s).parts[1]!.ask).toBeUndefined();
+    expect(lesson(s).parts[1]!.checked).toBe(false);
+    s.run('lesson.part.ask', { part, prompt: 'Kürzer' });
+    s.run('lesson.part.ask', { part, prompt: '' });
+    expect(lesson(s).parts[1]!.ask).toBeUndefined();
+    expect(check(s.project)).toEqual([]);
+  });
+
   it('changes details and licence, shows the lesson in inspect, and survives the film file', () => {
     const { s } = start();
     expect(s.run('lesson.set', { licence: 'class', author: 'Frau Huber', minutes: 10 })).toMatchObject({ ok: true });

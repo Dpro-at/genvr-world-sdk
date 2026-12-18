@@ -152,9 +152,12 @@ const lessonPart = (d: FilmProject, partId: string) => {
   return part;
 };
 /** What a part's scene tells whoever makes it: the part's text, and for a quiz the question, pause and answer. */
-const partInstructions = (part: LessonPart) => (part.kind === 'quiz' && part.quiz
-  ? [part.text, `Question: ${part.quiz.question}`, `Pause: ${part.quiz.pause} s`, `Answer: ${part.quiz.answer}`].filter(Boolean).join('\n')
-  : part.text).slice(0, 2000);
+const partInstructions = (part: LessonPart) => [
+  part.text,
+  ...(part.kind === 'quiz' && part.quiz ? [`Question: ${part.quiz.question}`, `Pause: ${part.quiz.pause} s`, `Answer: ${part.quiz.answer}`] : []),
+  ...(part.terms?.length ? [`Shown terms: ${part.terms.join(', ')}`] : []),
+  ...(part.sources?.length ? [`Sources: ${part.sources.join('; ')}`] : []),
+].filter(Boolean).join('\n').slice(0, 2000);
 const partScene = (part: LessonPart, id: string) => Scene.parse({ id, name: part.title, place: '', when: '', instructions: partInstructions(part), who: [], shots: [], spots: [], sound: DEFAULT_SCENE_SOUND, episode: 1 });
 const syncPartScene = (d: FilmProject, part: LessonPart) => {
   const scene = d.scenes?.find((sc) => sc.id === part.scene);
@@ -1041,14 +1044,28 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     id: 'lesson.part.set', label: 'Lesson part', group: 'Project', journal: true,
-    args: z.object({ part: clipId, title: z.string().min(1).max(60).optional(), text: z.string().max(1000).optional(), quiz: LessonQuiz.partial().optional() }).strict(),
+    args: z.object({ part: clipId, title: z.string().min(1).max(60).optional(), text: z.string().max(1000).optional(), quiz: LessonQuiz.partial().optional(),
+      terms: z.array(z.string().trim().min(1).max(60)).max(LESSON_LIMITS.terms).optional(),
+      sources: z.array(z.string().trim().min(1).max(300)).max(LESSON_LIMITS.sources).optional(),
+      /** The change answers the teacher's "Revise with AI" request: it is closed. */
+      answered: z.boolean().optional() }).strict(),
     run: (d, a) => {
       const part = lessonPart(d, a.part);
       if (a.quiz && part.kind !== 'quiz') throw new EditError('Only a quiz part has a question and an answer.');
-      const next = LessonPart.parse({ ...part, ...(a.title !== undefined ? { title: a.title } : {}), ...(a.text !== undefined ? { text: a.text } : {}),
+      if (a.answered && !part.ask) throw new EditError('This part has no open request.');
+      const { part: _id, answered, ...changes } = a;
+      const next = LessonPart.parse({ ...part, ...Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)),
         ...(a.quiz ? { quiz: { ...part.quiz!, ...a.quiz } } : {}), checked: false });
+      if (answered) delete next.ask;
+      for (const key of Object.keys(part) as Array<keyof LessonPart>) if (!(key in next)) delete part[key];
       Object.assign(part, next); syncPartScene(d, part);
     },
+  },
+  {
+    // The teacher asks the AI to rework a part ("Revise with AI", EL3); an empty request takes it back.
+    id: 'lesson.part.ask', label: (a: { prompt?: string }) => a.prompt ? 'Ask AI to revise' : 'Take back the request', group: 'Project', journal: true,
+    args: z.object({ part: clipId, prompt: z.string().trim().max(300) }).strict(),
+    run: (d, a) => { const part = lessonPart(d, a.part); if (a.prompt) part.ask = a.prompt; else delete part.ask; },
   },
   {
     id: 'lesson.part.move', label: 'Move lesson part', group: 'Project', journal: true,
