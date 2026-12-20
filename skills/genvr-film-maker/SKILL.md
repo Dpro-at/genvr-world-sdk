@@ -4,11 +4,15 @@ description: >-
   Use for planning, creating, editing or exporting films and episodes in GenVR Studio
   or preparing portable .genvrfilm projects. Covers Workflow shot plans, owner review,
   live Studio MCP recording, linking takes to scenes, multilingual dialogue and captions,
-  sound and export. Also use for GenVR anime and cartoon work involving recurring
+  sound, export and screen tutorials. Also use for GenVR anime and cartoon work involving recurring
   characters, poses, backgrounds and contact timing.
 ---
 
-# Genvr film maker
+# GenVR film maker
+
+For a product demo, follow [App tutorial walkthroughs](references/screen-and-pictures.md#app-tutorial-walkthroughs) for full-window framing, pointer timing and portable previews.
+
+For Language Dialogue in E-Learning and for speaking anime or cartoon characters, follow [the performance and lip timing recipe](references/anime.md#language-dialogue-in-e-learning) when creating a film.
 
 For new shots, start with [Plan and review](#plan-and-review). For anime or drawn characters, use [Animating a character](references/anime.md) for staging and timing.
 You can prepare the art and a timed preview offline. For work inside the editor, discover

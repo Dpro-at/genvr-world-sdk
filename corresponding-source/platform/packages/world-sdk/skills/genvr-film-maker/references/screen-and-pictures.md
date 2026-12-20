@@ -33,6 +33,18 @@ choice. So:
 4. Add captions that name what happens on screen. Do not read out passwords, keys or personal data that a recording
    shows. If a recording shows one, tell the owner and ask them to record it again.
 
+## App tutorial walkthroughs
+
+Use this pattern for a product tour with a full application window and an animated pointer. Keep a live recording, a demo rendered with sample data and a storyboard clearly labelled in the handoff.
+
+1. Choose one task per topic. Start with a concrete question, show the action, then show what changed. For example, save a colour decision in My Project, switch tools and retrieve the approved colour. Use a demo workspace with fictional names such as Alex and Emma. Keep real accounts, chat history and notifications out of the capture.
+2. Fit the entire window inside a 16:9 frame. Reserve space below it for captions. Keep the sidebar, title bar and footer visible. Use a quiet gradient behind the window and avoid decorative details. For small controls, add a separate detail shot while keeping the full view available.
+3. Start with three six-second beats per topic. Move the pointer smoothly for about a second, highlight the target, show the click at contact and hold the result long enough to read. Vary timing for real loading and longer translations. Give each beat a short caption in a separate editable cue.
+4. For a rendered preview, measure the target after layout and scrolling. Apply the same scale and offset to the pointer and the window. If the target is missing, flag the shot for review. Drive captions, highlights and pointer motion from the same clock so seeking and replay restore the right state.
+5. For GenVR inside Girru, check My apps, open a local space in Studio and verify the live connection and the chat provider inside that space. Confirm which tools are available before demonstrating them. Keep publishing outside the walkthrough unless requested.
+6. Review playback at normal speed and full screen. Check every transition, especially after resizing or switching languages. Keep any performance claim tied to the measured operation, dataset and device. Memory lookup time alone cannot establish total response time.
+7. For a local handoff, package the runnable preview, editable sources and a README with startup, rebuild and verification steps. Test from a clean extraction. Exclude credentials, profiles, private projects and recordings containing personal data. Keep demo files out of the skill commit.
+
 ## The AI director
 
 The owner can start a run in the Studio, or you can start one:

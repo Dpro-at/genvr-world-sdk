@@ -1,5 +1,15 @@
 # Animating a character with drawings
 
+## Language Dialogue in E-Learning
+
+When a user requests Language Dialogue (learn-dialogue), apply this recipe inside E-Learning. Selecting or opening a look is a preview action. Start generation only on a creation request. For another anime or cartoon look with dialogue, keep its art direction and apply the same performance checks.
+
+1. Choose one everyday goal, level and language. For a vertical short use a 9:16 frame, title, level, episode, an illustrated stage and up to three dialogue pairs per scene. Keep the speaker name, line and optional translation outside the drawing. Support German, English and Arabic, with right-to-left shaping for Arabic. For a series keep a cast sheet, outfits, voice assignments, lesson numbers and taught vocabulary across episodes.
+2. Lock the cast and make a clean background for each shot. Draw separate facial expressions, mouth shapes, shoulders, elbows, wrists, hands and props or use an available character rig. Use original fictional characters. No real student data.
+3. Give each utterance a speaker, start, end and timed mouth poses. For silent previews mark syllables in the spoken language and animate a closed rest, lip closures, narrow vowels, rounded vowels and open vowels with smooth transitions. Keep listeners quiet. With approved speech, align to the actual voice and retime after dubbing. Never call silent timing audio sync.
+4. Stage a specific action per scene. Animate anticipation, reach, contact, hold and release. Keep a prop still until touched. For a wave, pivot the hand about the wrist and change direction naturally. Draw in-between poses for changing silhouettes. Avoid whole-image warping. A still montage or camera move alone does not satisfy character animation.
+5. Highlight exactly one active line and its translation. Preserve editable cues separately. Check the first, contact, release and last frames for seams, extra limbs, mouth timing, finger placement and legibility. Verify playback and export. If the host cannot animate joints, render an animated take offline and report which parts are baked in. If only static images are available, report a storyboard and do not claim finished animation.
+
 Use this route for an original 2D short, an anime cut-in or a cartoon loop. The deliverables are artwork, timings and a rendered preview. Check [Studio discovery](discovery.md) before promising an editable film. This workflow can run offline without opening a world.
 
 For a recurring character, read [Keeping a character recognisable](character-continuity.md) before generating any new artwork.
