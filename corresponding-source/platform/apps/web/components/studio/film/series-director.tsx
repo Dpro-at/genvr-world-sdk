@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bot, Check, Clapperboard, Info, ListOrdered, Lock, Pause, Play, Plus, Square, Trash2, Users, X } from 'lucide-react';
-import { filmSettings, toSeconds } from '@genvr/film';
+import { Bot, Check, Clapperboard, ImageIcon, Info, ListOrdered, Lock, MonitorPlay, Pause, Play, Plus, Square, Trash2, Users, X } from 'lucide-react';
+import { DIRECTOR_SKILLS, FILM_CATEGORIES, FILM_LOOKS, LOOK_GROUPS, filmSettings, toSeconds } from '@genvr/film';
+import { lookCover } from '../../film-look-picker';
+import { mediaDuration } from '../../../lib/video-studio/render';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { sceneSelection, useChosenEpisode } from '../../../lib/video-studio/scene-selection';
 import { DragNumber } from './drag-number';
@@ -12,6 +14,11 @@ const button = 'inline-flex items-center justify-center gap-1.5 rounded-md borde
 const icon = 'inline-flex size-7 items-center justify-center rounded-md hover:bg-ink/10 disabled:opacity-35';
 const input = 'mt-1 w-full rounded-md border border-ink/10 bg-paper px-2 py-1.5 text-xs';
 const Help = ({ text }: { text: string }) => <span title={text} aria-label={text} className="inline-flex text-ink/45"><Info className="size-3.5" /></span>;
+/** Board FL3b: where a film is listed in Films, and the film skills a director agent can follow. */
+const CATEGORY_NAMES: Record<(typeof FILM_CATEGORIES)[number], string> = { short: 'Short film', film: 'Film', series: 'Series', tutorial: 'Tutorial', explainer: 'Explainer', lesson: 'Lesson', ad: 'Ad', cartoon: 'Cartoon', anime: 'Anime' };
+const SKILL_NAMES: Record<(typeof DIRECTOR_SKILLS)[number], [string, string]> = {
+  explainer: ['Explainer', 'Explains one idea simply, with pictures and captions'], tutorial: ['Tutorial', 'Shows how to do something, step by step'], story: ['Story', 'Tells a story with characters and scenes'] };
+const GROUP_CATEGORY: Record<string, (typeof FILM_CATEGORIES)[number]> = { anime: 'anime', cartoon: 'cartoon', screen: 'tutorial', elearning: 'lesson' };
 const run = (filming: StudioFilming, id: string, args: unknown) => { const r = filming.studio.run(id, args); if (!r.ok) filming.studio.setMessage(r.reason); return r.ok ? (r.result ?? true) : undefined; };
 
 /** Board 12: the episodes of a series in the Scenes tab; each folds open to its scenes. */
@@ -78,9 +85,29 @@ export function DirectorWindow({ filming, close }: { filming: StudioFilming; clo
   const settings = filmSettings(project), current = project.director;
   const [idea, setIdea] = useState(''), [kind, setKind] = useState<'film' | 'series'>(settings.kind), [episodes, setEpisodes] = useState(3), [minutes, setMinutes] = useState(2);
   const [autonomy, setAutonomy] = useState(settings.director.autonomy);
+  // Board FL3b additions: category, world or empty film, look, skill and the person's own pictures and recordings.
+  const look = FILM_LOOKS.find((l) => l.id === settings.look);
+  const [category, setCategory] = useState<(typeof FILM_CATEGORIES)[number]>(look ? GROUP_CATEGORY[look.group] ?? 'short' : 'short');
+  const [world, setWorld] = useState<'place' | 'none'>(look && ['screen', 'elearning'].includes(look.group) ? 'none' : 'place');
+  const [skill, setSkill] = useState<(typeof DIRECTOR_SKILLS)[number]>(look?.group === 'screen' ? 'tutorial' : look?.group === 'elearning' ? 'explainer' : 'story');
+  const [adding, setAdding] = useState(false);
   useEffect(() => { dialog.current?.showModal(); }, []);
   const going = current && ['waiting_for_agent', 'running', 'paused'].includes(current.status);
-  const start = () => { if (run(filming, 'director.start', { idea: idea.trim(), kind, episodes: kind === 'film' ? 1 : episodes, minutes, autonomy })) setIdea(''); };
+  const start = () => { if (run(filming, 'director.start', { idea: idea.trim(), kind, episodes: kind === 'film' ? 1 : episodes, minutes, autonomy, category, world, skill, ...(look ? { look: look.id } : {}) })) setIdea(''); };
+  const setLook = (id: string) => { if (id !== settings.look) run(filming, 'project.settings', { look: id }); };
+  const fail = (e: unknown) => studio.setMessage(e instanceof Error ? e.message : 'Could not add that file.');
+  /** Pictures become picture shots (FL4); clips are added like a recording. Both are there for the agent to use. */
+  const addMedia = async (files: File[]) => {
+    setAdding(true);
+    try {
+      for (const file of files) {
+        if (file.type.startsWith('image/')) await studio.addPictureShot(file, { name: file.name.replace(/\.[^.]+$/, '') });
+        else if (file.type.startsWith('video/')) studio.addRecording(file, await mediaDuration(file, new AbortController().signal), null);
+        else throw new Error(`${file.name} is not a picture or a video clip.`);
+      }
+    } catch (e) { fail(e); } finally { setAdding(false); }
+  };
+  const addScreen = (files: File[]) => { setAdding(true); studio.addScreenRecording(files).catch(fail).finally(() => setAdding(false)); };
   const seg = <T extends string>(label: string, value: T, options: Array<[T, string, string?]>, change: (v: T) => void) =>
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-ink/10 p-0.5">{options.map(([v, t, tip]) => <button key={v} type="button" role="radio" aria-checked={value === v} title={tip} disabled={off || !!going}
       onClick={() => change(v)} className={`rounded px-2.5 py-1 text-xs font-semibold ${value === v ? 'bg-ink text-paper' : 'hover:bg-ink/10'}`}>{t}</button>)}</div>;
@@ -97,7 +124,34 @@ export function DirectorWindow({ filming, close }: { filming: StudioFilming; clo
           <label className="block text-ink/60">The idea<textarea aria-label="The idea" dir="auto" rows={5} maxLength={2000} className={input} disabled={off || !!going} placeholder="Three friends arrive on an unknown island…" value={idea} onChange={(e) => setIdea(e.target.value)} /></label>
           <div className="flex flex-wrap items-center gap-2">{seg('Film or series', kind, [['film', 'Film'], ['series', 'Series']], setKind)}
             {kind === 'series' ? <DragNumber label="Episodes" value={episodes} min={1} max={50} step={1} width="w-28" disabled={off || !!going} commit={setEpisodes} /> : null}
-            <DragNumber label="Each" value={minutes} min={1} max={60} step={1} unit="min" width="w-28" disabled={off || !!going} commit={setMinutes} /></div>
+            <DragNumber label="Each" value={minutes} min={1} max={60} step={1} unit="min" width="w-28" disabled={off || !!going} commit={setMinutes} />
+            <label className="flex items-center gap-1 text-ink/60" title="Category: where the film is listed in Films">Category
+              <select aria-label="Category" className="rounded-md border border-ink/10 bg-paper px-1.5 py-1 text-xs text-ink" disabled={off || !!going} value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
+                {FILM_CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_NAMES[c]}</option>)}</select></label></div>
+          <div className="space-y-1"><span className="text-ink/60">World</span>
+            {seg('World', world, [['place', 'My place', 'The film is made in your GenVR place'], ['none', 'No world', 'An empty film: the agent builds it from pictures, text and recordings']], setWorld)}</div>
+          <div className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
+            <span className="text-ink/60">Look</span>
+            <span className="flex min-w-0 items-center gap-2">
+              {look ? <img src={lookCover(look.id)} alt="" className="h-6 w-9 shrink-0 rounded border border-ink/15 object-cover" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /> : null}
+              <b className="truncate">{look?.name ?? 'No look yet'}</b>
+              <select aria-label="Change the look" className="ml-auto w-28 rounded-md border border-ink/10 bg-paper px-1.5 py-1 text-xs" disabled={off || !!going} value="" onChange={(e) => { if (e.target.value) setLook(e.target.value); }}>
+                <option value="">Change…</option>
+                {LOOK_GROUPS.map((g) => <optgroup key={g} label={g}>{FILM_LOOKS.filter((l) => l.group === g).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</optgroup>)}</select></span>
+            <span className="text-ink/60">Skill</span>
+            {seg('Skill', skill, DIRECTOR_SKILLS.map((s) => [s, SKILL_NAMES[s][0], SKILL_NAMES[s][1]] as [typeof s, string, string]), setSkill)}
+            <span className="text-ink/60">Media</span>
+            <span className="flex flex-wrap gap-1.5">
+              <label className={`${button} cursor-pointer ${off || adding ? 'pointer-events-none opacity-35' : ''}`} title="Your pictures become picture shots and your clips become shots the agent can use. Keep the editor visible while pictures are made into shots.">
+                <ImageIcon className="size-3.5" />{adding ? 'Adding…' : 'Pictures or clips'}
+                <input type="file" multiple accept="image/png,image/jpeg,image/webp,video/*" className="sr-only" disabled={off || adding} data-film-id="film.director.media"
+                  onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) void addMedia(list); }} /></label>
+              <label className={`${button} cursor-pointer ${off || adding ? 'pointer-events-none opacity-35' : ''}`} title="A screen recording from Girru: the video and its .pointer.json and .steps.json files">
+                <MonitorPlay className="size-3.5" />Record the screen…
+                <input type="file" multiple accept="video/*,.json" className="sr-only" disabled={off || adding} data-film-id="film.director.screen"
+                  onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) addScreen(list); }} /></label>
+            </span>
+          </div>
           <div className="space-y-1"><span className="text-ink/60">Decides alone</span>
             {seg('Decides alone', autonomy, [['auto', 'Fully automatic', 'Makes everything, then tells you'], ['end', 'Check at the end', 'You approve the finished film'], ['each', 'Each step', 'You approve every step']], setAutonomy)}</div>
           <p className="text-ink/55">Languages: {settings.languages.map((l) => `${l.lang.toUpperCase()}${l.level === 'text_voice' ? ' + voice' : ''}`).join(' · ') || 'none set — Film settings › Languages'}</p>
@@ -109,6 +163,8 @@ export function DirectorWindow({ filming, close }: { filming: StudioFilming; clo
           {current ? <>
             <div className="flex items-center gap-2"><b className="flex-1">{current.idea.slice(0, 80)}{current.idea.length > 80 ? '…' : ''}</b>
               <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${current.status === 'running' ? 'bg-green-500/15 text-green-600' : current.status === 'paused' || current.status === 'waiting_for_agent' ? 'bg-amber-400/20 text-amber-600' : 'bg-ink/10 text-ink/60'}`}>{STATUS[current.status]}</span></div>
+            {current.category || current.world || current.skill ? <p className="text-ink/55">{[current.category && CATEGORY_NAMES[current.category], current.world === 'none' ? 'No world' : current.world === 'place' ? 'My place' : null,
+              current.look && FILM_LOOKS.find((l) => l.id === current.look)?.name, current.skill && SKILL_NAMES[current.skill][0]].filter(Boolean).join(' · ')}</p> : null}
             <div className="flex items-center gap-2 rounded-md border border-ink/10 p-2"><Bot className="size-3.5" /><span className="flex-1">Directed by {current.by ? <b>{current.by} · via MCP</b> : <span className="text-ink/55">— waiting for an agent to claim it (director.claim)</span>}</span>
               <span title={current.by ? 'An agent claimed this run' : 'No agent yet'} className={`size-1.5 rounded-full ${current.by ? 'bg-green-500' : 'bg-ink/25'}`} /></div>
             <ol className="space-y-1">{current.steps.map((s, i) => <li key={s.id} className={`flex items-center gap-2 rounded-md border px-2 py-1.5 ${s.state === 'waiting' ? 'border-amber-400/60' : 'border-ink/10'}`}>

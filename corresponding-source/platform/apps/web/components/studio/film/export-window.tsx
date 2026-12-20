@@ -7,6 +7,7 @@ import { filmSettings, flashWarnings, forExport, languageStatus, subtitleLines, 
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { render } from '../../../lib/video-studio/render';
 import { languageOf } from '../../../lib/video-studio/subtitles';
+import { lessonLang, lt } from './lesson-text';
 
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-paper px-2.5 py-1.5 text-xs font-semibold hover:bg-ink/10 disabled:opacity-35';
 const primary = 'inline-flex items-center justify-center gap-1.5 rounded-md bg-ink px-3 py-1.5 text-xs font-semibold text-paper hover:bg-ink/85 disabled:opacity-35';
@@ -61,6 +62,9 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
     if (!canvas.current || studio.isRendering() || filming.isBusy() || !targets.length || !scopeReady) return;
     const flashes = flashWarnings(project);
     if (flashes.length && !window.confirm(`${flashes.join('\n')}\n\nFlashing can hurt people with photosensitive epilepsy. Export anyway?`)) return;
+    // E-Learning films (EL3): parts the teacher has not checked are a reminder, never a block.
+    const unchecked = project.lesson ? project.lesson.parts.filter((p) => !p.checked).length : 0;
+    if (unchecked && !window.confirm(lt('unchecked', lessonLang(), { n: unchecked }))) return;
     const controller = new AbortController(); cancel.current = controller;
     const rows: FileRow[] = targets.map((lang) => ({ lang, name: nameOf(lang), state: 'waiting', pct: 0 }));
     const update = (index: number, patch: Partial<FileRow>) => { rows[index] = { ...rows[index]!, ...patch }; setFiles([...rows]); };

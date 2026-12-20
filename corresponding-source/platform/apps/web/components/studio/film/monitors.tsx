@@ -106,7 +106,10 @@ export function SourceMonitor({ filming }: { filming: StudioFilming }) {
   });
   return <section aria-label="Source monitor" data-film-id="film.source" className="flex h-full min-h-0 min-w-0 flex-1 flex-col border-r border-white/10 bg-black">
     <div className="flex items-center justify-between px-3 py-1.5 text-[11px] font-bold tracking-wide text-white/70">
-      <span className="truncate">SOURCE{media ? ` · ${media.name}` : ''}</span><span className="font-mono">{time.toFixed(2)}s</span>
+      <span className="truncate">SOURCE{media ? ` · ${media.name}` : ''}</span>
+      <span className="flex items-center gap-2"><span className="font-mono">{time.toFixed(2)}s</span>
+        <button type="button" className="rounded px-1.5 text-sm leading-none text-white/60 hover:bg-white/10 hover:text-white" data-film-id="film.source.close"
+          title="Close the Source monitor" aria-label="Close the Source monitor" onClick={() => studio.setSource(null)}>✕</button></span>
     </div>
     <div className="relative min-h-0 flex-1">
       {url ? <video ref={video} src={url} muted playsInline className="h-full w-full object-contain"

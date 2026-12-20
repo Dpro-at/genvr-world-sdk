@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Camera, Clapperboard, Copy, Info, MapPin, MoreHorizontal, Plus, TextCursorInput, Trash2, Users, Volume2, Workflow, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Camera, ChevronDown, ChevronRight, Clapperboard, Copy, Info, MapPin, MoreHorizontal, Plus, TextCursorInput, Trash2, Users, Volume2, Workflow, X } from 'lucide-react';
 import { filmSettings, toSeconds, type FilmProject, type Scene } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
-import { sceneSelection, useSceneSelection, useWorkflowOpen } from '../../../lib/video-studio/scene-selection';
+import { sceneSelection, useChosenEpisode, useSceneSelection, useWorkflowOpen } from '../../../lib/video-studio/scene-selection';
 import { atPointer, belowButton, copyName, lineMenuItems, openCharacter, type OpenMenu } from './cast-panel';
 import { DragNumber } from './drag-number';
 import { EpisodesList } from './series-director';
@@ -83,10 +83,73 @@ function sceneRowKeys(e: KeyboardEvent, filming: StudioFilming, scene: Scene) {
   e.preventDefault(); e.stopPropagation(); act();
 }
 
+/** One scene in the Scenes list: click = its sheet, right-click = menu; `label` is its number (1, or 1.2 in a series). */
+function SceneRow({ filming, scene, label, chosen, setMenu, drag }: { filming: StudioFilming; scene: Scene; label: string; chosen: string | null; setMenu: (m: OpenMenu) => void; drag?: boolean }) {
+  const project = filming.studio.project;
+  return <button type="button" aria-pressed={chosen === scene.id} draggable={drag}
+    onDragStart={(e) => { e.dataTransfer.setData('text/x-genvr-scene', scene.id); e.dataTransfer.effectAllowed = 'move'; }}
+    onClick={() => { castSelection.set(null); sceneSelection.set(chosen === scene.id ? null : scene.id); }}
+    onContextMenu={(e) => setMenu({ at: atPointer(e), title: `${label} · ${scene.name}`, items: sceneMenuItems(filming, scene) })} onKeyDown={(e) => sceneRowKeys(e, filming, scene)}
+    title={drag ? 'Click = open its sheet · drag onto another episode = move it there · right-click = more' : 'Click = open its sheet · right-click = more'}
+    className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-xs hover:bg-ink/5 aria-pressed:bg-ink/10 aria-pressed:ring-1 aria-pressed:ring-ink/40">
+    <b className="flex h-5 min-w-5 items-center justify-center rounded bg-ink/10 px-0.5 text-[10px]">{label}</b>
+    <span className="min-w-0 flex-1"><b className="block truncate">{scene.name}</b><span className="text-ink/55">{scene.shots.length ? `${scene.shots.length} shot${scene.shots.length === 1 ? '' : 's'} · ${time(sceneSeconds(project, scene))}` : 'empty'}{scene.who.length ? ` · ${scene.who.map((w) => project.cast?.find((c) => c.id === w.cast)?.name).filter(Boolean).join(', ')}` : ''}</span></span>
+    <span title={scene.shots.length ? 'filmed' : 'not filmed yet'} className={`size-1.5 rounded-full ${scene.shots.length ? 'bg-green-500' : 'bg-ink/25'}`} />
+  </button>;
+}
+
+/**
+ * Board FL6: a series shows one tree — each episode opens to its own scenes (1.1, 1.2 …), closed episodes show their
+ * count and length, "+ Scene" adds to that episode, and dragging a scene onto another episode moves it there.
+ */
+function EpisodeTree({ filming, setMenu }: { filming: StudioFilming; setMenu: (m: OpenMenu) => void }) {
+  const studio = filming.studio, project = studio.project, episodes = project.episodes ?? [], scenes = project.scenes ?? [];
+  const chosen = useSceneSelection(), chosenEpisode = useChosenEpisode(), off = filming.busy || studio.rendering;
+  const [folds, setFolds] = useState<Record<string, boolean>>({}), [adding, setAdding] = useState<{ episode: number; name: string } | null>(null), [over, setOver] = useState<string | null>(null);
+  const chosenScene = scenes.find((s) => s.id === chosen);
+  // Open by default: the first episode, the chosen one and the one holding the chosen scene; the person's own folds win.
+  const isOpen = (id: string, n: number) => folds[id] ?? (n === 1 || id === chosenEpisode || chosenScene?.episode === n);
+  const addEpisode = () => { const id = attempt(filming, 'episode.add', { title: `Episode ${episodes.length + 1}` }); if (typeof id === 'string') { setFolds({ ...folds, [id]: true }); sceneSelection.set(null); sceneSelection.setEpisode(id); } };
+  const addScene = () => { if (!adding?.name.trim()) return; const id = attempt(filming, 'scene.add', { name: adding.name.trim(), episode: adding.episode });
+    if (typeof id === 'string') { setAdding(null); castSelection.set(null); sceneSelection.set(id); } };
+  const drop = (sceneId: string, n: number) => { const scene = scenes.find((s) => s.id === sceneId); if (scene && scene.episode !== n) attempt(filming, 'scene.set', { scene: sceneId, episode: n }); };
+  return <section aria-label="Episodes and scenes" className="px-2 pb-2">
+    <div className="flex items-center gap-1 px-1 pb-1"><span className="flex-1 text-xs font-bold uppercase tracking-wide text-ink/60">Episodes · {episodes.length}</span>
+      <button type="button" className={icon} aria-label="New episode" title="New episode" disabled={off} onClick={addEpisode}><Plus className="size-4" /></button>
+      <Help text="Each episode opens to its own scenes. Every episode shares the cast, voices and agents of the series. Drag a scene onto another episode to move it." /></div>
+    {!episodes.length ? <p className="px-1 pb-1 text-xs text-ink/60">No episodes yet. Add the first one; its scenes show under it.</p> : null}
+    <ol className="space-y-0.5">{episodes.map((ep, i) => {
+      const n = i + 1, own = scenes.filter((s) => s.episode === n), open = isOpen(ep.id, n), seconds = own.reduce((t, s) => t + sceneSeconds(project, s), 0);
+      return <li key={ep.id} data-film-id={`film.episode.${n}`} onDragOver={(e) => { if (e.dataTransfer.types.includes('text/x-genvr-scene')) { e.preventDefault(); setOver(ep.id); } }}
+        onDragLeave={() => setOver((o) => o === ep.id ? null : o)} onDrop={(e) => { e.preventDefault(); setOver(null); drop(e.dataTransfer.getData('text/x-genvr-scene'), n); }}
+        className={`rounded-lg ${over === ep.id ? 'ring-1 ring-cyan-500' : ''}`}>
+        <div className="flex items-center">
+          <button type="button" className={`${icon} size-6`} aria-expanded={open} aria-label={open ? `Close episode ${n}` : `Open episode ${n}`} onClick={() => setFolds({ ...folds, [ep.id]: !open })}>
+            {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}</button>
+          <button type="button" aria-pressed={chosenEpisode === ep.id} title="Click = the episode's outline and cast · its scenes are below"
+            onClick={() => { sceneSelection.set(null); sceneSelection.setEpisode(chosenEpisode === ep.id ? null : ep.id); setFolds({ ...folds, [ep.id]: true }); }}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-xs hover:bg-ink/5 aria-pressed:bg-ink/10 aria-pressed:ring-1 aria-pressed:ring-ink/40">
+            <b className="flex size-5 items-center justify-center rounded bg-ink/10 text-[10px]">{n}</b>
+            <span className="min-w-0 flex-1"><b className="block truncate">{ep.title}</b><span className="text-ink/55">{own.length ? `${own.length} scene${own.length === 1 ? '' : 's'}${seconds ? ` · ${time(seconds)}` : own.some((s) => (s.plan ?? []).length) ? ' · planned' : ''}` : 'no scenes yet'}</span></span>
+            <span title={own.some((s) => s.shots.length) ? 'filmed' : 'not filmed yet'} className={`size-1.5 rounded-full ${own.some((s) => s.shots.length) ? 'bg-green-500' : 'bg-ink/25'}`} />
+          </button></div>
+        {open ? <div className="pl-5">
+          <ol className="space-y-0.5">{own.map((scene, j) => <li key={scene.id}><SceneRow filming={filming} scene={scene} label={`${n}.${j + 1}`} chosen={chosen} setMenu={setMenu} drag /></li>)}</ol>
+          {adding?.episode === n ? <div className="flex gap-1 py-1"><input aria-label={`New scene name in episode ${n}`} autoFocus className={`${input} mt-0`} maxLength={60} placeholder="Scene name" value={adding.name}
+            onChange={(e) => setAdding({ episode: n, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') addScene(); if (e.key === 'Escape') setAdding(null); }} />
+            <button type="button" className={button} disabled={!adding.name.trim()} onClick={addScene}>Add</button></div>
+            : <button type="button" disabled={off} onClick={() => setAdding({ episode: n, name: '' })} className="flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-ink/55 hover:text-ink disabled:opacity-35"><Plus className="size-3" />Scene in episode {n}</button>}
+        </div> : null}
+      </li>; })}</ol>
+    {(() => { const lost = scenes.filter((s) => s.episode > episodes.length); return lost.length && episodes.length ? <p className="mt-1 px-1 text-[11px] text-amber-600">{lost.length} scene{lost.length === 1 ? '' : 's'} belong to an episode that is gone; open one and set its episode.</p> : null; })()}
+    <div className="mt-1 flex items-center gap-1 px-1 text-[10px] text-ink/50"><Users className="size-3" />Same cast in every episode · {(project.cast ?? []).map((c) => c.name).join(', ') || 'no cast yet'}</div>
+  </section>;
+}
+
 /** Scenes tab (boards 7 and 8): Timeline | Workflow, the scenes in story order; click one to open its sheet on the right. */
 export function ScenesList({ filming }: { filming: StudioFilming }) {
   const studio = filming.studio, project = studio.project, scenes = project.scenes ?? [], chosen = useSceneSelection(), workflow = useWorkflowOpen();
-  const off = filming.busy || studio.rendering;
+  const off = filming.busy || studio.rendering, series = filmSettings(project).kind === 'series';
   const [adding, setAdding] = useState(''), [open, setOpen] = useState(false), [menu, setMenu] = useState<OpenMenu | null>(null);
   const add = () => { const name = adding.trim(); if (!name) return; const id = attempt(filming, 'scene.add', { name }) as string | undefined;
     if (typeof id === 'string') { setAdding(''); setOpen(false); castSelection.set(null); sceneSelection.set(id); } };
@@ -95,7 +158,10 @@ export function ScenesList({ filming }: { filming: StudioFilming }) {
       {([[false, 'Timeline', Clapperboard], [true, 'Workflow', Workflow]] as const).map(([value, label, Icon]) => <button key={label} type="button" role="radio" aria-checked={workflow === value}
         onClick={() => sceneSelection.setWorkflow(value)} className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1 text-xs font-bold ${workflow === value ? 'bg-ink text-paper' : 'hover:bg-ink/10'}`}><Icon className="size-3.5" />{label}</button>)}
     </div></div>
-    {filmSettings(project).kind === 'series' ? <EpisodesList filming={filming} /> : null}
+    {series && (project.episodes ?? []).length ? <><EpisodeTree filming={filming} setMenu={setMenu} />
+      {chosen && scenes.some((x) => x.id === chosen) ? <p className="mx-3 mb-2 rounded-md bg-red-500/10 px-2 py-1 text-[11px] text-red-500">● New takes join “{scenes.find((x) => x.id === chosen)!.name}”</p> : null}
+      {menu ? <ContextMenu at={menu.at} title={menu.title} items={menu.items} close={() => setMenu(null)} /> : null}</> : <>
+    {series ? <EpisodesList filming={filming} /> : null}
     <section aria-label="Scenes" className="px-2 pb-2">
       <div className="flex items-center gap-1 px-1 pb-1"><span className="flex-1 text-xs font-bold uppercase tracking-wide text-ink/60">Scenes · {scenes.length} <span className="ml-1 rounded-full bg-cyan-700 px-1.5 text-[9px] text-cyan-50">New</span></span>
         <button type="button" className={icon} aria-label="Add a scene" title="Add a scene" disabled={off} onClick={() => setOpen(!open)}><Plus className="size-4" /></button>
@@ -103,19 +169,11 @@ export function ScenesList({ filming }: { filming: StudioFilming }) {
       {open ? <div className="flex gap-1 px-1 pb-2"><input aria-label="New scene name" autoFocus className={`${input} mt-0`} maxLength={60} placeholder="Scene name" value={adding}
         onChange={(e) => setAdding(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') setOpen(false); }} />
         <button type="button" className={button} disabled={!adding.trim()} onClick={add}>Add</button></div> : null}
-      {scenes.length ? <ol className="space-y-0.5">{scenes.map((scene, i) => <li key={scene.id}><button type="button" aria-pressed={chosen === scene.id}
-        onClick={() => { castSelection.set(null); sceneSelection.set(chosen === scene.id ? null : scene.id); }}
-        onContextMenu={(e) => setMenu({ at: atPointer(e), title: `${i + 1} · ${scene.name}`, items: sceneMenuItems(filming, scene) })} onKeyDown={(e) => sceneRowKeys(e, filming, scene)}
-        title="Click = open its sheet · right-click = more"
-        className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-xs hover:bg-ink/5 aria-pressed:bg-ink/10 aria-pressed:ring-1 aria-pressed:ring-ink/40">
-        <b className="flex size-5 items-center justify-center rounded bg-ink/10 text-[10px]">{i + 1}</b>
-        <span className="min-w-0 flex-1"><b className="block truncate">{scene.name}</b><span className="text-ink/55">{scene.shots.length ? `${scene.shots.length} shot${scene.shots.length === 1 ? '' : 's'} · ${time(sceneSeconds(project, scene))}` : 'empty'}{scene.who.length ? ` · ${scene.who.map((w) => project.cast?.find((c) => c.id === w.cast)?.name).filter(Boolean).join(', ')}` : ''}</span></span>
-        <span title={scene.shots.length ? 'filmed' : 'not filmed yet'} className={`size-1.5 rounded-full ${scene.shots.length ? 'bg-green-500' : 'bg-ink/25'}`} />
-      </button></li>)}</ol> : <p className="px-1 text-xs text-ink/60">No scenes yet. A scene groups the shots of one place and moment.</p>}
+      {scenes.length ? <ol className="space-y-0.5">{scenes.map((scene, i) => <li key={scene.id}><SceneRow filming={filming} scene={scene} label={String(i + 1)} chosen={chosen} setMenu={setMenu} /></li>)}</ol> : <p className="px-1 text-xs text-ink/60">No scenes yet. A scene groups the shots of one place and moment.</p>}
       <p className="mt-2 flex gap-3 px-1 text-[11px] text-ink/50"><span>Click = edit</span><span>Esc = none</span><span>Right-click = more</span></p>
       {chosen && scenes.some((x) => x.id === chosen) ? <p className="mt-1 rounded-md bg-red-500/10 px-2 py-1 text-[11px] text-red-500">● New takes join “{scenes.find((x) => x.id === chosen)!.name}”</p> : null}
       {menu ? <ContextMenu at={menu.at} title={menu.title} items={menu.items} close={() => setMenu(null)} /> : null}
-    </section>
+    </section></>}
   </div>;
 }
 

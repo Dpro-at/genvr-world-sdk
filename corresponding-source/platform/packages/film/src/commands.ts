@@ -4,12 +4,14 @@ import { EditError, findClip, transact, type EditContext } from './edits.js';
 import { History } from './history.js';
 import { languageStatus } from './cast.js';
 import { filmLength } from './invariants.js';
-import { CAST_LIMITS, DirectorRun, DirectorStep, Episode, REVIEW_LIMITS, Suggestion, SuggestionKind, VoiceTake, CastMember, CastVoice, DEFAULT_SCENE_SOUND, DEFAULT_SUBTITLE_STYLE, NamedSpot, SCENE_LIMITS, Scene, SceneSound, ShotLink, FilmSettings, LIMITS, ScriptLine, LanguageTag, Media, SceneCue, SubtitleStyle, TrackKind, filmSettings, type FilmProject } from './model.js';
+import { CAST_LIMITS, DirectorRun, DirectorStep, Episode, REVIEW_LIMITS, Suggestion, SuggestionKind, VoiceTake, CastMember, CastVoice, DEFAULT_SCENE_SOUND, DEFAULT_SUBTITLE_STYLE, NamedSpot, PlannedShot, SCENE_LIMITS, Scene, SceneSound, ShotLink, FilmSettings, LIMITS, ScriptLine, LanguageTag, Media, SceneCue, SubtitleStyle, TrackKind, filmSettings, type FilmProject } from './model.js';
 import { BLEND_MODES, EFFECTS, EFFECT_IDS, LOOKS, isEffect, type EffectId } from './effects.js';
 import { EASE_PRESETS } from './animate.js';
 import { SELECTOR_SHAPES, TITLE_PRESET_IDS } from './titles.js';
 import { TRANSITIONS, TRANSITION_KINDS, type TransitionKind } from './transitions.js';
 import { end, frame, fromSeconds, secondsOnFrame, toSeconds, type Tick } from './time.js';
+import { LESSON_LIMITS, LESSON_PART_KINDS, LOOK_PARTS, DEFAULT_LESSON_PARTS, Lesson, LessonLicence, LessonPart, LessonQuiz, PART_NAMES, SchoolTypeId, SubjectIdSchema, subjectName, type LessonPartKind } from './lesson.js';
+import { DEFAULT_SCREEN, SCREEN_LIMITS, ScreenFrame, ScreenPointer, ScreenZoom, filmClicks, planZooms, stepsToScenes, type FilmScreen } from './screen.js';
 
 /** What every command sees: the film, the selected clips and the playhead. */
 export interface FilmState { project: FilmProject; selection: string[]; playhead: Tick }
@@ -62,6 +64,21 @@ const sideArg = z.object({ interp: z.enum(['linear', 'hold', 'bezier', 'auto']),
 const CueInput = SceneCue.extend({ start: seconds, end: seconds });
 const toCues = (cues: z.infer<typeof CueInput>[]) => cues.map((c) => ({ ...c, start: fromSeconds(c.start), end: fromSeconds(c.end) }));
 
+
+/** The film's screen settings with the defaults filled in (FL7b). */
+const screenOf = (project: FilmProject): FilmScreen => ({ ...DEFAULT_SCREEN, ...project.screen, pointer: { ...DEFAULT_SCREEN.pointer, ...project.screen?.pointer } });
+const editScreen = (d: FilmProject): FilmScreen => (d.screen = screenOf(d));
+/** Picture clips that show a screen recording, with that recording. */
+const screenClips = (d: FilmProject, mediaId?: string) => d.tracks.filter((t) => t.kind === 'picture' && !t.hidden).flatMap((t) => t.clips)
+  .flatMap((c) => { if (c.type !== 'media' || (mediaId && c.media !== mediaId)) return []; const media = d.media.find((m) => m.id === c.media);
+    return media?.screen ? [{ start: c.start, duration: c.duration, in: c.in, media }] : []; });
+const checkZoom = (d: FilmProject, zoom: { start: Tick; end: Tick }) => {
+  if (zoom.end <= zoom.start) throw new EditError('A zoom must end after it starts.');
+  if (zoom.end > filmLength(d)) throw new EditError('A zoom must end inside the film.');
+  if (d.screen?.zooms.some((z) => z.start < zoom.end && zoom.start < z.end && z !== zoom)) throw new EditError('Zooms cannot overlap; move or shorten the other zoom first.');
+};
+const unit = z.number().finite().min(0).max(1);
+
 /** Times in a readable form for agents: seconds beside ticks. */
 export function describe(project: FilmProject) {
   const s = (t: Tick) => Math.round(toSeconds(t) * 1000) / 1000;
@@ -77,13 +94,17 @@ export function describe(project: FilmProject) {
     cast: project.cast ?? [], lines: project.lines ?? [], languageStatus: languageStatus(project),
     scenes: project.scenes ?? [], links: project.links ?? [],
     episodes: project.episodes ?? [], director: project.director ?? null,
+    screen: screenOf(project),
+    lesson: project.lesson ?? null,
+    screenRecordings: project.media.filter((m) => m.screen).map((m) => ({ media: m.id, name: m.name, device: m.screen!.device,
+      clicks: m.screen!.pointer.filter((e) => e.kind === 'down').length, steps: m.screen!.steps.length })),
     requests: project.requests ?? [], suggestions: project.suggestions ?? [], takes: (project.takes ?? []).map(({ asset: _asset, ...t }) => t),
     ...(project.ducking ? { ducking: project.ducking } : {}),
     ...(project.range ? { range: { in: s(project.range.in), out: s(project.range.out) } } : {}),
     ...(project.looks ? { looks: Object.keys(project.looks) } : {}),
     tracks: project.tracks.map((t) => ({ id: t.id, kind: t.kind, name: t.name, ...(t.lang ? { lang: t.lang } : {}), locked: t.locked, muted: t.muted, solo: t.solo, hidden: t.hidden,
       clips: t.clips.map((c) => ({ ...c, startSeconds: s(c.start), endSeconds: s(end(c)), ...(c.type === 'media' ? { inSeconds: s(c.in) } : {}) })) })),
-    media: project.media.map((m) => ({ id: m.id, kind: m.kind, name: m.name, seconds: s(m.duration), camera: m.camera?.preset ?? null, hasSound: m.hasSound ?? false,
+    media: project.media.map((m) => ({ id: m.id, kind: m.kind, name: m.name, seconds: s(m.duration), camera: m.camera?.preset ?? null, hasSound: m.hasSound ?? false, ...(m.picture ? { picture: m.picture.move } : {}),
       cues: m.cues.map((c) => ({ ...c, start: s(c.start), end: s(c.end) })) })),
     markers: project.markers.map((m) => ({ ...m, seconds: s(m.at) })),
     draft: project.draft.map((c) => ({ ...c, start: s(c.start), end: s(c.end) })),
@@ -103,6 +124,17 @@ function checkSceneRefs(d: FilmProject, scene: z.infer<typeof Scene>) {
   if (new Set(scene.spots.map((s) => s.name.toLowerCase())).size !== scene.spots.length) throw new EditError('Each spot of a scene needs its own name.');
   NamedSpot.array().parse(scene.spots);
 }
+/** A planned shot of a scene; its recording, when set, must be a video of this film. */
+function plannedShot(d: FilmProject, sceneId: string, planId: string) {
+  const scene = d.scenes?.find((s) => s.id === sceneId);
+  if (!scene) throw new EditError('Scene not found.');
+  const item = scene.plan?.find((p) => p.id === planId);
+  if (!item) throw new EditError('Planned shot not found.');
+  return item;
+}
+function checkPlannedShot(d: FilmProject, item: z.infer<typeof PlannedShot>) {
+  if (item.shot && !d.media.some((m) => m.id === item.shot && m.kind === 'video')) throw new EditError('That recording is not in this film.');
+}
 /** Links join two recordings of this film at times inside them; a flashback returns inside the first shot. */
 function checkLink(d: FilmProject, link: z.infer<typeof ShotLink>) {
   const from = d.media.find((m) => m.id === link.from.media), to = d.media.find((m) => m.id === link.to.media);
@@ -111,6 +143,47 @@ function checkLink(d: FilmProject, link: z.infer<typeof ShotLink>) {
   if (link.kind === 'flashback' && link.returnAt === undefined) throw new EditError('A flashback needs the time it returns to (returnAt).');
   if (link.returnAt !== undefined && link.returnAt > toSeconds(from.duration) + 0.001) throw new EditError('The return time must be inside the first shot.');
 }
+
+/* ---------------------------------------------------------------- E-Learning lessons (EL2, EL3) */
+const lessonOf = (d: FilmProject) => { if (!d.lesson) throw new EditError('This film has no lesson yet; start one with lesson.new.'); return d.lesson; };
+const lessonPart = (d: FilmProject, partId: string) => {
+  const part = lessonOf(d).parts.find((p) => p.id === partId);
+  if (!part) throw new EditError('Lesson part not found.');
+  return part;
+};
+/** What a part's scene tells whoever makes it: the part's text, and for a quiz the question, pause and answer. */
+const partInstructions = (part: LessonPart) => [
+  part.text,
+  ...(part.kind === 'quiz' && part.quiz ? [`Question: ${part.quiz.question}`, `Pause: ${part.quiz.pause} s`, `Answer: ${part.quiz.answer}`] : []),
+  ...(part.terms?.length ? [`Shown terms: ${part.terms.join(', ')}`] : []),
+  ...(part.sources?.length ? [`Sources: ${part.sources.join('; ')}`] : []),
+].filter(Boolean).join('\n').slice(0, 2000);
+const partScene = (part: LessonPart, id: string) => Scene.parse({ id, name: part.title, place: '', when: '', instructions: partInstructions(part), who: [], shots: [], spots: [], sound: DEFAULT_SCENE_SOUND, episode: 1 });
+const syncPartScene = (d: FilmProject, part: LessonPart) => {
+  const scene = d.scenes?.find((sc) => sc.id === part.scene);
+  if (scene) { scene.name = part.title; scene.instructions = partInstructions(part); }
+};
+/** Keeps the lesson's scenes in the order of its parts, in the places where lesson scenes already sit. */
+const orderPartScenes = (d: FilmProject) => {
+  const scenes = d.scenes ?? [], ids = new Set(lessonOf(d).parts.map((p) => p.scene).filter(Boolean));
+  const slots = scenes.flatMap((sc, i) => ids.has(sc.id) ? [i] : []);
+  const ordered = lessonOf(d).parts.flatMap((p) => scenes.filter((sc) => sc.id === p.scene));
+  slots.forEach((slot, i) => { scenes[slot] = ordered[i]!; });
+};
+const partTitle = (kind: LessonPartKind, lang: 'de' | 'en', taken: readonly LessonPart[]) => {
+  const name = PART_NAMES[kind][lang], same = taken.filter((p) => p.kind === kind).length;
+  return (['quiz', 'word', 'step', 'task', 'example'].includes(kind) ? `${name} ${same + 1}` : same ? `${name} ${same + 1}` : name).slice(0, 60);
+};
+const newPart = (kind: LessonPartKind, lang: 'de' | 'en', taken: readonly LessonPart[], id: string, title?: string, text = ''): LessonPart => LessonPart.parse({
+  id, kind, title: title?.trim() || partTitle(kind, lang, taken), text, checked: false,
+  ...(kind === 'quiz' ? { quiz: { question: '', answer: '', pause: 5 } } : {}),
+});
+const LessonLang = z.enum(['de', 'en']).default('de');
+const lessonFields = {
+  subject: SubjectIdSchema, subjectName: z.string().min(1).max(80).optional(), school: SchoolTypeId, grade: z.number().int().min(1).max(13),
+  topic: z.string().min(1).max(120), goals: z.array(z.string().min(1).max(300)).max(LESSON_LIMITS.goals),
+  minutes: z.number().int().min(1).max(30), course: z.string().max(80).optional(), licence: LessonLicence, author: z.string().max(80),
+};
 
 export const COMMANDS: CommandSpec[] = [
   { id: 'edit.undo', label: 'Undo', group: 'Edit', shortcut: 'Ctrl+Z', args: z.object({}).strict(), journal: false, run: () => undefined },
@@ -586,6 +659,40 @@ export const COMMANDS: CommandSpec[] = [
       return !scene ? 'Scene not found.' : scene.shots.length && !a.confirm ? 'This scene holds shots; send confirm: true (the recordings stay in Shots).' : null; },
     run: (d, a) => { d.scenes = d.scenes!.filter((s) => s.id !== a.scene); },
   },
+  // Planned shots (board FL4): the written plan of a scene's shots, made before recording or generating.
+  {
+    id: 'scene.plan.add', label: (a: { name?: string }) => `Plan shot ${a.name ?? ''}`.trim(), group: 'Project', journal: true,
+    args: PlannedShot.omit({ id: true }).partial({ action: true, camera: true, shot: true }).extend({ scene: clipId, index: z.number().int().min(0).max(50).optional() }).strict(),
+    run: (d, a, x) => {
+      const { scene: sceneId, index, ...rest } = a, scene = d.scenes?.find((s) => s.id === sceneId);
+      if (!scene) throw new EditError('Scene not found.');
+      const plan = scene.plan ?? [];
+      if (plan.length >= 50) throw new EditError('A scene plans at most 50 shots.');
+      const item = PlannedShot.parse({ action: '', ...rest, id: x.id() });
+      checkPlannedShot(d, item); plan.splice(Math.min(index ?? plan.length, plan.length), 0, item); scene.plan = plan; return item.id;
+    },
+  },
+  {
+    id: 'scene.plan.set', label: 'Planned shot', group: 'Project', journal: true,
+    args: PlannedShot.omit({ id: true, shot: true }).partial().extend({ scene: clipId, plan: clipId, shot: clipId.nullable().optional() }).strict(),
+    run: (d, a) => {
+      const { scene: sceneId, plan: planId, shot, ...patch } = a, item = plannedShot(d, sceneId, planId);
+      const next = PlannedShot.parse({ ...item, ...patch, ...(shot === undefined ? {} : { shot: shot ?? undefined }) });
+      checkPlannedShot(d, next); Object.assign(item, next); if (shot === null) delete item.shot;
+    },
+  },
+  {
+    id: 'scene.plan.move', label: 'Reorder planned shot', group: 'Project', journal: true,
+    args: z.object({ scene: clipId, plan: clipId, index: z.number().int().min(0).max(50) }).strict(),
+    run: (d, a) => { const scene = d.scenes!.find((s) => s.id === a.scene)!, list = scene.plan!, item = plannedShot(d, a.scene, a.plan);
+      list.splice(list.indexOf(item), 1); list.splice(Math.min(a.index, list.length), 0, item); },
+  },
+  {
+    id: 'scene.plan.remove', label: 'Delete planned shot', group: 'Project', journal: true,
+    args: z.object({ scene: clipId, plan: clipId }).strict(),
+    run: (d, a) => { const scene = d.scenes!.find((s) => s.id === a.scene), item = plannedShot(d, a.scene, a.plan);
+      scene!.plan = scene!.plan!.filter((p) => p !== item); },
+  },
   {
     // One recording belongs to one scene: adding it here takes it out of any other scene.
     id: 'scene.shot', label: (a: { remove?: boolean }) => a.remove ? 'Take shot out of scene' : 'Put shot in scene', group: 'Project', journal: true,
@@ -709,7 +816,7 @@ export const COMMANDS: CommandSpec[] = [
   // it and reports its steps. Approving a waiting step is the owner's (host-only); pause and stop are for both.
   {
     id: 'director.start', label: 'Start AI director', group: 'Project', journal: true,
-    args: DirectorRun.pick({ idea: true, kind: true, episodes: true, minutes: true, autonomy: true }).strict(),
+    args: DirectorRun.pick({ idea: true, kind: true, episodes: true, minutes: true, autonomy: true, category: true, world: true, look: true, skill: true }).strict(),
     enabled: (st) => st.project.director && ['running', 'waiting_for_agent', 'paused'].includes(st.project.director.status) ? 'A director run is already going; stop it first.' : null,
     run: (d, a, x) => { d.director = DirectorRun.parse({ ...a, id: x.id(), status: 'waiting_for_agent', steps: [], started: Date.now() }); return d.director.id; },
   },
@@ -794,6 +901,7 @@ export const COMMANDS: CommandSpec[] = [
       edit.removeMedia(d, a.media);
       // The recording leaves its scene and its links too (FILM-C1/C2).
       for (const scene of d.scenes ?? []) scene.shots = scene.shots.filter((m) => m !== a.media);
+      for (const scene of d.scenes ?? []) for (const item of scene.plan ?? []) if (item.shot === a.media) delete item.shot;
       if (d.links) d.links = d.links.filter((l) => l.from.media !== a.media && l.to.media !== a.media);
     },
   },
@@ -802,6 +910,190 @@ export const COMMANDS: CommandSpec[] = [
     args: z.object({ media: clipId, name: z.string().min(1).max(120) }).strict(),
     enabled: (s, a) => s.project.media.some((m) => m.id === a.media) ? null : 'Recording not found.',
     run: (d, a) => { d.media.find((m) => m.id === a.media)!.name = a.name; },
+  },
+  // Screen films (boards FL7b, FL7c): zoom from clicks, the pointer, the device frame and scenes from the steps file.
+  {
+    id: 'screen.zoom.auto', label: 'Make zooms from clicks', group: 'Project', journal: true,
+    args: z.object({ media: clipId.optional(), depth: z.number().finite().min(1.1).max(3).default(1.5) }).strict(),
+    enabled: (st, a) => screenClips(st.project, a.media).length ? null : 'Put a screen recording on the timeline first.',
+    run: (d, a, x) => {
+      const screen = editScreen(d), length = toSeconds(filmLength(d));
+      const made = planZooms(filmClicks(screenClips(d, a.media)), length, a.depth);
+      const kept = screen.zooms.filter((zm) => !zm.auto);
+      const fresh = made.map((m) => ScreenZoom.parse({ id: x.id(), start: at(d, m.start), end: at(d, m.end), depth: m.depth, x: m.x, y: m.y, auto: true }))
+        .filter((zm) => zm.end > zm.start && !kept.some((k) => k.start < zm.end && zm.start < k.end));
+      screen.zooms = [...kept, ...fresh].sort((p, q) => p.start - q.start).slice(0, SCREEN_LIMITS.zooms);
+      return { zooms: fresh.length, kept: kept.length };
+    },
+  },
+  {
+    id: 'screen.zoom.add', label: 'Add zoom', group: 'Project', journal: true,
+    args: z.object({ start: seconds, end: seconds, depth: z.number().finite().min(1.1).max(3).default(1.5), x: unit.default(0.5), y: unit.default(0.5) }).strict(),
+    enabled: (st) => (st.project.screen?.zooms.length ?? 0) >= SCREEN_LIMITS.zooms ? `A film has at most ${SCREEN_LIMITS.zooms} zooms.` : null,
+    run: (d, a, x) => {
+      const screen = editScreen(d), zoom = ScreenZoom.parse({ id: x.id(), start: at(d, a.start), end: at(d, a.end), depth: a.depth, x: a.x, y: a.y, auto: false });
+      checkZoom(d, zoom); screen.zooms = [...screen.zooms, zoom].sort((p, q) => p.start - q.start); return zoom.id;
+    },
+  },
+  {
+    id: 'screen.zoom.set', label: 'Change zoom', group: 'Project', journal: true,
+    args: z.object({ zoom: clipId, start: seconds.optional(), end: seconds.optional(), depth: z.number().finite().min(1.1).max(3).optional(), x: unit.optional(), y: unit.optional() }).strict(),
+    run: (d, a) => {
+      const zoom = d.screen?.zooms.find((zm) => zm.id === a.zoom); if (!zoom) throw new EditError('Zoom not found.');
+      const next = ScreenZoom.parse({ ...zoom, ...(a.start === undefined ? {} : { start: at(d, a.start) }), ...(a.end === undefined ? {} : { end: at(d, a.end) }),
+        ...(a.depth === undefined ? {} : { depth: a.depth }), ...(a.x === undefined ? {} : { x: a.x }), ...(a.y === undefined ? {} : { y: a.y }), auto: false });
+      checkZoom({ ...d, screen: { ...d.screen!, zooms: d.screen!.zooms.filter((zm) => zm !== zoom) } }, next);
+      Object.assign(zoom, next); d.screen!.zooms.sort((p, q) => p.start - q.start);
+    },
+  },
+  {
+    id: 'screen.zoom.remove', label: 'Remove zoom', group: 'Project', journal: true,
+    args: z.object({ zoom: clipId }).strict(),
+    run: (d, a) => { if (!d.screen?.zooms.some((zm) => zm.id === a.zoom)) throw new EditError('Zoom not found.'); d.screen.zooms = d.screen.zooms.filter((zm) => zm.id !== a.zoom); },
+  },
+  {
+    id: 'screen.pointer.set', label: 'Pointer look', group: 'Project', journal: true,
+    args: ScreenPointer.partial().strict(),
+    run: (d, a) => { const screen = editScreen(d); screen.pointer = ScreenPointer.parse({ ...screen.pointer, ...a }); },
+  },
+  {
+    id: 'screen.frame.set', label: 'Device frame', group: 'Project', journal: true,
+    args: z.object({ frame: ScreenFrame }).strict(),
+    run: (d, a) => { editScreen(d).frame = a.frame; },
+  },
+  {
+    // FL7c: the steps file cuts a recording into scenes at page changes, one planned shot per step, and writes a
+    // first caption per step in the main language where the recording shows on the timeline.
+    id: 'screen.steps.apply', label: 'Make scenes from steps', group: 'Project', journal: true,
+    args: z.object({ media: clipId, captions: z.boolean().default(true), lang: LanguageTag.default('en'), episode: z.number().int().min(1).max(200).default(1) }).strict(),
+    enabled: (st, a) => { const m = st.project.media.find((x) => x.id === a.media);
+      return !m ? 'Recording not found.' : !m.screen ? 'This recording has no steps file; add it with the recording.' : null; },
+    run: (d, a, x) => {
+      const media = d.media.find((m) => m.id === a.media)!, total = toSeconds(media.duration);
+      const parts = stepsToScenes(media.screen!, total);
+      if ((d.scenes?.length ?? 0) + parts.length > SCENE_LIMITS.scenes) throw new EditError(`A film has at most ${SCENE_LIMITS.scenes} scenes.`);
+      for (const other of d.scenes ?? []) other.shots = other.shots.filter((m) => m !== media.id);
+      const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+      const made = parts.map((part, index) => Scene.parse({
+        id: x.id(), name: part.name || `Part ${index + 1}`, place: media.name.slice(0, 120), when: `${mmss(part.from)}–${mmss(part.to)}`,
+        instructions: '', who: [], shots: index === 0 ? [media.id] : [], spots: [], sound: DEFAULT_SCENE_SOUND, episode: a.episode,
+        plan: part.shots.slice(0, 50).map((shot) => PlannedShot.parse({ id: x.id(), name: shot.name, action: shot.action, seconds: Math.min(180, Math.max(0.5, shot.seconds)),
+          camera: `${mmss(shot.from)}–${mmss(shot.to)} of ${media.name}`.slice(0, 120), shot: media.id })),
+      }));
+      d.scenes = [...(d.scenes ?? []), ...made];
+      let lines = 0;
+      if (a.captions) {
+        const clips = screenClips(d, media.id);
+        const out: Array<{ start: Tick; end: Tick; text: string }> = [];
+        for (const clip of clips) for (const shot of parts.flatMap((p) => p.shots)) {
+          if (!shot.caption) continue;
+          const from = Math.max(shot.from, toSeconds(clip.in)), to = Math.min(shot.to, toSeconds(clip.in + clip.duration));
+          if (to - from < 0.3) continue;
+          out.push({ start: at(d, toSeconds(clip.start) + from - toSeconds(clip.in)), end: at(d, toSeconds(clip.start) + to - toSeconds(clip.in)), text: shot.caption });
+        }
+        if (out.length) {
+          const track = d.tracks.find((t) => t.kind === 'caption' && t.lang === a.lang);
+          const old = track ? track.clips.flatMap((c) => c.type === 'caption' ? [{ start: c.start, end: c.start + c.duration, text: c.text }] : []) : [];
+          const keep = old.filter((o) => !out.some((n) => n.start < o.end && o.start < n.end));
+          edit.setSubtitles(d, { lang: a.lang, name: a.lang.toUpperCase(), show: true, lines: [...keep, ...out] }, x);
+          lines = out.length;
+        }
+      }
+      return { scenes: made.map((s) => s.id), captions: lines };
+    },
+  },
+  {
+    id: 'lesson.new', label: 'New lesson', group: 'Project', journal: true,
+    args: z.object({ ...lessonFields, goals: lessonFields.goals.default([]), minutes: lessonFields.minutes.default(5), licence: LessonLicence.default('cc-by'),
+      author: lessonFields.author.default(''), parts: z.array(z.enum(LESSON_PART_KINDS)).min(1).max(LESSON_LIMITS.parts).optional(), lang: LessonLang }).strict(),
+    enabled: (st) => st.project.lesson ? 'This film already has a lesson; change it with lesson.set.' : null,
+    run: (d, a, x) => {
+      const kinds = a.parts ?? LOOK_PARTS[filmSettings(d).look ?? ''] ?? DEFAULT_LESSON_PARTS;
+      if ((d.scenes?.length ?? 0) + kinds.length > SCENE_LIMITS.scenes) throw new EditError(`A film has at most ${SCENE_LIMITS.scenes} scenes.`);
+      const parts: LessonPart[] = [];
+      for (const kind of kinds) parts.push({ ...newPart(kind, a.lang, parts, x.id()), scene: x.id() });
+      const { lang: _lang, parts: _parts, subjectName: name, ...rest } = a;
+      d.lesson = Lesson.parse({ ...rest, subjectName: name?.trim() || subjectName(a.subject, a.lang), parts });
+      d.scenes = [...(d.scenes ?? []), ...parts.map((p) => partScene(p, p.scene!))];
+      return { parts: parts.map((p) => p.id), scenes: parts.map((p) => p.scene) };
+    },
+  },
+  {
+    id: 'lesson.set', label: 'Lesson details', group: 'Project', journal: true,
+    args: z.object(lessonFields).partial().strict(),
+    enabled: (st) => st.project.lesson ? null : 'This film has no lesson yet.',
+    run: (d, a) => {
+      const lesson = lessonOf(d), next = { ...lesson, ...a };
+      if (a.subject && !a.subjectName) next.subjectName = a.subject === 'other' ? lesson.subjectName : subjectName(a.subject);
+      d.lesson = Lesson.parse(next);
+    },
+  },
+  {
+    id: 'lesson.part.add', label: (a: { kind?: string }) => `Add ${a.kind ?? 'part'}`, group: 'Project', journal: true,
+    args: z.object({ kind: z.enum(LESSON_PART_KINDS), title: z.string().max(60).optional(), text: z.string().max(1000).default(''), index: z.number().int().min(0).max(LESSON_LIMITS.parts).optional(), lang: LessonLang }).strict(),
+    enabled: (st) => !st.project.lesson ? 'This film has no lesson yet.' : st.project.lesson.parts.length >= LESSON_LIMITS.parts ? `A lesson has at most ${LESSON_LIMITS.parts} parts.` : null,
+    run: (d, a, x) => {
+      const lesson = lessonOf(d);
+      if ((d.scenes?.length ?? 0) >= SCENE_LIMITS.scenes) throw new EditError(`A film has at most ${SCENE_LIMITS.scenes} scenes.`);
+      const part = { ...newPart(a.kind, a.lang, lesson.parts, x.id(), a.title, a.text), scene: x.id() };
+      lesson.parts.splice(Math.min(a.index ?? lesson.parts.length, lesson.parts.length), 0, part);
+      d.scenes = [...(d.scenes ?? []), partScene(part, part.scene)];
+      orderPartScenes(d);
+      return { part: part.id, scene: part.scene };
+    },
+  },
+  {
+    id: 'lesson.part.set', label: 'Lesson part', group: 'Project', journal: true,
+    args: z.object({ part: clipId, title: z.string().min(1).max(60).optional(), text: z.string().max(1000).optional(), quiz: LessonQuiz.partial().optional(),
+      terms: z.array(z.string().trim().min(1).max(60)).max(LESSON_LIMITS.terms).optional(),
+      sources: z.array(z.string().trim().min(1).max(300)).max(LESSON_LIMITS.sources).optional(),
+      /** The change answers the teacher's "Revise with AI" request: it is closed. */
+      answered: z.boolean().optional() }).strict(),
+    run: (d, a) => {
+      const part = lessonPart(d, a.part);
+      if (a.quiz && part.kind !== 'quiz') throw new EditError('Only a quiz part has a question and an answer.');
+      if (a.answered && !part.ask) throw new EditError('This part has no open request.');
+      const { part: _id, answered, ...changes } = a;
+      const next = LessonPart.parse({ ...part, ...Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)),
+        ...(a.quiz ? { quiz: { ...part.quiz!, ...a.quiz } } : {}), checked: false });
+      if (answered) delete next.ask;
+      for (const key of Object.keys(part) as Array<keyof LessonPart>) if (!(key in next)) delete part[key];
+      Object.assign(part, next); syncPartScene(d, part);
+    },
+  },
+  {
+    // The teacher asks the AI to rework a part ("Revise with AI", EL3); an empty request takes it back.
+    id: 'lesson.part.ask', label: (a: { prompt?: string }) => a.prompt ? 'Ask AI to revise' : 'Take back the request', group: 'Project', journal: true,
+    args: z.object({ part: clipId, prompt: z.string().trim().max(300) }).strict(),
+    run: (d, a) => { const part = lessonPart(d, a.part); if (a.prompt) part.ask = a.prompt; else delete part.ask; },
+  },
+  {
+    id: 'lesson.part.move', label: 'Move lesson part', group: 'Project', journal: true,
+    args: z.object({ part: clipId, index: z.number().int().min(0).max(LESSON_LIMITS.parts) }).strict(),
+    run: (d, a) => {
+      const parts = lessonOf(d).parts, from = parts.findIndex((p) => p.id === a.part);
+      if (from < 0) throw new EditError('Lesson part not found.');
+      const [part] = parts.splice(from, 1); parts.splice(Math.min(a.index, parts.length), 0, part!);
+      orderPartScenes(d);
+    },
+  },
+  {
+    id: 'lesson.part.remove', label: 'Remove lesson part', group: 'Project', journal: true,
+    args: z.object({ part: clipId }).strict(),
+    run: (d, a) => {
+      const lesson = lessonOf(d), part = lessonPart(d, a.part);
+      lesson.parts = lesson.parts.filter((p) => p !== part);
+      // Its scene goes too, unless something is already recorded or placed in it.
+      const scene = d.scenes?.find((sc) => sc.id === part.scene);
+      if (scene && !scene.shots.length && !(scene.plan ?? []).some((pl) => pl.shot)) d.scenes = d.scenes!.filter((sc) => sc !== scene);
+      return { keptScene: !!scene && d.scenes!.includes(scene) };
+    },
+  },
+  {
+    // Owner only: the teacher marks a part checked; an agent never marks its own work (EL3).
+    id: 'lesson.check', label: (a: { checked?: boolean }) => a.checked === false ? 'Mark not checked' : 'Mark checked', group: 'Project', journal: true, hostOnly: true,
+    args: z.object({ part: clipId, checked: z.boolean().default(true) }).strict(),
+    run: (d, a) => { lessonPart(d, a.part).checked = a.checked; },
   },
   { id: 'project.inspect', label: 'Inspect film', group: 'View', journal: false, args: z.object({}).strict(), run: (d) => describe(d) },
 ];

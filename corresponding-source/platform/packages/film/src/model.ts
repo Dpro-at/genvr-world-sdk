@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { FilmCamera, FilmCueVoice } from '@genvr/contracts';
+import { LookId } from './looks.js';
+import { FilmScreen, MediaScreen } from './screen.js';
+import { Lesson } from './lesson.js';
 
 /** Limits stay as in the first Studio Filming version until the owner raises them (FILM-02 plan, question 1). */
 export const LIMITS = {
@@ -33,11 +36,20 @@ export const SceneCue = z.object({
 export type SceneCue = z.infer<typeof SceneCue>;
 
 /** Something recorded or imported. `duration` 0 means no end (a still image). */
+/** How a picture shot's camera moves over the still picture (board FL4): closer, further, sideways, or not at all. */
+export const PICTURE_MOVES = ['in', 'out', 'left', 'right', 'still'] as const;
+export type PictureMove = (typeof PICTURE_MOVES)[number];
+/** A picture shot (FL4): a still picture made into a short silent shot; `asset` keeps the picture so the shot can be made again. */
+export const MediaPicture = z.object({ asset: id, move: z.enum(PICTURE_MOVES) }).strict();
+export type MediaPicture = z.infer<typeof MediaPicture>;
 export const Media = z.object({
   id, kind: z.enum(['video', 'audio', 'image']), asset: id, name, duration: tick,
   camera: FilmCamera.nullable(), cues: z.array(SceneCue).max(LIMITS.cues),
   /** A video recording that carries the world's sound (FILM-08); older recordings are silent. */
   hasSound: z.boolean().optional(),
+  /** A screen recording from Girru (FL7): its device, pointer track and steps. */
+  screen: MediaScreen.optional(),
+  picture: MediaPicture.optional(),
 }).strict();
 export type Media = z.infer<typeof Media>;
 
@@ -152,6 +164,8 @@ export const FilmSettings = z.object({
   titles: z.object({ intro: z.boolean(), episodeCard: z.boolean(), credits: z.boolean(), creditsText: z.string().max(2000) }).strict(),
   /** How much the AI director decides alone. */
   director: z.object({ autonomy: z.enum(['auto', 'end', 'each']) }).strict(),
+  /** The film's look (see `FILM_LOOKS`): how its pictures, motion and voices are made. Absent or '': none chosen. */
+  look: LookId.optional(),
 }).strict();
 export type FilmSettings = z.infer<typeof FilmSettings>;
 export const DEFAULT_FILM_SETTINGS: FilmSettings = {
@@ -205,6 +219,15 @@ export const SceneSound = z.object({ mode: z.enum(['world', 'own']), ambience: z
 export type SceneSound = z.infer<typeof SceneSound>;
 export const DEFAULT_SCENE_SOUND: SceneSound = { mode: 'world', ambience: 56, steps: 80 };
 /** A scene (FILM-C1, boards 7 and 8): its shots, who is in it and their job, the director's instructions, spots, sound. */
+/**
+ * A planned shot (board FL4): the director's written plan of one shot, made before anything is recorded or
+ * generated: what happens, how long, how the camera sees it. `shot` is the recording that fills it, once made.
+ */
+export const PlannedShot = z.object({
+  id, name: z.string().min(1).max(60), action: z.string().max(600), seconds: z.number().finite().min(0.5).max(180),
+  camera: z.string().max(120).optional(), shot: id.optional(),
+}).strict();
+export type PlannedShot = z.infer<typeof PlannedShot>;
 export const Scene = z.object({
   id, name: z.string().min(1).max(60), place: z.string().max(120), when: z.string().max(60),
   instructions: z.string().max(2000),
@@ -214,6 +237,8 @@ export const Scene = z.object({
   spots: z.array(NamedSpot).max(20),
   sound: SceneSound,
   episode: z.number().int().min(1).max(200).default(1),
+  /** Board FL4: the scene's planned shots in story order, before they are recorded or generated. */
+  plan: z.array(PlannedShot).max(50).optional(),
 }).strict();
 export type Scene = z.infer<typeof Scene>;
 /**
@@ -262,12 +287,20 @@ export const DirectorStep = z.object({ id, label: z.string().min(1).max(120), op
   state: z.enum(['todo', 'running', 'waiting', 'done', 'failed']), note: z.string().max(500).optional(),
   /** Set only by the owner's approval; such a step is never changed again by an agent. */
   approved: z.boolean().optional() }).strict();
+/** Where a film is listed in Films (board FL3b); `lesson` is an E-Learning film. */
+export const FILM_CATEGORIES = ['short', 'film', 'series', 'tutorial', 'explainer', 'lesson', 'ad', 'cartoon', 'anime'] as const;
+/** The film skill the directing agent follows (board FL3b). */
+export const DIRECTOR_SKILLS = ['explainer', 'tutorial', 'story'] as const;
 export const DirectorRun = z.object({
   id, idea: z.string().min(1).max(2000), kind: z.enum(['film', 'series']),
   episodes: z.number().int().min(1).max(50), minutes: z.number().int().min(1).max(60),
   autonomy: z.enum(['auto', 'end', 'each']),
   status: z.enum(['waiting_for_agent', 'running', 'paused', 'stopped', 'done']),
   by: z.string().max(80).optional(), steps: z.array(DirectorStep).max(100), started: z.number().int().min(0),
+  /** FL3b: where the film is listed, whether it is made in the place or as an empty film (`none`: from pictures, text
+   * and recordings), the look id and the skill. Absent on older runs. */
+  category: z.enum(FILM_CATEGORIES).optional(), world: z.enum(['place', 'none']).optional(),
+  look: LookId.optional(), skill: z.enum(DIRECTOR_SKILLS).optional(),
 }).strict();
 export type DirectorRun = z.infer<typeof DirectorRun>;
 
@@ -303,6 +336,10 @@ export const FilmProject = z.object({
   /** Episodes of a series (FILM-E1) and the AI director's run (FILM-E3). */
   episodes: z.array(Episode).max(200).optional(),
   director: DirectorRun.optional(),
+  /** Screen films (FL7b): zooms on the film's clock, the pointer look and the device frame. */
+  screen: FilmScreen.optional(),
+  /** E-Learning films (EL2, EL3): what the lesson is for, and its parts with the teacher's check. */
+  lesson: Lesson.optional(),
 }).strict();
 export type FilmProject = z.infer<typeof FilmProject>;
 
