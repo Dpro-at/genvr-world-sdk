@@ -6,7 +6,9 @@ it('hands My projects to a host with onHome and can open the motion lab at once'
   const app = readFileSync(new URL('../studio/app.tsx', import.meta.url), 'utf8');
   const api = readFileSync(new URL('../studio/api.d.ts', import.meta.url), 'utf8');
   expect(app).toMatch(/leave=\{\(\) => \{ if \(options\.onHome\) \{ options\.onHome\(\); return; \}/);
-  expect(app).toMatch(/: options\.onHome \? <div/);
+  expect(app).toContain(': options.onHome && (!options.showCreateFlow || options.initialProjectId || options.openLab) ? <div');
+  expect(api).toContain('showCreateFlow?: boolean;');
+  expect(app).toContain('onCreateFilm={createFilm}');
   expect(app).toMatch(/else if\(options\.openLab\)void openMyLab\(\)/);
   expect(api).toMatch(/onHome\?: \(\) => void;/);
   expect(api).toMatch(/openLab\?: boolean;/);

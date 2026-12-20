@@ -63,6 +63,8 @@ export interface StudioOptions { sharing?: StudioSharing; /** Board M14: publish
   chat?: StudioChatOptions;
   /** A host with its own place list: My projects (after saving) returns to the host instead of the Studio's own project page, and that page is not shown. */
   onHome?: () => void;
+  /** Let an embedded host use the SDK Games / Films chooser for new projects. */
+  showCreateFlow?: boolean;
   /** Open the owner's motion lab at once (made the first time), like the Motion lab button. */
   openLab?: boolean;
   /** A desktop host: the full editor (tabs, panels, Lab) in any window with a mouse, also when it is narrow. */
@@ -607,7 +609,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
   if (previewId) return <PlayerPreview id={previewId} storage={storage} options={options} />;
   if (!project) beforeClose.current = async () => true;
   return project ? <Editor key={project.id} initial={project} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
-    openOther={async id => { if (id) { setProject(await storage.read(id)); return; } setProject(await makeLab()); }} /> : options.onHome ? <div className="min-h-dvh bg-paper text-ink">{error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}</div> : <div className="min-h-dvh bg-paper text-ink">
+    openOther={async id => { if (id) { setProject(await storage.read(id)); return; } setProject(await makeLab()); }} /> : options.onHome && (!options.showCreateFlow || options.initialProjectId || options.openLab) ? <div className="min-h-dvh bg-paper text-ink">{error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}</div> : <div className="min-h-dvh bg-paper text-ink">
     <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-ink/10 bg-surface px-4 py-2">
       <strong>Genvr Studio</strong>
       {recent.length ? <select aria-label="Open project" className="min-w-0 max-w-full rounded border border-ink/20 bg-paper p-2 text-sm" value="" onChange={event => void open(event.target.value)}><option value="" disabled>My projects</option>{recent.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select> : null}

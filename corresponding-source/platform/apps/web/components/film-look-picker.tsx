@@ -97,7 +97,7 @@ export function FilmLookPicker({ busy, onPick }: { busy: string | null; onPick: 
       <div className="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label="Look groups">
         {chip('all', 'All', FILM_LOOKS.length)}
         {LOOK_GROUPS.map((id) => chip(id, GROUP_NAMES[id], FILM_LOOKS.filter((look) => look.group === id).length))}
-        <span className="ml-auto text-sm text-ink/60">Every look is our own. Pick one to open its example film.</span>
+        <span className="ml-auto text-sm text-ink/60">Choose a look to start a film. Installed examples open in the editor.</span>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {shown.map((look) => (
