@@ -1,5 +1,6 @@
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LEGACY_BONE_PREFIX } from './avatar-rig-compatibility.js';
+import { bodyParts, paintParts } from './part-colors.js';
 import { createRobotFace } from './robot-face.js';
 import { createToeRoll } from './toe-roll.js';
 import { LAB_GROUND_MOVES } from './lab/sim.js';
@@ -19,6 +20,8 @@ import {
   Matrix4,
   MeshStandardMaterial,
   MeshStandardNodeMaterial,
+  NumberKeyframeTrack,
+  Object3D,
   Quaternion,
   QuaternionKeyframeTrack,
   Skeleton,
@@ -26,10 +29,11 @@ import {
   TSL,
   Vector3,
   VectorKeyframeTrack,
+  type KeyframeTrack,
   type Material,
   type Texture,
 } from 'three/webgpu';
-import type { AvatarBodyType, AvatarScale, BodyId, MouthShape } from '@genvr/contracts';
+import type { AvatarBodyType, AvatarScale, BodyId, MouthShape, PartColors } from '@genvr/contracts';
 import {
   CORE_ANIMATIONS,
   findBody,
@@ -104,6 +108,8 @@ export interface AvatarLook {
   build?: Readonly<Record<string, number>> | undefined;
   /** Hair, eyebrows and beard of a generated body (contracts `HumanHair`, asset ids such as `hair.short02`). */
   humanHair?: Readonly<{ head?: string | undefined; brows?: string | undefined; beard?: string | undefined }> | undefined;
+  /** New colours for parts of a complete character file (absent: the part as made). */
+  partColors?: PartColors | undefined;
 }
 
 export const DEFAULT_LOOK: AvatarLook = {
@@ -414,6 +420,10 @@ export interface GenvrAvatar {
   /** The current body type's skeleton and clips (they change with the body type). */
   readonly skeleton: Skeleton;
   readonly clips: AnimationClip[];
+  /** The moves the character's own file brought (none for GenVR's bodies), as made: a jump rises. */
+  readonly ownMoves: readonly AnimationClip[];
+  /** The parts of a complete character file people may recolour, with the colour each was made in. */
+  readonly parts: PartColors;
   /** The worn body: a Genvr body, or a creator's uploaded body (its item id). */
   readonly body: AvatarBody['id'];
   /**
@@ -471,6 +481,8 @@ interface BodyModel {
   morphs?: Record<string, number>;
   /** How the model's mouth blend shapes show the nine mouth shapes (lip sync P2-44); null without them. */
   mouth: MouthMorphs | null;
+  /** Moves the character file brought itself (a complete character); they replace GenVR's of the same name. */
+  moves?: AnimationClip[];
   /** Our generated body's baked data, for its shape variants (geometry by rounded Anime Shape and build). */
   human?: { data: HumanData; variants: Map<string, BufferGeometry> };
 }
@@ -594,6 +606,31 @@ export function unifyMorphs(parts: ReadonlyArray<{ geometry: BufferGeometry; nam
 /** A mesh's blend shape names by index. */
 const morphNames = (mesh: SkinnedMesh) => Object.entries(mesh.morphTargetDictionary ?? {}).sort((a, b) => a[1] - b[1]).map(([name]) => name);
 
+/** The geometry with only the vertices its triangles use, still sharing them between triangles (a third of a full copy). */
+export function usedVertices(geometry: BufferGeometry): BufferGeometry {
+  const total = geometry.getAttribute('position').count, source = geometry.index;
+  const count = source?.count ?? total, place = new Int32Array(total).fill(-1), kept: number[] = [], index = new Uint32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    const vertex = source ? source.getX(i) : i;
+    if (place[vertex] === -1) { place[vertex] = kept.length; kept.push(vertex); }
+    index[i] = place[vertex]!;
+  }
+  const pick = (from: BufferAttribute): BufferAttribute => {
+    const size = from.itemSize, array = new (from.array.constructor as Float32ArrayConstructor)(kept.length * size);
+    const plain = !(from as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute;
+    kept.forEach((vertex, i) => { for (let k = 0; k < size; k += 1) array[i * size + k] = plain ? from.array[vertex * size + k]! : from.getComponent(vertex, k); });
+    const out = new BufferAttribute(array, size, plain && from.normalized); out.name = from.name;
+    return out;
+  };
+  const out = new BufferGeometry();
+  for (const [name, attribute] of Object.entries(geometry.attributes)) out.setAttribute(name, pick(attribute as BufferAttribute));
+  for (const [name, list] of Object.entries(geometry.morphAttributes)) out.morphAttributes[name as 'position'] = (list as BufferAttribute[]).map(pick);
+  out.morphTargetsRelative = geometry.morphTargetsRelative;
+  for (const group of geometry.groups) out.addGroup(group.start, group.count, group.materialIndex);
+  out.setIndex(new BufferAttribute(index, 1));
+  return out;
+}
+
 /** Retains every material primitive in a locally imported character, with its face's blend shapes (FACE-IMPORT). */
 export function mergeLocalBodyPrimitives(body: AvatarBody, scene: Group): BodyModel {
           const parts: BufferGeometry[] = [], materials: Material[] = [], shapes: string[][] = [];
@@ -604,7 +641,7 @@ export function mergeLocalBodyPrimitives(body: AvatarBody, scene: Group): BodyMo
             if (!part.isSkinnedMesh) return;
             let geometry = bindModelGeometry(body, part.geometry, part.skeleton.bones.map(bone => bone.name), part.bindMatrix);
             // Exported primitives may share the complete vertex buffer; keep only their referenced vertices.
-            if (geometry.index) { const indexed = geometry; geometry = indexed.toNonIndexed(); indexed.dispose(); }
+            { const whole = geometry; geometry = usedVertices(whole); whole.dispose(); }
             const own = Array.isArray(part.material) ? part.material : [part.material];
             for (const group of geometry.groups.length ? geometry.groups : [{ start: 0, count: geometry.index?.count ?? geometry.getAttribute('position').count, materialIndex: 0 }])
               groups.push({ start: start + group.start, count: group.count, material: materials.length + (group.materialIndex ?? 0) });
@@ -622,6 +659,49 @@ export function mergeLocalBodyPrimitives(body: AvatarBody, scene: Group): BodyMo
           const morphs = Object.fromEntries(names.map((name, i) => [name, i]));
           return { geometry, material: materials, morphs, mouth: mouthMorphs(morphs) };
 
+}
+
+/** The hidden object a character's own moves write their face and cloth shapes to (see `updateExpression`). */
+const OWN_SHAPES = 'avatar-own-shapes';
+
+/** The moves of a complete character file: joint keys as they are, shape keys one per shape name on `OWN_SHAPES`. */
+export function ownBodyMoves(clips: readonly AnimationClip[], scene: Group): AnimationClip[] {
+  return clips.map((clip) => {
+    const tracks: KeyframeTrack[] = [], seen = new Set<string>();
+    for (const track of clip.tracks) {
+      if (!track.name.endsWith('.morphTargetInfluences')) { tracks.push(track); continue; }
+      const key = track.name.slice(0, -'.morphTargetInfluences'.length);
+      const names: string[] = [];
+      const owner = scene.getObjectByProperty('uuid', key) ?? scene.getObjectByName(key);
+      owner?.traverse((node) => { if (!names.length) names.push(...morphNames(node as SkinnedMesh)); });
+      const width = track.values.length / track.times.length;
+      names.slice(0, width).forEach((name, k) => {
+        if (seen.has(name)) return;
+        seen.add(name);
+        const values = Array.from(track.times, (_, i) => track.values[i * width + k]!);
+        if (values.some((value) => value !== 0)) tracks.push(new NumberKeyframeTrack(`${OWN_SHAPES}.morphTargetInfluences[${name}]`, Array.from(track.times), values));
+      });
+    }
+    return new AnimationClip(clip.name, clip.duration, tracks);
+  });
+}
+
+/** GenVR's moves with a character's own ones in place of those with the same name, then its other moves. */
+export function withOwnMoves(clips: AnimationClip[], own: readonly AnimationClip[] | undefined): AnimationClip[] {
+  if (!own?.length) return clips;
+  const names = new Map(own.map((clip) => [clip.name, clip]));
+  return [...clips.map((clip) => names.get(clip.name) ?? clip), ...own.filter((clip) => !clips.some((one) => one.name === clip.name))];
+}
+
+/** In a world the game itself lifts a jumping player, so the character's own jump keeps its hips from rising twice. */
+function grounded(clip: AnimationClip, rest: number): AnimationClip {
+  if (clip.name !== 'Jump') return clip;
+  return new AnimationClip(clip.name, clip.duration, clip.tracks.map((track) => {
+    if (!/Hips\.position$/.test(track.name)) return track;
+    const next = track.clone();
+    for (let i = 1; i < next.values.length; i += 3) next.values[i] = Math.min(next.values[i]!, rest);
+    return next;
+  }));
 }
 
 /** Loads a mesh body's model once (null for block bodies or when it cannot be loaded). */
@@ -662,6 +742,7 @@ export function loadBodyModel(body: AvatarBody): Promise<BodyModel | null> {
         // Local imports and base characters made from them retain every primitive, including clothes, eyes and hair.
         if (body.id.startsWith('user.') || primitives > 1) {
           const model = mergeLocalBodyPrimitives(body, gltf.scene);
+          if (gltf.animations.length) model.moves = ownBodyMoves(gltf.animations, gltf.scene);
           bodyModels.set(body.id, model); return model;
         }
         const model: BodyModel = {
@@ -813,10 +894,22 @@ export function createGenvrAvatar(
       made.morphTargetDictionary = { ...model.morphs };
       made.morphTargetInfluences = new Array<number>(model.geometry.morphAttributes.position?.length ?? 0).fill(0);
     }
+    if (model?.moves) {
+      const shapes = new Object3D() as Object3D & { geometry?: BufferGeometry; morphTargetDictionary?: Record<string, number>; morphTargetInfluences?: number[] };
+      shapes.geometry = new BufferGeometry(); // the animation binding asks for one; nothing is drawn
+      shapes.name = OWN_SHAPES;
+      shapes.morphTargetDictionary = { ...(model.morphs ?? {}) };
+      shapes.morphTargetInfluences = Object.keys(model.morphs ?? {}).map(() => 0);
+      made.add(shapes); made.userData.ownShapes = shapes.morphTargetInfluences;
+      const rest = fitted.joints.find((joint) => joint.parent === null)?.at[1] ?? 0;
+      made.userData.ownMoves = model.moves;
+      made.userData.worldMoves = model.moves.map((clip) => grounded(clip, rest));
+    }
     mouthMorphTable = model?.mouth ?? null;
     if (mouthMorphTable && made.morphTargetInfluences)
       applyMouthMorphs(made.morphTargetInfluences, mouthMorphTable, mouthShape);
     made.userData.fittedBody = fitted;
+    if (model) paintParts(Array.isArray(made.material) ? made.material : [made.material], next.partColors);
     made.userData.bodyHeight = generated?.userData.height;
     made.userData.sharedGeometry = Boolean(model);
     // Generated shape variants count their meshes, so the cache only drops unused ones.
@@ -897,6 +990,7 @@ export function createGenvrAvatar(
         : null;
     return made;
   };
+  const ownMaterials = () => (Array.isArray(mesh.material) ? mesh.material : [mesh.material]);
   let springs: SpringBones | null = null;
   let toeRoll: ReturnType<typeof createToeRoll> | null = null;
   let gazeTarget: Vector3 | null = null;
@@ -1066,7 +1160,13 @@ export function createGenvrAvatar(
       applyFlash();
     },
     get clips() {
-      return avatarClips(mesh.userData.fittedBody as AvatarBody);
+      return withOwnMoves(avatarClips(mesh.userData.fittedBody as AvatarBody), mesh.userData.worldMoves as AnimationClip[] | undefined);
+    },
+    get parts() {
+      return bodyParts(ownMaterials());
+    },
+    get ownMoves() {
+      return (mesh.userData.ownMoves as AnimationClip[] | undefined) ?? [];
     },
     get body() {
       return body.id;
@@ -1097,7 +1197,11 @@ export function createGenvrAvatar(
         return false;
       }
       // A mesh body keeps its model; colors and block clothing do not apply to it yet.
-      if (body.model) return false;
+      if (body.model) {
+        // Only a complete character file names its parts; other models keep their texture.
+        paintParts(ownMaterials(), next.partColors);
+        return false;
+      }
       const old = mesh.geometry;
       mesh.geometry = bodyGeometry(next, body);
       old.dispose();
@@ -1117,7 +1221,10 @@ export function createGenvrAvatar(
       robotFace?.update(delta);
       if (mouthShape === 'X') mouthMesh?.setExpression(expression);
       for (const key of EXPRESSION_KEYS) { const i = mesh.morphTargetDictionary?.[key]; if (i !== undefined && mesh.morphTargetInfluences) mesh.morphTargetInfluences[i] = 0; }
-      if (mouthMorphTable && mesh.morphTargetInfluences) applyMouthMorphs(mesh.morphTargetInfluences, mouthMorphTable, mouthShape);
+      // The playing move's own face and cloth come first; speech then takes the mouth and a chosen feeling is added.
+      const own = mesh.userData.ownShapes as number[] | undefined;
+      if (own && mesh.morphTargetInfluences) for (let i = 0; i < own.length; i += 1) mesh.morphTargetInfluences[i] = own[i]!;
+      if (mouthMorphTable && mesh.morphTargetInfluences && (!own || mouthShape !== 'X')) applyMouthMorphs(mesh.morphTargetInfluences, mouthMorphTable, mouthShape);
       applyAvatarExpression(mesh, expression, expressionWeights, delta);
     },
     setMouth(shape) {

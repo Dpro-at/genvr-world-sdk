@@ -258,6 +258,12 @@ export type HumanHair = z.infer<typeof HumanHair>;
  * A player's avatar look (task P2-20): body colors and the Core Library wearables they put on
  * (item ids). Saved on the account and in the browser until signed in.
  */
+/** What a complete character file lets people recolour, by the part its materials name. */
+export const BODY_PARTS = ['hair', 'skin', 'eyes', 'clothes', 'legs', 'shoes', 'accent'] as const;
+export type BodyPart = (typeof BODY_PARTS)[number];
+export const PartColors = z.partialRecord(z.enum(BODY_PARTS), z.string().regex(/^#[0-9a-f]{6}$/i));
+export type PartColors = z.infer<typeof PartColors>;
+
 export const AvatarLook = z.object({
   /** New looks start as the Standard robot (owner, 2026-10-20, board A12; was Classic). */
   body: BodyId.default('robot'),
@@ -276,6 +282,8 @@ export const AvatarLook = z.object({
   build: HumanBuild.optional(),
   /** Hair, eyebrows and beard of a generated body (absent: none). */
   humanHair: HumanHair.optional(),
+  /** New colours for parts of a complete character file (absent: the part as made). */
+  partColors: PartColors.optional(),
   wear: z.array(z.string().min(1).max(120)).max(MAX_WORN_ITEMS).default([]),
 });
 export type AvatarLook = z.infer<typeof AvatarLook>;

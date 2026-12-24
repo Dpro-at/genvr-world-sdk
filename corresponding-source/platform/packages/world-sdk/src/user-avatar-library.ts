@@ -15,7 +15,7 @@ export const UserAvatarMetadata = z.object({
   bundled: z.literal(false),
   thumbnail: z.string().max(150000).regex(/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/).optional(),
   height: z.number().min(.3).max(4).optional(),
-  joints: z.array(z.object({ name: z.string().min(1).max(64), parent: z.string().nullable(), at: z.tuple([z.number(), z.number(), z.number()]) })).max(128).optional(),
+  joints: z.array(z.object({ name: z.string().min(1).max(64), parent: z.string().nullable(), at: z.tuple([z.number(), z.number(), z.number()]), /** The turn from the T-pose into the pose the mesh was made in. */ bind: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional() })).max(128).optional(),
   duration: z.number().positive().max(120).optional(),
   /** Set when the import turned A-pose arms out to the T-pose the native clips start from. */
   restPose: z.literal('t-from-a').optional(),

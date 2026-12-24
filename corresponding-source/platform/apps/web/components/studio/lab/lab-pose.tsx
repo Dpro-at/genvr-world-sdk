@@ -131,6 +131,8 @@ const HAND_PARTS: Array<{ group: string; d: string; tip: [number, number] }> = [
 ];
 function HandMap({ lab }: { lab: LabController }) {
   const { group, side } = lab.view.pose;
+  // A character without finger joints (round hands) shows its limbs only.
+  if (labViewControl.stage && !labViewControl.stage.jointPositions(['LeftHandIndex1']).LeftHandIndex1) return null;
   const hand = side === 'both' ? 'R' : side;
   return (
     <svg viewBox="0 0 60 80" className="h-28 w-auto shrink-0" role="group" aria-label={`Pick the palm or a finger (${hand === 'L' ? 'his left' : 'his right'} hand)`}
@@ -159,7 +161,7 @@ const JOINTS: [label: string, bones: RegExp][] = [
 /** What the Properties panel shows for a chosen group: its section's joints (an arm shows its hand's palm too). */
 function shownGroups(group: string): string[] {
   const section = LAB_POSE_SECTIONS.find(([, groups]) => groups.includes(group))?.[1] ?? [group];
-  return [group, ...section.filter((g) => g !== group), ...(section.includes('Elbow') ? ['Palm'] : [])];
+  return [group, ...section.filter((g) => g !== group), ...(section.includes('Elbow') && !(labViewControl.stage && !labViewControl.stage.jointPositions(['LeftHandIndex1']).LeftHandIndex1) ? ['Palm'] : [])];
 }
 
 export function LabPoseRight({ lab }: { lab: LabController }) {

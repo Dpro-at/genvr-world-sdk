@@ -33,7 +33,7 @@ export function bodyFromItem(
   if (!data || !isItemBodyId(manifest.id)) return null;
   const names = new Set(data.joints.map((joint) => joint.name));
   if (CORE_BONES.some((bone) => !names.has(bone))) return null;
-  const joints: BodyJoint[] = data.joints.map(({ name, parent, at }) => ({ name, parent, at: [...at] }));
+  const joints: BodyJoint[] = data.joints.map(({ name, parent, at, bind }) => ({ name, parent, at: [...at], ...(bind ? { bind } : {}) }));
   const animation: Record<string, readonly RigBone[]> = {};
   for (const joint of joints) if (ANIMATED.test(joint.name)) animation[joint.name] = [joint.name as RigBone];
   return {

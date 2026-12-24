@@ -121,6 +121,8 @@ export {
   registerSeaLife,
 } from './sealife/index.js';
 
+export { ownBodyMoves, withOwnMoves } from './avatar.js';
+export { bodyParts, materialPart, paintParts } from './part-colors.js';
 export { retargetAvatarMotion, retargetMotionScene } from './avatar-motion.js';
 export { bakeMotion, bakedAnimation, BAKE_FPS, type BakedMotion } from './avatar-motion-bake.js';
 

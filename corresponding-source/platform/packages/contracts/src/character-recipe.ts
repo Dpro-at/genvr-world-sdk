@@ -9,6 +9,7 @@ import {
   HumanHair,
   MAX_BODY_FAT,
   MUSCLE_GROUPS,
+  PartColors,
   type AvatarLook,
   type HumanBuild,
 } from './avatar-look.js';
@@ -158,6 +159,8 @@ export const CharacterColors = z
     tint: Hex.default('#ffffff'),
     /** A fantasy skin material id (Core Library `SKIN_MATERIALS`); empty: the plain skin colour. */
     skinMaterial: z.string().regex(/^[a-z0-9-]{0,40}$/).default(''),
+    /** New colours for the parts of a complete character file; a part that is absent keeps its own colour. */
+    parts: PartColors.optional(),
   })
   .strict();
 export type CharacterColors = z.infer<typeof CharacterColors>;
@@ -284,6 +287,7 @@ export function recipeLook(recipe: CharacterRecipe): AvatarLook {
     shirt: recipe.colors.top,
     pants: recipe.colors.bottom,
     shoes: recipe.colors.shoes,
+    ...(recipe.colors.parts && Object.keys(recipe.colors.parts).length ? { partColors: { ...recipe.colors.parts } } : {}),
     ...(recipe.colors.skinMaterial ? { skinMaterial: recipe.colors.skinMaterial } : {}),
     ...(recipe.style === 'anime' && recipe.shape.anime > 0 ? { animeShape: recipe.shape.anime } : {}),
     ...(Object.keys(recipeBuild(recipe.shape)).length ? { build: recipeBuild(recipe.shape) } : {}),

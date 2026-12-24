@@ -24,6 +24,9 @@ import {
   type MuscleGroup,
   recipeLook,
   type CharacterColorPart,
+  BODY_PARTS,
+  type BodyPart,
+  type PartColors,
   type CharacterShape,
 } from '@genvr/contracts';
 import {
@@ -877,9 +880,58 @@ const PALETTES: Record<CharacterColorPart, string[]> = {
   tint: ['#ffffff', '#f2e6d8', '#e6e6f2', '#dcefe4', '#f2dcdc', '#d8d8d8', '#bfbfbf'],
 };
 
+const BODY_PART_LABEL: Record<BodyPart, string> = {
+  hair: 'Hair', skin: 'Skin', eyes: 'Eyes', clothes: 'Clothes', legs: 'Legs', shoes: 'Shoes', accent: 'Accent',
+};
+const EYE_COLORS = ['#0b0909', '#3b2417', '#6b4423', '#8a7440', '#4f6b3a', '#3f7f77', '#3f6fa8', '#7a5ca8'];
+
+/** Colours of a complete character file: its own parts, each with its own colour to go back to. */
+function PartColorSection({ editor, own }: { editor: CharacterEditor; own: PartColors }) {
+  const parts = BODY_PARTS.filter((part) => own[part]);
+  const [chosen, setChosen] = useState<BodyPart>('hair');
+  const part = parts.includes(chosen) ? chosen : parts[0]!;
+  const now = editor.recipe.colors.parts ?? {};
+  const value = now[part] ?? own[part]!;
+  const set = (color: string | null) => editor.change((current) => {
+    const next: PartColors = { ...current.colors.parts };
+    if (color) next[part] = color; else delete next[part];
+    const { parts: _old, ...colors } = current.colors;
+    return { ...current, colors: { ...colors, ...(Object.keys(next).length ? { parts: next } : {}) } };
+  });
+  const palette = part === 'skin' ? PALETTES.skin : part === 'hair' ? PALETTES.hair : part === 'eyes' ? EYE_COLORS : CLOTHES_PALETTE;
+  return (
+    <div className="flex flex-col gap-3">
+      <div role="radiogroup" aria-label="Colour area" className="grid grid-cols-5 gap-1">
+        {parts.map((entry) => (
+          <button key={entry} type="button" role="radio" aria-checked={part === entry} onClick={() => setChosen(entry)}
+            className="flex flex-col items-center gap-1 rounded-xl py-1 text-[11px] font-bold text-ink/70 hover:text-ink aria-checked:text-ink">
+            <span className={`size-8 rounded-full ring-1 ring-ink/15 ${part === entry ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''}`} style={{ backgroundColor: now[entry] ?? own[entry] }} />
+            {BODY_PART_LABEL[entry]}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-6 justify-items-center gap-y-2">
+        {palette.map((color) => (
+          <button key={color} type="button" aria-label={`${BODY_PART_LABEL[part]} ${color}`} aria-pressed={value.toLowerCase() === color.toLowerCase()} onClick={() => set(color)}
+            className="size-8 rounded-full ring-1 ring-ink/15 transition active:scale-90 aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-surface" style={{ backgroundColor: color }} />
+        ))}
+        <label title="Any colour" className="relative flex size-8 cursor-pointer items-center justify-center rounded-full bg-paper text-ink/70 ring-1 ring-ink/15 hover:text-ink">
+          <Pipette className="size-4" aria-hidden />
+          <span className="sr-only">Any {BODY_PART_LABEL[part]} colour</span>
+          <input type="color" value={value} onChange={(event) => set(event.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+        </label>
+      </div>
+      <button type="button" disabled={!now[part]} onClick={() => set(null)}
+        className="self-start rounded-lg px-2 py-1 text-xs font-bold text-ink/70 ring-1 ring-ink/15 hover:text-ink disabled:opacity-40">Original colour</button>
+    </div>
+  );
+}
+
 /** Colour areas: block bodies paint skin, hair and clothes; mesh bodies take one tint over their texture. */
 export function ColorSection({ editor }: { editor: CharacterEditor }) {
   const { recipe } = editor;
+  const own = editor.info?.parts;
+  if (own && Object.keys(own).length) return <PartColorSection editor={editor} own={own} />;
   // Our generated body (CHAR-02) takes a skin colour; its base shorts are a test garment (clothes come later).
   const generated = findBody(recipe.body).generated === 'human';
   const mesh = !generated && (Boolean(findBody(recipe.body).model) || recipe.body.startsWith('user.'));
@@ -1092,7 +1144,10 @@ export function MovesSection({
   });
   const faceIcons: Record<string, LucideIcon> = { neutral: Meh, smile: Smile, angry: Angry, sad: Frown, surprised: CircleHelp, thinking: Brain };
   const faces = EXPRESSIONS.map(expression => ({ id: `face:${expression}`, name: expression.charAt(0).toUpperCase() + expression.slice(1), title: `Facial expression: ${expression}`, categories: ['Facial expressions'], Icon: faceIcons[expression]! }));
-  const all = [...native, ...imported, ...faces];
+  // A complete character file brings its own moves: they come first and take the place of the Core move of that name.
+  const ownNames = editor.info?.ownMoves ?? [];
+  const own = ownNames.map(name => ({ id: name, name, title: name, categories: ['This character', ...motionCategories(name)], Icon: MOVE_ICONS[name] ?? animationIcon(`genvr.core.animation.${name.toLowerCase()}`) }));
+  const all = [...own, ...native.filter(row => !ownNames.includes(row.id)), ...imported, ...faces];
   const selected = (id: string) => id.startsWith('face:') ? (editor.info?.expression ?? 'neutral') === id.slice(5) : (editor.info?.clip ?? editor.clip) === id;
   const play = (id: string) => {
     if (!id.startsWith('face:')) { editor.play(id); return; }
@@ -1107,8 +1162,8 @@ export function MovesSection({
   const useAsIdle = (id: string) => editor.change(r => ({ ...r, animations: { ...r.animations, idle: id } }));
   const savable = (id: string) => /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(id);
   const matching = all.filter(row => `${row.name} ${row.title}`.toLowerCase().includes(query.toLowerCase()));
-  const categories = ['All', 'Favourites', 'Facial expressions', ...MOTION_CATEGORIES.filter(value => all.some(row => row.categories.includes(value)))];
-  const inCategory = (row: (typeof all)[number], value: string) => value === 'All' || (value === 'Favourites' ? favourites.has(row.id) : row.categories.includes(value as typeof MOTION_CATEGORIES[number]));
+  const categories = ['All', ...(own.length ? ['This character'] : []), 'Favourites', 'Facial expressions', ...MOTION_CATEGORIES.filter(value => all.some(row => row.categories.includes(value)))];
+  const inCategory = (row: (typeof all)[number], value: string) => value === 'All' || (value === 'Favourites' ? favourites.has(row.id) : (row.categories as string[]).includes(value));
   const filtered = matching.filter(row => inCategory(row, category));
   return <div className="space-y-2">
     {all.length ? <>

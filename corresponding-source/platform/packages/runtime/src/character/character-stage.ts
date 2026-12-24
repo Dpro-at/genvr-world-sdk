@@ -53,7 +53,8 @@ import {
   type BodyJoint,
 } from '@genvr/core-library';
 import type { RigBone } from '@genvr/core-library';
-import { clipTilt, createGenvrAvatar, fixedClip, type GenvrAvatar } from '../avatar.js';
+import { materialPart } from '../part-colors.js';
+import { clipTilt, createGenvrAvatar, fixedClip, withOwnMoves, type GenvrAvatar } from '../avatar.js';
 import { FACE_DIRECTIONS, ViewCube, type ViewFace } from '../view-cube.js';
 import { boneRoles, shapedBody, shapeSkin, type BoneRole, type ShapeBone } from './shape.js';
 import { startMusclePaint, type MusclePaintMode } from './muscle-paint-mode.js';
@@ -76,6 +77,10 @@ export interface CharacterStageInfo {
   expression: AvatarExpression;
   expressionSupported: boolean;
   mouth: import('@genvr/contracts').MouthShape;
+  /** Parts of a complete character file people may recolour, with the colour each was made in (empty: none). */
+  parts: import('@genvr/contracts').PartColors;
+  /** The moves a complete character file brings with it, by name (empty: none). */
+  ownMoves: string[];
   backend: 'WebGPU' | 'WebGL';
 }
 
@@ -171,6 +176,22 @@ interface Base {
   quadWire: BufferGeometry | null;
   material: Material | Material[];
   hasModel: boolean;
+}
+
+/** A character's own moves on its new height: joints that travel start from their new rest and go as much further. */
+function shapedMoves(clips: readonly AnimationClip[], body: AvatarBody, bones: readonly ShapeBone[], rest: readonly Vector3[], height: number): AnimationClip[] {
+  if (bones.every((bone, i) => bone.rest.distanceToSquared(rest[i]!) < 1e-10)) return [...clips];
+  const index = new Map(body.joints.map((joint, i) => [`${body.bonePrefix}${joint.name}.position`, i]));
+  return clips.map((clip) => {
+    const next = clip.clone();
+    for (const track of next.tracks) {
+      const i = index.get(track.name);
+      if (i === undefined) continue;
+      const from = bones[i]!.rest.toArray(), to = rest[i]!.toArray();
+      for (let k = 0; k < track.values.length; k += 1) track.values[k] = to[k % 3]! + (track.values[k]! - from[k % 3]!) * height;
+    }
+    return next;
+  });
 }
 
 /** The body drawn now, rebuilt from its skeleton (works for Genvr's bodies and uploaded ones alike). */
@@ -510,7 +531,10 @@ export async function createCharacterStage({
     });
     // Clips on the shaped body: the Hips drop of sitting follows the new size.
     const shaped = shapedBody(base.body, out.rest, recipe.shape);
-    clips = CORE_ANIMATIONS.map((animation) => fixedClip(animation, shaped));
+    clips = withOwnMoves(
+      CORE_ANIMATIONS.map((animation) => fixedClip(animation, shaped)),
+      shapedMoves(avatar.ownMoves, base.body, base.bones, out.rest, recipe.shape.height),
+    );
     restart(clipName, action?.time ?? 0);
   };
 
@@ -580,7 +604,7 @@ export async function createCharacterStage({
     // Mesh bodies take the recipe's tint (block bodies paint their colour areas).
     for (const material of Array.isArray(base.material) ? base.material : [base.material]) {
       const own = material as Material & { color?: Color };
-      if (base.hasModel && own.color) {
+      if (base.hasModel && own.color && !materialPart(material)) {
         if (!sourceColors.has(material)) sourceColors.set(material, own.color.clone());
         own.color.copy(sourceColors.get(material)!).multiply(new Color(recipe.colors.tint));
       }
@@ -612,6 +636,8 @@ export async function createCharacterStage({
       expression: currentExpression,
       expressionSupported: avatar.expressionSupported,
       mouth: avatar.mouth,
+      parts: avatar.parts,
+      ownMoves: avatar.ownMoves.map((clip) => clip.name),
       backend,
     };
   };

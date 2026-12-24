@@ -1,9 +1,10 @@
-import { AnimationClip, Bone, Box3, BufferAttribute, BufferGeometry, Group, LoadingManager, Matrix4, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, Vector3, type Material, type Object3D } from 'three';
+import { AnimationClip, Bone, Box3, BufferAttribute, BufferGeometry, Group, LoadingManager, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, Vector3, type Material, type Object3D } from 'three';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { unifyMorphs } from '@genvr/runtime';
+import { ownMoves } from './user-avatar-own-moves';
 import { avatarDigest, USER_AVATAR_BYTES, UserAvatarMetadata, type UserAvatarAsset } from '../src/user-avatar-library';
 
 const standard = (name: string) => name.replace(/^.*:/, '').replace(/^mixamorig\d*/i, '');
@@ -55,7 +56,7 @@ export function humanoidChestNames(root: Object3D): void {
 }
 
 /** Parses only files selected by the user; remote textures and arbitrary filesystem paths are never fetched. */
-async function readScene(file: File, companions: readonly File[]): Promise<{ root: Group; clips: AnimationClip[]; release(): void; vrm?: boolean }> {
+async function readScene(file: File, companions: readonly File[]): Promise<{ root: Group; clips: AnimationClip[]; release(): void; vrm?: boolean; complete?: boolean }> {
   if (!/\.(fbx|glb|vrm)$/i.test(file.name) || file.size > 256 * 1024 * 1024 || file.size < 24) throw new Error('Choose FBX, GLB or VRM, up to 256 MB. Extract ZIP downloads first.');
   const urls: string[] = [], textures = new Map<string, File>();
   for (const companion of companions) {
@@ -82,7 +83,7 @@ async function readScene(file: File, companions: readonly File[]): Promise<{ roo
       const table = vrmBoneTable((gltf.parser as any).json);
       if (table.size) gltf.scene.traverse(node => { const index = (gltf.parser as any).associations?.get(node)?.nodes; const name = typeof index === 'number' ? table.get(index) : undefined; if (name && (node as Bone).isBone) node.name = 'mixamorig' + name; });
       else humanoidChestNames(gltf.scene);
-      return { root: gltf.scene, clips: table.size ? [] : gltf.animations, release, vrm: table.size > 0 };
+      return { root: gltf.scene, clips: table.size ? [] : gltf.animations, release, vrm: table.size > 0, complete: (gltf.parser as any).json?.asset?.extras?.girruCharacter === 1 };
     }
     // FBX textures can finish loading after parse() returns.
     let loaded = Promise.resolve();
@@ -128,7 +129,7 @@ export function realHeight(raw: number): number {
   return Math.round(metres * 1000) / 1000;
 }
 
-export function canonicalCharacter(root: Group): { root: Group; joints: NonNullable<UserAvatarMetadata['joints']>; height: number; restPose?: 't-from-a' } {
+export function canonicalCharacter(root: Group, /** A complete file: its mesh stays in its own pose and it brings these moves. */ own?: readonly AnimationClip[]): { root: Group; joints: NonNullable<UserAvatarMetadata['joints']>; height: number; restPose?: 't-from-a'; clips: AnimationClip[] } {
   const meshes: SkinnedMesh[] = [];
   root.traverse(node => { if ((node as SkinnedMesh).isSkinnedMesh) meshes.push(node as SkinnedMesh); });
   if (!meshes.length) throw new Error('No rigged character found. Download With Skin.');
@@ -156,8 +157,14 @@ export function canonicalCharacter(root: Group): { root: Group; joints: NonNulla
   if (hips) for (let i = source.length - 1; i >= 0; i--) { const bone = source[i]!; if (!underHips(bone) && !(influence.get(bone) ?? 0)) { source.splice(i, 1); byName.delete(standard(bone.name)); } }
   const kept = new Set<Object3D>(source);
   if (source.length > 128 || required.some(name => !byName.has(name))) throw new Error('Character needs a standard humanoid skeleton with no more than 128 joints.');
+  // A complete file keeps the pose its mesh was made in (no bend is baked into the shoulders); its joints remember the
+  // turn from the T-pose instead (`bind`), as GenVR's own A-pose bodies do.
+  const posed = source.map(bone => ({ local: bone.quaternion.clone(), world: bone.getWorldQuaternion(new Quaternion()) }));
   const restPose = straightenArms(byName);
   root.updateMatrixWorld(true);
+  const restPlaces = source.map(bone => bone.getWorldPosition(new Vector3()));
+  const restTurns = source.map(bone => bone.getWorldQuaternion(new Quaternion()));
+  if (own) { source.forEach((bone, i) => bone.quaternion.copy(posed[i]!.local)); root.updateMatrixWorld(true); }
   const bounds = new Box3().makeEmpty(), point = new Vector3();
   for (const mesh of meshes) {
     mesh.skeleton.update();
@@ -170,10 +177,10 @@ export function canonicalCharacter(root: Group): { root: Group; joints: NonNulla
   const height = realHeight(rawHeight), scale = height / rawHeight;
   if (height < .3 || height > 4) throw new Error('Character must be 0.3–4 metres tall after centimetre conversion.');
   const origin = new Vector3((bounds.min.x + bounds.max.x) / 2, bounds.min.y, (bounds.min.z + bounds.max.z) / 2);
-  const joints = source.map(bone => {
+  const joints: NonNullable<UserAvatarMetadata['joints']> = source.map((bone, i) => {
     let parent: Object3D | null = bone.parent;
     while (parent && (!(parent as Bone).isBone || standard(parent.name) === standard(bone.name) || !kept.has(parent))) parent = parent.parent;
-    const at = bone.getWorldPosition(new Vector3()).sub(origin).multiplyScalar(scale);
+    const at = restPlaces[i]!.clone().sub(origin).multiplyScalar(scale);
     return { name: standard(bone.name), parent: parent ? standard(parent.name) : null, at: at.toArray() as [number, number, number] };
   });
   if (joints.filter(joint => joint.parent === null).length !== 1 || joints[0]?.name !== 'Hips') throw new Error('Character needs a single Hips root.');
@@ -183,6 +190,11 @@ export function canonicalCharacter(root: Group): { root: Group; joints: NonNulla
     const parent = joint.parent ? ids.get(joint.parent) : undefined;
     bones[i]!.position.fromArray(joint.at);
     if (parent !== undefined) { bones[i]!.position.sub(new Vector3(...joints[parent]!.at)); bones[parent]!.add(bones[i]!); }
+  });
+  const turned = joints.map((_, i) => own ? posed[i]!.world.clone().multiply(restTurns[i]!.clone().invert()) : new Quaternion());
+  if (own) joints.forEach((joint, i) => {
+    const parent = joint.parent ? ids.get(joint.parent)! : -1, local = parent < 0 ? turned[i]!.clone() : turned[parent]!.clone().invert().multiply(turned[i]!);
+    if (Math.abs(local.w) < 1 - 1e-7) joint.bind = local.normalize().toArray() as [number, number, number, number];
   });
   const materials: Material[] = [], geometries: BufferGeometry[] = [], groups: Array<{ start: number; count: number; material: number }> = [], shapes: string[][] = [];
   const shifted = new Vector3();
@@ -217,13 +229,15 @@ export function canonicalCharacter(root: Group): { root: Group; joints: NonNulla
     if (!geometry.getAttribute('uv')) geometry.setAttribute('uv', new BufferAttribute(new Float32Array(positions.count * 2), 2));
     for (const name of Object.keys(geometry.attributes)) if (!['position', 'normal', 'uv', 'skinIndex', 'skinWeight'].includes(name)) geometry.deleteAttribute(name);
     // Face shapes stay as offsets in the new space; all parts get the same list below so they merge.
-    geometry.morphAttributes = moved.length ? { position: moved } : {}; geometry.morphTargetsRelative = true; geometry.computeVertexNormals();
+    geometry.morphAttributes = moved.length ? { position: moved } : {}; geometry.morphTargetsRelative = true; if (!own || !geometry.getAttribute('normal')) geometry.computeVertexNormals(); else turnNormals(mesh, geometry);
     if (moved.some(attribute => !Array.from(attribute.array as Float32Array).every(Number.isFinite))) throw new Error('Character contains invalid face shapes.');
     if (!geometry.index) geometry.setIndex(Array.from({ length: positions.count }, (_, i) => i));
-    const own = Array.isArray(mesh.material) ? mesh.material : [mesh.material], materialOffset = materials.length;
-    for (const original of own) {
+    const looks = Array.isArray(mesh.material) ? mesh.material : [mesh.material], materialOffset = materials.length;
+    for (const original of looks) {
       const old = original as MeshStandardMaterial;
-      const material = new MeshStandardMaterial({ color: old.color ?? 0xffffff, map: old.map ?? null, normalMap: old.normalMap ?? null, roughnessMap: old.roughnessMap ?? null, metalnessMap: old.metalnessMap ?? null, roughness: old.roughness ?? .8, metalness: old.metalness ?? 0, transparent: old.transparent, opacity: old.opacity, alphaTest: old.alphaTest, side: old.side });
+      const material = new (own ? MeshPhysicalMaterial : MeshStandardMaterial)({ color: old.color ?? 0xffffff, map: old.map ?? null, normalMap: old.normalMap ?? null, roughnessMap: old.roughnessMap ?? null, metalnessMap: old.metalnessMap ?? null, roughness: old.roughness ?? .8, metalness: old.metalness ?? 0, transparent: old.transparent, opacity: old.opacity, alphaTest: old.alphaTest, side: old.side });
+      // A complete file carries its light in the picture: without its glow part it would be far too dark.
+      if (own) { material.emissive.copy(old.emissive ?? material.emissive); material.emissiveMap = old.emissiveMap ?? null; material.emissiveIntensity = old.emissiveIntensity ?? 1; (material as MeshPhysicalMaterial).specularIntensity = (old as MeshPhysicalMaterial).specularIntensity ?? 1; material.name = old.name; material.userData = { ...old.userData }; }
       materials.push(material);
     }
     for (const group of geometry.groups.length ? geometry.groups : [{ start: 0, count: geometry.index!.count, materialIndex: 0 }]) groups.push({ start: start + group.start, count: group.count, material: materialOffset + (group.materialIndex ?? 0) });
@@ -239,8 +253,22 @@ export function canonicalCharacter(root: Group): { root: Group; joints: NonNulla
   for (const group of groups) geometry.addGroup(group.start, group.count, group.material);
   const character = new SkinnedMesh(geometry, materials); character.name = 'ImportedCharacter';
   // Shape names by index, so the export keeps them (targetNames) and the face can find them by name.
-  character.updateMorphTargets(); character.add(bones[0]!); character.updateMatrixWorld(true); character.bind(new Skeleton(bones), new Matrix4());
-  const out = new Group(); out.add(character); return { root: out, joints, height, ...(restPose ? { restPose } : {}) };
+  character.updateMorphTargets(); character.add(bones[0]!); 
+  joints.forEach((joint, i) => { if (joint.bind) bones[i]!.quaternion.fromArray(joint.bind); });
+  character.updateMatrixWorld(true); character.bind(new Skeleton(bones), new Matrix4());
+  const clips = own?.length ? ownMoves(root, own, joints.map((joint, i) => ({ name: joint.name, parent: joint.parent ? ids.get(joint.parent)! : -1, bone: source[i]!, bind: turned[i]!, source: posed[i]!.world })), origin, scale, character.name) : [];
+  const out = new Group(); out.add(character); return { root: out, joints, height, clips, ...(restPose && !own ? { restPose } : {}) };
+}
+
+/** Normals of the bind pose in world axes (a new calculation would show the seams of the picture as lines). */
+function turnNormals(mesh: SkinnedMesh, geometry: BufferGeometry): void {
+  const normals = mesh.geometry.getAttribute('normal'), out = new Float32Array(normals.count * 3), at = new Vector3(), end = new Vector3(), positions = mesh.geometry.getAttribute('position');
+  for (let i = 0; i < normals.count; i++) {
+    at.fromBufferAttribute(positions, i); end.fromBufferAttribute(normals, i).multiplyScalar(1e-2).add(at);
+    mesh.applyBoneTransform(i, at).applyMatrix4(mesh.matrixWorld); mesh.applyBoneTransform(i, end).applyMatrix4(mesh.matrixWorld);
+    end.sub(at).normalize().toArray(out, i * 3);
+  }
+  geometry.setAttribute('normal', new BufferAttribute(out, 3));
 }
 
 async function glb(root: Group, clips: AnimationClip[] = []): Promise<ArrayBuffer> {
@@ -261,7 +289,8 @@ export async function importUserAvatar(file: File, mode: 'character' | 'motion',
     };
     // Export source motion before the bind-pose conversion changes any source bones.
     if (parsed.clips.length > 100) throw new Error('A file may contain at most 100 clips.');
-    for (const original of includeMotions ? parsed.clips : []) {
+    // A complete character keeps its moves inside itself; they are not loose motions of the library.
+    for (const original of includeMotions && !(parsed.complete && mode === 'character') ? parsed.clips : []) {
       // Source exports may include an empty zero-length Take 001 alongside the real motion.
       if (!original.tracks.length && original.duration === 0) continue;
       if (!Number.isFinite(original.duration) || original.duration <= 0 || original.duration > 120) throw new Error(`Motion ${original.name} has invalid duration (${original.duration}s); maximum is 120 seconds.`);
@@ -278,8 +307,8 @@ export async function importUserAvatar(file: File, mode: 'character' | 'motion',
     }
     let hasMesh = false; parsed.root.traverse(node => { if ((node as SkinnedMesh).isSkinnedMesh) hasMesh = true; });
     if (mode === 'character' && hasMesh) {
-      const character = canonicalCharacter(parsed.root);
-      await add('character', nameOf(file.name), await glb(character.root), { joints: character.joints, height: character.height, ...(character.restPose ? { restPose: character.restPose } : {}) });
+      const character = canonicalCharacter(parsed.root, parsed.complete ? parsed.clips : undefined);
+      await add('character', nameOf(file.name), await glb(character.root, character.clips), { joints: character.joints, height: character.height, ...(character.restPose ? { restPose: character.restPose } : {}) });
     } else if (!result.length) throw new Error('No rigged character or skeletal animation found in this file.');
     return result;
   } finally {
