@@ -664,13 +664,32 @@ export function mergeLocalBodyPrimitives(body: AvatarBody, scene: Group): BodyMo
 /** The hidden object a character's own moves write their face and cloth shapes to (see `updateExpression`). */
 const OWN_SHAPES = 'avatar-own-shapes';
 
-/** The moves of a complete character file: joint keys as they are, shape keys one per shape name on `OWN_SHAPES`. */
+/** A character file can come from anyone: how many moves it may bring, how long each may be, and how far a joint may leave its place. */
+const OWN_MOVES_MAX = 64, OWN_MOVE_SECONDS = 120, OWN_JOINT_REACH = 1.2;
+
+/**
+ * The moves of a complete character file: turns and places of its own joints, shape keys one per shape name on
+ * `OWN_SHAPES`. Everything else in a clip (sizes, other objects, broken numbers) is left out, and no joint can travel
+ * further than `OWN_JOINT_REACH` metres from its rest, so a file cannot throw a character across a world.
+ */
 export function ownBodyMoves(clips: readonly AnimationClip[], scene: Group): AnimationClip[] {
-  return clips.map((clip) => {
+  const joints = new Map<string, Object3D>();
+  scene.traverse((node) => { if ((node as Bone).isBone) joints.set(node.name, node); });
+  return clips.slice(0, OWN_MOVES_MAX).filter((clip) => Number.isFinite(clip.duration) && clip.duration > 0 && clip.duration <= OWN_MOVE_SECONDS).map((clip) => {
     const tracks: KeyframeTrack[] = [], seen = new Set<string>();
     for (const track of clip.tracks) {
-      if (!track.name.endsWith('.morphTargetInfluences')) { tracks.push(track); continue; }
-      const key = track.name.slice(0, -'.morphTargetInfluences'.length);
+      const cut = track.name.lastIndexOf('.'), key = track.name.slice(0, cut), kind = track.name.slice(cut + 1);
+      if (![track.times, track.values].every((list) => Array.from(list).every(Number.isFinite))) continue;
+      if (kind !== 'morphTargetInfluences') {
+        const joint = joints.get(key);
+        if (joint && kind === 'quaternion') tracks.push(track);
+        if (joint && kind === 'position') {
+          const near = track.clone(), rest = joint.position.toArray();
+          for (let i = 0; i < near.values.length; i += 1) near.values[i] = Math.min(rest[i % 3]! + OWN_JOINT_REACH, Math.max(rest[i % 3]! - OWN_JOINT_REACH, near.values[i]!));
+          tracks.push(near);
+        }
+        continue;
+      }
       const names: string[] = [];
       const owner = scene.getObjectByProperty('uuid', key) ?? scene.getObjectByName(key);
       owner?.traverse((node) => { if (!names.length) names.push(...morphNames(node as SkinnedMesh)); });
@@ -678,7 +697,7 @@ export function ownBodyMoves(clips: readonly AnimationClip[], scene: Group): Ani
       names.slice(0, width).forEach((name, k) => {
         if (seen.has(name)) return;
         seen.add(name);
-        const values = Array.from(track.times, (_, i) => track.values[i * width + k]!);
+        const values = Array.from(track.times, (_, i) => Math.min(1, Math.max(-1, track.values[i * width + k]!)));
         if (values.some((value) => value !== 0)) tracks.push(new NumberKeyframeTrack(`${OWN_SHAPES}.morphTargetInfluences[${name}]`, Array.from(track.times), values));
       });
     }

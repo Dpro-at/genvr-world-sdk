@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BufferAttribute, BufferGeometry, Color, MeshStandardMaterial, Texture } from 'three';
-import { usedVertices } from '../src/avatar.js';
+import { AnimationClip, Bone, BufferAttribute, BufferGeometry, Color, Group, MeshStandardMaterial, QuaternionKeyframeTrack, Texture, VectorKeyframeTrack } from 'three';
+import { ownBodyMoves, usedVertices } from '../src/avatar.js';
 import { bodyParts, paintParts } from '../src/part-colors.js';
 
 const painted = (part: string, picture: number[], factor: number) => {
@@ -19,6 +19,16 @@ describe('complete character files', () => {
     expect(out.getAttribute('position').count).toBe(4);
     expect(Array.from(out.index!.array)).toEqual([0, 1, 2, 2, 1, 3]);
     expect([0, 1, 2, 3].map((i) => out.morphAttributes.position![0]!.getZ(i))).toEqual([1, 2, 3, 4]);
+  });
+  it('takes only safe moves from a file', () => {
+    const scene = new Group(), hips = new Bone(); hips.name = 'Hips'; hips.position.set(0, 1, 0); scene.add(hips);
+    const place = (values: number[]) => new VectorKeyframeTrack('Hips.position', [0, 1], values), turn = new QuaternionKeyframeTrack('Hips.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1]);
+    const [far] = ownBodyMoves([new AnimationClip('Far', 1, [place([0, 1, 0, 900, -900, 0]), turn, new VectorKeyframeTrack('Hips.scale', [0, 1], [1, 1, 1, 50, 50, 50]), new VectorKeyframeTrack('Camera.position', [0, 1], [0, 0, 0, 9, 9, 9])])], scene);
+    expect(far!.tracks.map((track) => track.name)).toEqual(['Hips.position', 'Hips.quaternion']);
+    expect(Array.from(far!.tracks[0]!.values).map((value) => +value.toFixed(3))).toEqual([0, 1, 0, 1.2, -0.2, 0]);
+    expect(ownBodyMoves([new AnimationClip('Broken', 1, [place([0, 1, 0, NaN, 0, 0])])], scene)[0]!.tracks).toHaveLength(0);
+    expect(ownBodyMoves([new AnimationClip('Long', 1e6, [turn])], scene)).toHaveLength(0);
+    expect(ownBodyMoves(Array.from({ length: 500 }, (_, i) => new AnimationClip(`M${i}`, 1, [turn])), scene)).toHaveLength(64);
   });
   it('gives pieces of one part the chosen colour however light they were made, and takes it back', () => {
     const dress = painted('clothes', [0.2, 0.2, 0.2], 0.05), collar = painted('clothes', [0.6, 0.6, 0.6], 0.08), wanted = new Color('#8a2f3f');
