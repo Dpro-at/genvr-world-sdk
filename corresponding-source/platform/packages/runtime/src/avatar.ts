@@ -672,24 +672,32 @@ const OWN_MOVES_MAX = 64, OWN_MOVE_SECONDS = 120, OWN_JOINT_REACH = 1.2;
  * `OWN_SHAPES`. Everything else in a clip (sizes, other objects, broken numbers) is left out, and no joint can travel
  * further than `OWN_JOINT_REACH` metres from its rest, so a file cannot throw a character across a world.
  */
-export function ownBodyMoves(clips: readonly AnimationClip[], scene: Group): AnimationClip[] {
-  const joints = new Map<string, Object3D>();
-  scene.traverse((node) => { if ((node as Bone).isBone) joints.set(node.name, node); });
+export function ownBodyMoves(clips: readonly AnimationClip[], scene: Group, body: Pick<AvatarBody, 'joints'>): AnimationClip[] {
+  const plain = (name: string) => name.replace(/^mixamorig:?/, ''), spots = new Map((body.joints ?? []).map((joint) => [plain(joint.name), joint]));
+  const joints = new Map<string, readonly number[]>();
+  scene.traverse((node) => {
+    const joint = (node as Bone).isBone ? spots.get(plain(node.name)) : undefined, parent = joint?.parent ? spots.get(plain(joint.parent)) : undefined;
+    // Measured from the body's own list of joints, not from what the file says about its bones.
+    if (joint) joints.set(node.name, joint.at.map((value, i) => value - (parent?.at[i] ?? 0)));
+  });
   return clips.slice(0, OWN_MOVES_MAX).filter((clip) => Number.isFinite(clip.duration) && clip.duration > 0 && clip.duration <= OWN_MOVE_SECONDS).map((clip) => {
     const tracks: KeyframeTrack[] = [], seen = new Set<string>();
     for (const track of clip.tracks) {
       const cut = track.name.lastIndexOf('.'), key = track.name.slice(0, cut), kind = track.name.slice(cut + 1);
       if (![track.times, track.values].every((list) => Array.from(list).every(Number.isFinite))) continue;
       if (kind !== 'morphTargetInfluences') {
-        const joint = joints.get(key);
-        if (joint && kind === 'quaternion') tracks.push(track);
-        if (joint && kind === 'position') {
-          const near = track.clone(), rest = joint.position.toArray();
-          for (let i = 0; i < near.values.length; i += 1) near.values[i] = Math.min(rest[i % 3]! + OWN_JOINT_REACH, Math.max(rest[i % 3]! - OWN_JOINT_REACH, near.values[i]!));
-          tracks.push(near);
+        const rest = joints.get(key), size = kind === 'quaternion' ? 4 : 3;
+        // Curves with tangents could swing past the limit between two keys: only plain keys are taken, played straight.
+        if (!rest || (kind !== 'quaternion' && kind !== 'position') || track.values.length !== track.times.length * size) continue;
+        const times = Array.from(track.times), values = Array.from(track.values);
+        if (kind === 'position') tracks.push(new VectorKeyframeTrack(track.name, times, values.map((value, i) => Math.min(rest[i % 3]! + OWN_JOINT_REACH, Math.max(rest[i % 3]! - OWN_JOINT_REACH, value)))));
+        else {
+          const lengths = times.map((_, i) => Math.hypot(...values.slice(i * 4, i * 4 + 4)));
+          if (lengths.every((length) => length > 1e-3)) tracks.push(new QuaternionKeyframeTrack(track.name, times, values.map((value, i) => value / lengths[Math.floor(i / 4)]!)));
         }
         continue;
       }
+      if (track.values.length % track.times.length) continue;
       const names: string[] = [];
       const owner = scene.getObjectByProperty('uuid', key) ?? scene.getObjectByName(key);
       owner?.traverse((node) => { if (!names.length) names.push(...morphNames(node as SkinnedMesh)); });
@@ -761,7 +769,7 @@ export function loadBodyModel(body: AvatarBody): Promise<BodyModel | null> {
         // Local imports and base characters made from them retain every primitive, including clothes, eyes and hair.
         if (body.id.startsWith('user.') || primitives > 1) {
           const model = mergeLocalBodyPrimitives(body, gltf.scene);
-          if (gltf.animations.length) model.moves = ownBodyMoves(gltf.animations, gltf.scene);
+          if (gltf.animations.length) model.moves = ownBodyMoves(gltf.animations, gltf.scene, body);
           bodyModels.set(body.id, model); return model;
         }
         const model: BodyModel = {

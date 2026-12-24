@@ -259,7 +259,7 @@ const ManifestFields = z.object({
           z.object({
             name: z.string().min(1).max(64),
             parent: z.string().min(1).max(64).nullable(),
-            at: z.tuple([z.number(), z.number(), z.number()]),
+            at: z.tuple([z.number().min(-20).max(20), z.number().min(-20).max(20), z.number().min(-20).max(20)]),
             /** Local turn (quaternion) from the T-pose into the pose the model was made in, when it is not a T-pose. */
             bind: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
           }),
