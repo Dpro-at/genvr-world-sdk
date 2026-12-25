@@ -444,6 +444,8 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     if (tool === 'place_play') { const { play, changed: moved } = placePlay(project.current.play, raw); if (moved) updateMetadata({ ...project.current, play }); return { play, saved: moved }; }
     // Boards V2–V4: the owner sees the place as one of the agents, like the You menu.
     if (tool === 'view_agent') {
+      // A filming camera set before would hide what the agent sees.
+      if (args.operation === 'see' && !latestFilm.current.isBusy()) latestFilm.current.reset();
       const { operation, agent, from } = ViewAgentArgs.parse(raw), live = runtime.current;
       if (operation === 'list') return { agents: agentRows.current.map(({ id, name, department, working }) => ({ id, name, department, working: working ?? false })), testing, seeing: live.agentView() };
       if (operation === 'edit') { setTesting(false); return { testing: false }; }

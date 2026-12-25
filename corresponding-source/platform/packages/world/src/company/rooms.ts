@@ -4,7 +4,10 @@
 import { b, at, pixels, word, person, chair, desk, sitter, stander, sofa, table, kitchen, cooler, begin, finish, raise, items, workIn } from './boxes.js';
 import { DEPARTMENTS } from './departments.js';
 import { WORLDS } from './worlds.js';
-const N = 'neon', D = 8.4;
+const N = 'neon';
+/** A room of a building: wide enough to walk between the desks. The offices that stand alone keep their own size. */
+export const INSIDE = { wide: 13.2, deep: 11.4, higher: .6, door: 1.8 };
+let D = 8.4;
 const ids = Object.keys(DEPARTMENTS);
 const SHARED = { boss: ['1010101', '1111111', '1111111', '0111110', '0111110'], meeting: ['0100010', '1110111', '0000000', '1111111', '0100010'], reception: ['0001000', '0011100', '0111110', '0111110', '1111111', '0001000'], canteen: ['1111100', '1111111', '1111101', '1111111', '0111000'] };
 const SHARED_AT = { 7: 'canteen', 45: 'boss', 60: 'reception', 98: 'meeting' };
@@ -19,13 +22,13 @@ export const ROOMS = [];
 function shift(hex, dh, ds, dl) { const [r, g, bl] = [1, 3, 5].map(q => parseInt(hex.slice(q, q + 2), 16) / 255), mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), d = mx - mn; let h = 0, l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0; if (d) h = 60 * (mx === r ? ((g - bl) / d + 6) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4); h = (h + dh + 360) % 360; s = Math.min(1, Math.max(0, s + ds)); l = Math.min(.97, Math.max(.06, l + dl)); const f = n => { const q = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(q - 3, 9 - q, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
 function recolour(k, j) { if (!j) return k; const [dh, ds, dl, fh, fl] = [, [38, .06, .02, 0, -.05], [-42, .05, -.03, 24, .03], [150, -.04, .03, -30, -.02]][j]; const f = [...k.f]; f[0] = shift(f[0], fh, .04, fl); f[1] = shift(f[1], fh, .04, fl); const flip = j % 2; return { ...k, f, wall: shift(k.wall, dh, ds + .1, dl), trim: j === 2 ? k.acc2 : k.trim, acc: flip ? k.acc2 : k.acc, acc2: flip ? k.acc : k.acc2, chair: j === 3 ? k.acc : k.chair, sh: [...k.sh.slice(j % k.sh.length), ...k.sh.slice(0, j % k.sh.length)] }; }
 function shell(k, W, r, inside) {
-  const e = k.edge, H = k.h, [c0, c1, m, kind] = k.f, door = .4;
+  const e = k.edge, H = k.h + (inside ? INSIDE.higher : 0), [c0, c1, m, kind] = k.f, door = .4;
   b(0, -.02, 0, W + .4, .1, D + .4, e); b(0, .06, 0, W, .06, D, c0, m);
   if (kind === 'planks') for (let i = 0; i < D / .6; i += 2) b(0, .08, -D / 2 + .3 + i * .6, W - .04, .06, .58, c1, m);
-  if (kind === 'tiles') { const t = 1.2, nx = Math.floor(W / t), nz = Math.floor(D / t); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if ((i + j) % 2) b((i + .5 - nx / 2) * t, .08, (j + .5 - nz / 2) * t, t, .06, t, c1, m); }
-  if (k.studs) for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) if ((i + j) % 2) b(-W / 2 + .8 + i * 1.05, .1, -D / 2 + .8 + j * 1.1, .4, .1, .4, c1);
+  if (kind === 'tiles') { const t = inside ? 1.5 : 1.2, nx = Math.floor(W / t), nz = Math.floor(D / t); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if ((i + j) % 2) b((i + .5 - nx / 2) * t, .08, (j + .5 - nz / 2) * t, t, .06, t, c1, m); }
+  if (k.studs) for (let i = 0; i < (inside ? 12 : 9); i++) for (let j = 0; j < (inside ? 10 : 7); j++) if ((i + j) % 2) b(-W / 2 + .8 + i * 1.05, .1, -D / 2 + .8 + j * 1.1, .4, .1, .4, c1);
   const side = (len, put) => { const holes = k.win === '' ? [] : inside ? [[-.42, -.12]] : r.layout % 2 ? [[-.36, -.14], [.14, .36]] : [[-.3, .02]]; const sill = .95, topY = 2.15; put(0, 0, len, sill, k.wall); put(0, topY, len, H - topY, k.wall); let x = -.5; for (const [f, t] of [...holes, [.5, .5]]) { if (f > x) put((x + f) / 2 * len, sill, (f - x) * len, topY - sill, k.wall); if (t > f) { put((f + t) / 2 * len, sill, (t - f) * len, topY - sill, k.win, k.group === 'Scary' || k.trimM ? N : 'glass', .06); put((f + t) / 2 * len, sill, .09, topY - sill, k.trim, k.trimM, .14); put((f + t) / 2 * len, sill + .55, (t - f) * len, .09, k.trim, k.trimM, .14); } x = t; } put(0, H, len, .12, k.trim, k.trimM, .3); put(0, .12, len, .1, k.trim, k.trimM, .26); };
-  if (inside) { const len = W - 1.15, mid = -W / 2 - .2 + len / 2; side(len, (a, y, w, h, c, mt, dep = .2) => b(a + mid, y, -D / 2 - .1, w, h, dep, c, mt)); b(W / 2 - .575, 2.2, -D / 2 - .1, 1.55, H - 2.1, .2, k.wall); b(W / 2 + .1, 0, -D / 2 - .1, .2, 2.2, .24, k.trim, k.trimM); }
+  if (inside) { const len = W - INSIDE.door, mid = -W / 2 - .2 + len / 2; side(len, (a, y, w, h, c, mt, dep = .2) => b(a + mid, y, -D / 2 - .1, w, h, dep, c, mt)); b(W / 2 - INSIDE.door / 2, 2.4, -D / 2 - .1, INSIDE.door + .4, H - 2.3, .2, k.wall); b(W / 2 + .1, 0, -D / 2 - .1, .2, 2.4, .24, k.trim, k.trimM); }
   else side(W + .4, (a, y, w, h, c, mt, dep = .2) => b(a, y, -D / 2 - .1, w, h, dep, c, mt)); side(D, (a, y, w, h, c, mt, dep = .2) => b(-W / 2 - .1, y, a, dep, h, w, c, mt));
   const L = W / 2 + door - .9, R = W / 2 - door - .9; b(-W / 2 + L / 2, .1, D / 2 + .1, L, .4, .2, e); b(W / 2 - R / 2, .1, D / 2 + .1, R, .4, .2, e); b(W / 2 + .1, .1, 0, .2, .4, D, e);
   for (const s of [-1, 1]) { b(door + s * .95, .1, D / 2 + .1, .26, 1.1, .26, k.trim, k.trimM); } if (inside) return;
@@ -36,28 +39,30 @@ function shell(k, W, r, inside) {
 // a room of a building is a place to work in: no floor or wall is darker than this
 const DARKEST = .42, light = hex => { const [r, g, bl] = [1, 3, 5].map(q => parseInt(hex.slice(q, q + 2), 16) / 255), l = (Math.max(r, g, bl) + Math.min(r, g, bl)) / 2; return l < DARKEST ? shift(hex, 0, -.08, DARKEST - l * .85) : hex; };
 const lit = k => ({ ...k, f: [light(k.f[0]), light(k.f[1]), ...k.f.slice(2)], wall: light(k.wall) });
-// inside: a room of a building, 9.6 m wide, with a door in the back wall and nothing above the walls
+// inside: a room of a building, with a door in the back wall and nothing above the walls
 export function room(i, x = 0, z = 0, turn = 0, inside = false) {
-  const r = ROOMS[i], k = inside ? lit(r.world) : r.world, W = inside ? 9.6 : r.wide, s = { ...k, accent: k.acc, drawer: k.desk, shirts: k.sh, frame: '#1a1f33' };
+  const r = ROOMS[i], k = inside ? lit(r.world) : r.world, W = inside ? INSIDE.wide : r.wide, far = inside ? 1.34 : 1, s = { ...k, accent: k.acc, drawer: k.desk, shirts: k.sh, frame: '#1a1f33' };
+  D = inside ? INSIDE.deep : 8.4;
   begin(x, z, turn, 100 + i * 7); shell(k, W, r, inside);
   const who = q => ({ ...person(q + i, k.sh[(q + i) % k.sh.length], k.pants), ...(k.skin ? { skin: k.skin } : {}) });
   const seat = (px, pz, t, q) => at(px, pz, t, () => { desk(s, q + i, true); workIn(r.dep); sitter(who(q)); workIn(null); });
   const walk = (px, pz, t, q, wave) => at(px, pz, t, () => { stander(who(q), wave); });
   raise(() => {
-    const dep = DEPARTMENTS[r.dep], icon = dep?.icon ?? SHARED[r.dep], R1 = [W / 2 - 1.6, -1.6], R2 = [W / 2 - 1.6, 2.2], back = -D / 2 + .5;
+    const dep = DEPARTMENTS[r.dep], icon = dep?.icon ?? SHARED[r.dep], R1 = [W / 2 - 1.6, -1.6 * far], R2 = [W / 2 - 1.6, 2.2 * far], back = -D / 2 + .5;
     // the department's sign, on a board on the back wall
     const sx = W / 2 - 2, c = .13, iw = icon[0].length * c, ih = icon.length * c;
     b(sx - 1.9, 1.05, -D / 2 + .05, iw + .34, ih + .34, .08, k.group === 'Scary' || k.trimM ? '#0f1226' : '#ffffff'); pixels(sx - 1.9, 1.22, -D / 2 + .11, c, icon, { 1: k.acc }, k.group === 'Scary' || k.trimM ? N : undefined, .08);
     const own = () => dep ? dep.set(k) : null;
-    if (r.dep === 'meeting') { table(k.desk, k.deskM, k.leg, 5, 1.5); for (const a of [-1.8, -.6, .6, 1.8]) { at(a, -1.25, 0, () => { chair(k.chair, k.leg); if (a !== .6) { sitter(who(a + 2 | 0)); } }); at(a, 1.25, 2, () => { chair(k.chair, k.leg); if (a !== -1.8) { sitter(who(a + 5 | 0)); } }); b(a, .8, -.35, .4, .03, .28, '#ffffff'); } at(R1[0], R1[1] - .4, 0, k.small); at(R2[0] + .2, R2[1], 0, k.big); }
-    else if (r.dep === 'boss') { at(-1.4, -1.6, 0, () => { b(0, 0, .5, 3.4, .05, 3.6, k.acc2); desk(s, 1, true); b(-1.1, 0, .72, .7, .8, .72, k.desk, k.deskM); b(1.1, 0, .72, .7, .8, .72, k.desk, k.deskM); workIn(''); sitter(who(0)); workIn(null); }); for (const a of [-2.1, -.7]) at(a, 1.2, 2, () => chair(k.chair, k.leg)); at(...R1, 0, k.big); at(...R2, 3, () => sofa(k.acc, k.acc2)); at(-W / 2 + .9, 2.6, 0, k.small); }
-    else if (r.dep === 'reception') { at(-1.95, -1.2, 0, () => { b(0, 0, .6, 3.6, 1.05, .6, k.desk, k.deskM); b(0, 1.05, .6, 3.8, .1, .76, k.acc); b(-1.5, 0, 0, .6, 1.05, .8, k.desk, k.deskM); b(.8, 1.15, .6, .5, .36, .06, '#23273a'); }); walk(-2.55, -1.3, 0, 1, 1); walk(-1.15, -1.3, 0, 2); walk(-.8, 1.3, 2, 3); at(-W / 2 + .8, 2.2, 1, () => sofa(k.acc, k.acc2)); at(...R1, 0, k.big); at(...R2, 3, () => sofa(k.acc2, k.acc)); at(-W / 2 + .9, -3, 0, k.small); }
-    else if (r.dep === 'canteen') { at(-2.4, back + .1, 0, () => kitchen(k.desk, k.acc, undefined, k.acc2)); at(.1, back, 0, cooler); for (const [px, pz, q] of [[-3, -.4, 0], [-.6, 1.2, 2], [-3.2, 2.5, 4]]) at(px, pz, 0, () => { b(0, .7, 0, 1, .1, 1, k.acc); b(0, 0, 0, .16, .7, .16, k.leg); b(0, .8, .1, .3, .06, .3, '#ffffff'); b(0, .86, .1, .2, .1, .2, '#f0a030'); for (const t of [1, 3]) at(t === 1 ? -.95 : .95, 0, t, () => { chair(k.chair, k.leg); if ((q + t) % 4 !== 3 || q === 2) { sitter(who(q + t)); } }); }); at(...R1, 0, k.big); at(...R2, 0, k.small); }
+    if (r.dep === 'meeting') { const w = inside ? 1.33 : 1; table(k.desk, k.deskM, k.leg, 5 * w, 1.5); for (const a of [-1.8, -.6, .6, 1.8]) { at(a * w, -1.25, 0, () => { chair(k.chair, k.leg); if (a !== .6) { sitter(who(a + 2 | 0)); } }); at(a * w, 1.25, 2, () => { chair(k.chair, k.leg); if (a !== -1.8) { sitter(who(a + 5 | 0)); } }); b(a * w, .8, -.35, .4, .03, .28, '#ffffff'); } at(R1[0], R1[1] - .4, 0, k.small); at(R2[0] + .2, R2[1], 0, k.big); }
+    else if (r.dep === 'boss') { at(-1.4 * far, -1.6 * far, 0, () => { b(0, 0, .5, 3.4, .05, 3.6, k.acc2); desk(s, 1, true); b(-1.1, 0, .72, .7, .8, .72, k.desk, k.deskM); b(1.1, 0, .72, .7, .8, .72, k.desk, k.deskM); workIn(''); sitter(who(0)); workIn(null); }); for (const a of [-.7, .7]) at(-1.4 * far + a, 1.2, 2, () => chair(k.chair, k.leg)); at(...R1, 0, k.big); at(...R2, 3, () => sofa(k.acc, k.acc2)); at(-W / 2 + .9, 2.6 * far, 0, k.small); }
+    else if (r.dep === 'reception') { at(-1.95, -1.2, 0, () => { b(0, 0, .6, 3.6, 1.05, .6, k.desk, k.deskM); b(0, 1.05, .6, 3.8, .1, .76, k.acc); b(-1.5, 0, 0, .6, 1.05, .8, k.desk, k.deskM); b(.8, 1.15, .6, .5, .36, .06, '#23273a'); }); walk(-2.55, -1.3, 0, 1, 1); walk(-1.15, -1.3, 0, 2); walk(-.8, 1.3 * far, 2, 3); at(-W / 2 + .8, 2.2 * far, 1, () => sofa(k.acc, k.acc2)); at(...R1, 0, k.big); at(...R2, 3, () => sofa(k.acc2, k.acc)); at(-W / 2 + .9, -3 * far, 0, k.small); }
+    else if (r.dep === 'canteen') { at(-2.4 * far, back + .1, 0, () => kitchen(k.desk, k.acc, undefined, k.acc2)); at(.1, back, 0, cooler); for (const [px, pz, q] of [[-3, -.4, 0], [-.6, 1.2, 2], [-3.2, 2.5, 4]]) at(px * far, pz * far, 0, () => { b(0, .7, 0, 1, .1, 1, k.acc); b(0, 0, 0, .16, .7, .16, k.leg); b(0, .8, .1, .3, .06, .3, '#ffffff'); b(0, .86, .1, .2, .1, .2, '#f0a030'); for (const t of [1, 3]) at(t === 1 ? -.95 : .95, 0, t, () => { chair(k.chair, k.leg); if ((q + t) % 4 !== 3 || q === 2) { sitter(who(q + t)); } }); }); at(...R1, 0, k.big); at(...R2, 0, k.small); }
     else {
       const [A, Z] = r.swap ? [R1, R2] : [R2, R1]; at(...A, 0, own); at(...Z, 0, k.big);
       const o = -(W / 2 - 5);
       // a real team: six desks in every room of a department
-      [-3.3, -1.2, .9].forEach((px, q) => { seat(px + o, -1.9, 0, q); seat(px + o, .65, 2, q + 3); }); at(-3.4 + o, 2.9, 0, k.small);
+      if (inside) { [-4.7, -1.5, 1.7].forEach((px, q) => { seat(px, -2.7, 0, q); seat(px, 1.5, 2, q + 3); }); at(-4.7, 4.4, 0, k.small); }
+      else { [-3.3, -1.2, .9].forEach((px, q) => { seat(px + o, -1.9, 0, q); seat(px + o, .65, 2, q + 3); }); at(-3.4 + o, 2.9, 0, k.small); }
     }
   }, .15);
   return finish();
