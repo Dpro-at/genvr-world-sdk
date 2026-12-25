@@ -10,6 +10,7 @@ import paving from './paving.js';
 import brick from './brick.js';
 import planks from './planks.js';
 import cobble from './cobble.js';
+import plate from './plate.js';
 import type { BlockItem } from './_block.js';
 
 export * from './_block.js';
@@ -28,6 +29,7 @@ export const CORE_BLOCKS: readonly BlockItem[] = [
   brick,
   planks,
   cobble,
+  plate,
 ];
 
 /** The block with this name (BLOCKS in @genvr/world), if it has a look. */

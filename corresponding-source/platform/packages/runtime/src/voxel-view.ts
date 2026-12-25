@@ -6,13 +6,17 @@ import {
   Group,
   Mesh,
   MeshStandardNodeMaterial,
+  PlaneGeometry,
   TSL,
+  Vector2,
   type DataArrayTexture,
+  type Texture,
 } from 'three/webgpu';
-import { meshVoxelChunk, type VoxelMeshArrays } from './voxel-mesh.js';
+import { Block, VOXEL_CHUNK, VOXEL_EDGE_HEIGHT } from '@genvr/world';
+import { faceLayer, meshVoxelChunk, type VoxelMeshArrays } from './voxel-mesh.js';
 import { createBlockTexture } from './voxel-textures.js';
 
-const { attribute, dot, float, floor, fract, normalWorld, positionWorld, sin, texture, uv, vec3, vec4 } = TSL;
+const { abs, attribute, dot, length, mix, step, uniform, float, floor, fract, normalWorld, positionWorld, sin, texture, uv, vec3, vec4 } = TSL;
 
 /** Shade differences between neighboring cubes (share of the color, up and down). */
 const CUBE_SHADE: Record<BlockStyle, number> = { pixel: 0.035, plain: 0.075 };
@@ -41,6 +45,8 @@ export class VoxelView {
   readonly #texture: DataArrayTexture;
   readonly #solid: MeshStandardNodeMaterial;
   readonly #water: MeshStandardNodeMaterial;
+  readonly #viewer = uniform(new Vector2());
+  #sheet: Mesh | null = null;
 
   constructor(
     private readonly voxels: VoxelData,
@@ -51,17 +57,38 @@ export class VoxelView {
     private readonly budget = 2,
     /** Distance in chunks past which chunks are drawn with less detail. */
     private readonly lodFrom = 3.5,
+    /** An empty place: squares on its light floor, `size` meters each, out to `half` meters from the middle. */
+    squares: { map: Texture; size: number; half: number } | null = null,
   ) {
     this.group.name = 'voxels';
     this.#texture = createBlockTexture(blockStyle);
-    const sample = texture(this.#texture, fract(uv())).depth(attribute('layer', 'float'));
+    const layer = attribute('layer', 'float');
+    const sample = texture(this.#texture, fract(uv())).depth(layer);
     // Every cube a little lighter or darker than its neighbors, from its position: the cube is
     // half a block behind the face.
     const cube = floor(positionWorld.sub(normalWorld.mul(0.5)));
     const random = fract(sin(dot(cube, vec3(12.9898, 78.233, 37.719))).mul(43758.5453));
     const tint = float(1).add(random.sub(0.5).mul(2 * CUBE_SHADE[blockStyle]));
     this.#solid = new MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
-    this.#solid.colorNode = vec4(sample.rgb.mul(attribute('shade', 'float')).mul(tint), 1);
+    const shade = attribute('shade', 'float');
+    const cubes = sample.rgb.mul(shade).mul(tint);
+    // The floor keeps one even color: its squares come from a smooth picture, so they stay calm far away.
+    const lines = squares && texture(squares.map, positionWorld.xz.div(squares.size)).rgb;
+    // A mix, not a condition: values first read inside a branch are missing outside it.
+    const onFloor = float(1).sub(step(0.5, abs(float(layer).sub(faceLayer(Block.plate, 'top')))));
+    this.#solid.colorNode = vec4(lines ? mix(cubes, lines.mul(shade), onFloor) : cubes, 1);
+    if (squares && lines) {
+      // The floor beyond the drawn chunks: one sheet, open around the viewer where the real blocks stand.
+      const sheet = new MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
+      sheet.colorNode = vec4(lines, 1);
+      sheet.maskNode = length(positionWorld.xz.sub(this.#viewer)).greaterThan((this.viewRadiusChunks - 1) * VOXEL_CHUNK);
+      this.#sheet = new Mesh(new PlaneGeometry(squares.half * 2, squares.half * 2).rotateX(-Math.PI / 2), sheet);
+      this.#sheet.position.y = VOXEL_EDGE_HEIGHT - 0.03;
+      this.#sheet.receiveShadow = true;
+      // Tools read the blocks, never the sheet.
+      this.#sheet.raycast = () => undefined;
+      this.group.add(this.#sheet);
+    }
     this.#water = new MeshStandardNodeMaterial({
       roughness: 0.15,
       metalness: 0,
@@ -112,6 +139,7 @@ export class VoxelView {
 
   /** Call every frame (cheap when nothing changes). */
   update(viewerX: number, viewerZ: number): void {
+    this.#viewer.value.set(viewerX, viewerZ);
     const { cx: vcx, cz: vcz } = this.voxels.chunkAt(viewerX, viewerZ);
     const { min, max } = this.voxels.chunkRange;
     const r = this.viewRadiusChunks;
@@ -180,6 +208,8 @@ export class VoxelView {
   dispose(): void {
     for (const key of [...this.#views.keys()]) this.#remove(key, false);
     this.#solid.dispose();
+    this.#sheet?.geometry.dispose();
+    (this.#sheet?.material as MeshStandardNodeMaterial | undefined)?.dispose();
     this.#water.dispose();
     this.#texture.dispose();
   }

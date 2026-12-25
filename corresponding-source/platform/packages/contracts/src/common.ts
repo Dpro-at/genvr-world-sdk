@@ -32,10 +32,12 @@ export const Style = z.enum(['realistic', 'blocky', 'anime', 'voxel']);
 export type Style = z.infer<typeof Style>;
 
 /** World size tiers, see docs/CAPACITY.md. */
-export const SizeTier = z.enum(['small', 'medium', 'large', 'huge', 'max']);
+export const SizeTier = z.enum(['tiny', 'compact', 'small', 'medium', 'large', 'huge', 'max']);
 export type SizeTier = z.infer<typeof SizeTier>;
 
 export const SIZE_TIERS: Record<SizeTier, { sideMeters: number; maxPlayers: number }> = {
+  tiny: { sideMeters: 50, maxPlayers: 10 },
+  compact: { sideMeters: 150, maxPlayers: 20 },
   small: { sideMeters: 500, maxPlayers: 30 },
   medium: { sideMeters: 1000, maxPlayers: 50 },
   large: { sideMeters: 2000, maxPlayers: 100 },

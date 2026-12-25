@@ -48,7 +48,7 @@ Call the live tool `film_worlds { operation, ... }`:
 | Operation | What it does |
 |---|---|
 | `list` | the worlds of the film (id, title, look, size, which one is open, its scenes) and `mine`: the owner's own games that can be added |
-| `new { title?, style, size? }` | a new, empty world on flat ground; `style` blocky (Simple), realistic or voxel; `size` small (500 m) to max |
+| `new { title?, style, size? }` | a new, empty world on flat ground; `style` blocky (Simple), realistic or voxel; `size` tiny (50 m, a room or one street), compact (150 m, the default), small (500 m), medium, large, huge or max; choose the smallest that holds the scene |
 | `add_mine { projects }` | copies of the owner's games, by project id from `mine`; the games stay as they are |
 | `open { world }` | save and go to that world. The Studio window connects again a moment later with a new session |
 | `scene { scene, world }` | the world a scene is filmed in |

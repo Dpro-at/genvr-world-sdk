@@ -141,3 +141,20 @@ describe('voxel colliders', () => {
     expect(character.feet.y).toBeCloseTo(top, 1);
   });
 });
+
+describe('the border of a block place', () => {
+  it('draws nothing beyond the border, so no wall stands around an empty place', () => {
+    const empty = new VoxelData(75, { seed: 1, generator: 2 });
+    for (const step of [1, 2] as const) {
+      const { solid } = meshVoxelChunk(empty, 2, 0, step);
+      let far = 0;
+      let high = 0;
+      for (let i = 0; i < solid.positions.length; i += 3) {
+        far = Math.max(far, solid.positions[i]!);
+        high = Math.max(high, solid.positions[i + 1]!);
+      }
+      expect(far).toBeLessThanOrEqual(75 + step - 1);
+      expect(high).toBeLessThanOrEqual(3 + step - 1);
+    }
+  });
+});

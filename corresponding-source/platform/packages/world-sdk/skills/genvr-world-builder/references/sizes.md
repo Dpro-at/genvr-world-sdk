@@ -72,6 +72,8 @@ about 7 s.
 
 | Size tier | Side | Players |
 |---|---|---|
+| tiny | 50 m | 10 |
+| compact | 150 m | 20 |
 | small | 500 m | 30 |
 | medium | 1000 m | 50 |
 | large | 2000 m | 100 |

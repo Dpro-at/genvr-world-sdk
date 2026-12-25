@@ -647,6 +647,8 @@ const SIDE_MOVE = {
   wallGrace: 0.12,
   dropTime: 0.35,
 } as const;
+/** The plain ground outside an empty place: a little darker than its squares. */
+const OUTSIDE_PLATE = 0xc9cdd4;
 /** The light squares of an empty place in the simple styles, drawn like the library's baseplate. */
 function squaresTexture(): CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -838,8 +840,11 @@ export async function createRuntime({
   const terrainView = new TerrainView(terrain, SOIL_COLORS[world.style.base]);
   // Block ground (P2-26): Voxel places made with it draw blocks instead of the height field.
   const voxels = state.voxels ?? null;
+  /** An empty Voxel place: a flat floor of light squares, all in full detail (it is only a few triangles). */
+  const voxelPlate = voxels?.settings.generator === 2;
+  let squares: CanvasTexture | null = voxelPlate ? squaresTexture() : null;
   const voxelView = voxels
-    ? new VoxelView(voxels, blockLook ?? style.blocks ?? 'plain', touchDevice ? 5 : 7)
+    ? new VoxelView(voxels, blockLook ?? style.blocks ?? 'plain', touchDevice ? 5 : 7, 2, voxelPlate ? Infinity : undefined, squares && { map: squares, size: style.tile, half: SIZE_TIERS[world.sizeTier].sideMeters / 2 })
     : null;
   const groundView = voxelView ?? terrainView;
   let nativeTerrain: NativeTerrainView | null = null;
@@ -870,7 +875,6 @@ export async function createRuntime({
   // Simple styles draw soil colors. An empty place shows light squares instead of a green field, and a material
   // painted on an extra slot takes the color of its soil.
   let simpleKey = '';
-  let squares = null as CanvasTexture | null;
   const onSquares = () => !voxels && style.lighting !== 'sky' && getGround(state.doc.terrain.materials?.['0']?.id ?? '')?.name === 'baseplate';
   const applySimpleGround = () => {
     const materials = state.doc.terrain.materials ?? {}, plate = onSquares();
@@ -885,7 +889,9 @@ export async function createRuntime({
     }));
     if (plate) squares ??= squaresTexture();
     terrainView.setPattern(plate ? squares : null, style.tile);
-    outerGroundMaterial.map = plate ? squares : texture;
+    // The squares end where the place ends; the ground outside is plain, so its size can be seen.
+    outerGroundMaterial.map = plate ? null : texture;
+    outerGroundMaterial.color.set(plate ? OUTSIDE_PLATE : 0xffffff);
     outerGroundMaterial.needsUpdate = true;
   };
   const applyGround = () => {
@@ -954,7 +960,7 @@ export async function createRuntime({
       terrainView.setRealistic({ material: built.material, layerOfSlot: layers.layerOfSlot });
       // The ground beyond the edge shows the place's grass.
       outerRealistic?.dispose();
-      outerRealistic = realisticOuterMaterial(
+      outerRealistic = palette[0] === 'baseplate' ? new MeshStandardNodeMaterial({ color: OUTSIDE_PLATE, roughness: 0.95 }) : realisticOuterMaterial(
         groundTextures.color,
         groundTextures.surface,
         groundTextures.tiles[layers.layerOfSlot(0)] ?? 3,
@@ -1070,7 +1076,7 @@ export async function createRuntime({
             return frame;
           })(),
         ),
-    new MeshStandardMaterial({ map: texture, roughness: 0.95 }),
+    new MeshStandardMaterial(voxelPlate ? { color: OUTSIDE_PLATE, roughness: 0.95 } : { map: texture, roughness: 0.95 }),
   ) as Mesh<BufferGeometry, MeshStandardMaterial>;
   const outerGroundMaterial = outerGround.material;
   if (!outerFollowsEdge) {
@@ -1871,7 +1877,7 @@ export async function createRuntime({
     } else texture.repeat.set(half / style.tile, half / style.tile);
     simpleKey = '';
     terrainView.setPattern(null, style.tile);
-    outerGroundMaterial.map = texture;
+    outerGroundMaterial.map = voxelPlate ? null : texture;
     outerGroundMaterial.needsUpdate = true;
     water.setLook(style.water.color, style.water.opacity);
     rivers.setLook(style.water.color);

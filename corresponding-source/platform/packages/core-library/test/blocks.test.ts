@@ -16,6 +16,7 @@ describe('ground blocks (P2-26)', () => {
       'brick',
       'planks',
       'cobble',
+      'plate',
     ]);
     for (const { key, look } of CORE_BLOCKS)
       for (const faces of [look, look.plain])

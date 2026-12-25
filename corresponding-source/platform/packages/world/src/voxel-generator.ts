@@ -34,6 +34,8 @@ export const BLOCKS = [
   // Walls and floors (P2-26 stage 3).
   'planks',
   'cobble',
+  // The light squares an empty place starts on.
+  'plate',
 ] as const;
 export type BlockName = (typeof BLOCKS)[number];
 export const Block: { readonly [K in BlockName]: number } = {
@@ -50,6 +52,7 @@ export const Block: { readonly [K in BlockName]: number } = {
   brick: 10,
   planks: 11,
   cobble: 12,
+  plate: 13,
 };
 
 /** Blocks players stand on and that hide the faces behind them (water and air do not). */
@@ -178,12 +181,12 @@ export function generateColumns(seed: number, half: number, cx: number, cz: numb
     holeHigh: new Int16Array(size * size),
     door: new Uint8Array(size * size),
   };
-  // Version 2: an empty place, one flat floor of light blocks to build on.
+  // Version 2: an empty place, one flat floor of light squares to build on.
   if (generator === 2) {
     columns.ground.fill(VOXEL_EDGE_HEIGHT);
     columns.water.fill(NO_WATER);
-    columns.top.fill(Block.paving);
-    columns.under.fill(Block.dirt);
+    columns.top.fill(Block.plate);
+    columns.under.fill(Block.plate);
     return columns;
   }
   // Heights with a one-block border for the steepness of the edge columns.

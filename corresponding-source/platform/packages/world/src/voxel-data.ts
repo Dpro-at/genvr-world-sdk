@@ -62,6 +62,7 @@ export const BLOCK_SOILS: Readonly<Record<BlockName, Soil>> = {
   brick: 'rock',
   planks: 'dirt',
   cobble: 'rock',
+  plate: 'rock',
 };
 
 const key = (cx: number, cz: number) => `${cx},${cz}`;

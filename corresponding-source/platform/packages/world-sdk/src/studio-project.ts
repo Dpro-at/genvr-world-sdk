@@ -113,6 +113,8 @@ function fromState(state: WorldState, title: string, play = defaultPlaySettings(
 }
 
 export function createStudioProject(style: Style, kind: WorldSeed['kind'] | 'empty' | 'small', play = defaultPlaySettings(), sizeTier: SizeTier = 'small'): StudioProject {
+  // Valleys, islands and mountains need room; an empty place or a small garden can be as small as a room.
+  if (kind !== 'empty' && kind !== 'small' && (sizeTier === 'tiny' || sizeTier === 'compact')) sizeTier = 'small';
   if (!supportsWorldStarter(style, kind)) throw new Error(`The ${kind} starter is not available for ${style}. Choose a supported world type.`);
   const seed = crypto.getRandomValues(new Uint32Array(1))[0]! & 0x7fffffff;
   const world = style === 'realistic' && kind !== 'empty' && kind !== 'small' ? { seed, kind, generator: WORLD_GENERATOR } : undefined;
@@ -140,7 +142,7 @@ export { FILM_LOOKS };
 const StyleChoice = z.enum(AVAILABLE_WORLD_STYLES as [Style, ...Style[]]), SizeChoice = z.enum(Object.keys(SIZE_TIERS) as [SizeTier, ...SizeTier[]]);
 const FilmWork = { title: z.string().trim().min(1).max(120), film: FilmStart,
   /** Made in a 3D world: a new, empty one … */
-  world: z.object({ style: StyleChoice, sizeTier: SizeChoice.default('small') }).strict().optional(),
+  world: z.object({ style: StyleChoice, sizeTier: SizeChoice.default('compact') }).strict().optional(),
   /** … or copies of the maker's own worlds (project ids); the first one opens first. Neither: a film from pictures. */
   worlds: z.array(z.string().uuid()).min(1).max(FILM_WORLD_LIMIT).refine(ids => new Set(ids).size === ids.length, 'Each world only once.').optional() };
 /** Everything a new work is made from: New game, New film and New series in a host, and the same choices for agents. */

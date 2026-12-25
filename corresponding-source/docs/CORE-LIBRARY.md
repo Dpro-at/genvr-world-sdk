@@ -21,7 +21,7 @@ The Island starter uses matching Realistic resources and an original wooden rowb
 | environment/weather | 6 | 6 shared | 6 shared | 6 shared | 6 shared | One look in every style until P2-32. |
 | environment/surfaces | 6 | 6 shared | 6 shared | 6 shared | 6 shared | One look in every style until P2-32. |
 | environment/ground | 59 | 59 not needed | 59 not needed | 59 not needed | 59 own | Real ground materials exist only in Realistic places; other styles draw the soil colors (P2-37). |
-| environment/blocks | 12 | 12 not needed | 12 own | 12 not needed | 12 not needed | Ground blocks exist only in Voxel places (decision 99). |
+| environment/blocks | 13 | 13 not needed | 13 own | 13 not needed | 13 not needed | Ground blocks exist only in Voxel places (decision 99). |
 | styles/style-packs | 4 | 1 own, 3 not needed | 1 own, 3 not needed | 1 own, 3 not needed | 1 own, 3 not needed | Each style pack is the look of one style. |
 | avatar-appearance/animations | 27 | 27 shared | 27 shared | 27 shared | 27 shared | Moves are the same in every style (the skeleton does not change). |
 | avatar-appearance/emotes | 11 | 11 shared | 11 shared | 11 shared | 11 shared | Moves are the same in every style (the skeleton does not change). |

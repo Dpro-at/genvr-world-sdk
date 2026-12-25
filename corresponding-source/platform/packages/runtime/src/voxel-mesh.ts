@@ -2,6 +2,7 @@ import {
   Block,
   isSolidBlock,
   VOXEL_CHUNK,
+  VOXEL_EDGE_HEIGHT,
   VOXEL_LAYERS,
   VOXEL_MAX_Y,
   VOXEL_MIN_Y,
@@ -93,7 +94,7 @@ class MeshBuilder {
 }
 
 /** Blocks treated as solid outside the place, so no faces are drawn toward the border. */
-const OUTSIDE = Block.stone;
+const OUTSIDE = 255;
 
 /**
  * Triangles of chunk (cx, cz) in world coordinates: solid blocks, and water separately (it is
@@ -125,9 +126,9 @@ export function meshVoxelChunk(voxels: VoxelData, cx: number, cz: number, step: 
   const yHi = Math.min(VOXEL_MAX_Y - 1, high + 1);
 
   const own = voxels.blocks(cx, cz);
-  /** The block at a world position (outside the place: stone at the border, air above). */
+  /** The block at a world position (outside the place: closed up to the flat ground there, never drawn; air above). */
   const fine = (wx: number, y: number, wz: number): number => {
-    if (!voxels.inside(wx, wz)) return OUTSIDE;
+    if (!voxels.inside(wx, wz)) return y < VOXEL_EDGE_HEIGHT ? OUTSIDE : Block.air;
     if (y < VOXEL_MIN_Y) return Block.stone;
     if (y >= VOXEL_MIN_Y + VOXEL_LAYERS) return Block.air;
     const x = wx - x0;
@@ -139,14 +140,16 @@ export function meshVoxelChunk(voxels: VoxelData, cx: number, cz: number, step: 
   const cell = (wx: number, y: number, wz: number): number => {
     if (step === 1) return fine(wx, y, wz);
     let wet = false;
+    let beyond = false;
     for (let dy = step - 1; dy >= 0; dy -= 1)
       for (let dz = 0; dz < step; dz += 1)
         for (let dx = 0; dx < step; dx += 1) {
           const block = fine(wx + dx, y + dy, wz + dz);
-          if (isSolidBlock(block)) return block;
+          if (block === OUTSIDE) beyond = true;
+          else if (isSolidBlock(block)) return block;
           if (block === Block.water) wet = true;
         }
-    return wet ? Block.water : Block.air;
+    return wet ? Block.water : beyond ? OUTSIDE : Block.air;
   };
 
   // A padded copy of the cells (one cell of the neighbors on every side), in local cell units.
@@ -187,6 +190,7 @@ export function meshVoxelChunk(voxels: VoxelData, cx: number, cz: number, step: 
             p[u] = start[u]! + i;
             p[v] = start[v]! + j;
             const block = blockAt(p);
+            if (block === OUTSIDE) continue;
             const n = [...p];
             n[d] = n[d]! + sign;
             const next = blockAt(n);

@@ -51,7 +51,7 @@ export function addFilmWorlds(project: StudioProject, sources: ReadonlyArray<Stu
 }
 
 export const NewFilmWorld = z.object({ title: z.string().trim().min(1).max(120).optional(), style: z.enum(AVAILABLE_WORLD_STYLES as [Style, ...Style[]]).default('blocky'),
-  sizeTier: z.enum(Object.keys(SIZE_TIERS) as [SizeTier, ...SizeTier[]]).default('small') }).strict();
+  sizeTier: z.enum(Object.keys(SIZE_TIERS) as [SizeTier, ...SizeTier[]]).default('compact') }).strict();
 /** A new, empty world in the film. */
 export function newFilmWorld(project: StudioProject, input: z.input<typeof NewFilmWorld>): { project: StudioProject; added: string[] } {
   const { title, style, sizeTier } = NewFilmWorld.parse(input);

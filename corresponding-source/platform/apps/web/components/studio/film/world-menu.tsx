@@ -25,7 +25,7 @@ function Dialog({ title, close, children }: { title: string; close: () => void; 
 }
 
 function NewWorld({ worlds, done, close }: { worlds: FilmWorldsHost; done: (id: string) => void; close: () => void }) {
-  const [title, setTitle] = useState(`World ${worlds.list.length + 1}`), [style, setStyle] = useState<StyleId>(filmWorlds.current()?.style ?? 'blocky'), [sizeTier, setSize] = useState<SizeTier>('small'), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [title, setTitle] = useState(`World ${worlds.list.length + 1}`), [style, setStyle] = useState<StyleId>(filmWorlds.current()?.style ?? 'blocky'), [sizeTier, setSize] = useState<SizeTier>('compact'), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const make = async () => { setBusy(true); setError(''); try { const id = await worlds.create({ title: title.trim(), style, sizeTier }); done(id); } catch (e) { setError(problem(e)); setBusy(false); } };
   return <Dialog title="New world" close={close}>{/* No form: an embedding host may forbid form submission. */}<div onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT' && title.trim() && !busy) void make(); }} className="space-y-3">
     <label className="block text-xs text-ink/60">Name<input autoFocus className={field} maxLength={120} value={title} onFocus={(e) => e.target.select()} onChange={(e) => setTitle(e.target.value)} /></label>

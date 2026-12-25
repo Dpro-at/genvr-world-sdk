@@ -47,8 +47,8 @@ import { rideTags, zoneTags } from '../lib/rules-edit';
 type Section =
   'basic' | 'pictures' | 'play' | 'game' | 'blocks' | 'avatars' | 'available' | 'people' | 'remixing' | 'access';
 
-const SIZE_ORDER = ['small', 'medium', 'large', 'huge', 'max'] as const satisfies readonly SizeTier[];
-const SIZE_LABELS: Record<SizeTier, string> = { small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge', max: 'Biggest' };
+const SIZE_ORDER = ['tiny', 'compact', 'small', 'medium', 'large', 'huge', 'max'] as const satisfies readonly SizeTier[];
+const SIZE_LABELS: Record<SizeTier, string> = { tiny: 'Tiny', compact: 'Compact', small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge', max: 'Biggest' };
 const sizeText = (metres: number) => (metres >= 1000 ? `${metres / 1000} km` : `${metres} m`);
 
 const SECTIONS: Array<{ id: Section; label: string; Icon: LucideIcon }> = [
