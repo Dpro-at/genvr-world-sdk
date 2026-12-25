@@ -97,7 +97,7 @@ const near = (v: number) => Math.round(v * 1000) / 1000;
 function standing(shape: BuildingShape, rooms: readonly number[], spot: Spot) {
   const p = plan(shape, rooms), z = spot.front + Math.max(...p.walls.flat().map((q) => q[1]));
   const outer = p.floor.map((poly) => poly.map(([a, b]) => { const [x, c] = spin(a, b, LOOK); return [x + spot.x, c + z] as const; }));
-  const all = outer.flat(), out = p.slots[0]!, start = { x: near(spot.x - out.x - 0.4), z: near(z - out.z - 10) };
+  const all = outer.flat(), out = p.slots[0]!, start = { x: near(spot.x - out.x), z: near(z - out.z - DEEP / 2 - 5) };
   return {
     ...p, middle: { x: spot.x, z }, outer, start,
     size: { minX: Math.min(...all.map((q) => q[0])) - 1, maxX: Math.max(...all.map((q) => q[0])) + 1, minZ: Math.min(start.z - 4, ...all.map((q) => q[1])), maxZ: Math.max(...all.map((q) => q[1])) + 1 },

@@ -1,4 +1,5 @@
 import { Crew, crewPlaces } from './crew.js';
+import { NameBoards, type NameBoard } from './name-boards.js';
 import { WalkMap, type Solid } from './walk-map.js';
 import { alongPath, slideDistance, travelItems, travelPath, travelPlaces, travelStationNear, type TravelPlace, type TravelStation } from './travel.js';
 import { SceneLighting } from './scene-lighting.js';
@@ -2526,9 +2527,30 @@ export async function createRuntime({
   // The company's agents (crew.ts). The map of walkable floor is made again when the place stood still after a change.
   const crew = new Crew();
   let crewShown = new Set<string>(), crewBalls: string[] = [];
+  const nameBoards = new NameBoards();
+  scene.add(nameBoards.mesh);
+  /** The names at the doors, and on the desks of the rooms that have such a sign. */
+  const showNames = () => {
+    const boards: NameBoard[] = [], signs = crew.signs(), items = signs.length ? new Map(state.doc.instances.map((i) => [i.instanceId, i])) : null;
+    for (const { place, people } of signs) {
+      const item = items!.get(place.id), shape = item && itemShape(item.itemId);
+      if (!item || !shape) continue;
+      const { position, rotation, scale } = item.transform, turn = new Quaternion(...rotation), mid = (a: 0 | 1 | 2) => ((shape.min[a]! + shape.max[a]!) / 2) * scale[a]!;
+      boards.push({
+        title: place.spot.name ?? place.spot.room ?? '', people: people.map(({ agent }) => ({ name: agent.name, working: agent.working ?? false })), turn,
+        middle: new Vector3(mid(0), mid(1), shape.max[2]! * scale[2]! + 0.012).applyQuaternion(turn).add(new Vector3(...position)),
+        width: (shape.max[0]! - shape.min[0]!) * scale[0]! - 0.08, height: (shape.max[1]! - shape.min[1]!) * scale[1]! - 0.08,
+      });
+      for (const { agent, desk } of people) {
+        const face = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), desk.yaw);
+        boards.push({ title: agent.name, turn: face, middle: new Vector3(0, 1.34, 0.985).applyQuaternion(face).add(new Vector3(desk.x, desk.y, desk.z)), width: 0.72, height: 0.18 });
+      }
+    }
+    nameBoards.show(boards);
+  };
   const crewMap = () => {
     const places = crewPlaces(state.doc);
-    if (!places.length) { crew.setPlace([], null); return; }
+    if (!places.length) { crew.setPlace([], null); showNames(); return; }
     const solids: Solid[] = [], area = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
     for (const p of places) { area.minX = Math.min(area.minX, p.x - 14); area.maxX = Math.max(area.maxX, p.x + 14); area.minZ = Math.min(area.minZ, p.z - 14); area.maxZ = Math.max(area.maxZ, p.z + 14); }
     for (const { itemId, params, transform } of state.doc.instances) {
@@ -2538,6 +2560,7 @@ export async function createRuntime({
       solids.push({ x, y, z, qx, qy, qz, qw, min: shape.min.map((v, i) => v * size[i]!), max: shape.max.map((v, i) => v * size[i]!) });
     }
     crew.setPlace(places, new WalkMap(solids, area, heightAt));
+    showNames();
   };
   const updateCrew = (dt: number) => {
     if (crewDirty > 0 && (crewDirty -= dt) <= 0) { crewMap(); crewDirty = 0; crewShown = crew.ids(); }
@@ -3763,6 +3786,7 @@ export async function createRuntime({
       for (const id of crewShown) if (!shown.has(id)) remotePlayers.remove(id);
       if (!shown.size) for (const id of crewBalls) items.setLivePose(id, null, false);
       crewShown = shown;
+      showNames();
       return new Set(shown);
     },
     setAgentView: (view) => {
@@ -4101,6 +4125,7 @@ export async function createRuntime({
       items.dispose();
       nightLights.dispose();
       roomLight.dispose();
+      nameBoards.dispose();
       palmBindings?.dispose();
       viewCube?.dispose();
       packages?.dispose();

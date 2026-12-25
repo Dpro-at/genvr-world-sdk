@@ -1758,9 +1758,9 @@ export function executeTool(
       for (const row of a.items) {
         const instance = world.instances.find((i) => i.instanceId === row.instance_id);
         if (!instance) return { ok: false, result: `Error: no placed item "${row.instance_id}". Nothing was changed. Use get_world_summary for ids.` };
-        const now = crewFromParams(instance.params), room = row.department ?? now?.room, seat = row.seat === undefined ? now?.seat : (row.seat ?? undefined);
+        const now = crewFromParams(instance.params), room = row.department ?? now?.room, title = row.name ?? now?.name, seat = row.seat === undefined ? now?.seat : (row.seat ?? undefined);
         if (row.use === 'desk') desks.add(row.instance_id); else desks.delete(row.instance_id);
-        commands.push({ type: 'set_item_params', params: { instanceId: instance.instanceId, params: crewToParams(row.use === null ? null : { use: row.use, ...(row.use === 'desk' && room ? { room } : {}), ...(seat === undefined ? {} : { seat }) }) } });
+        commands.push({ type: 'set_item_params', params: { instanceId: instance.instanceId, params: crewToParams(row.use === null ? null : { use: row.use, ...((row.use === 'desk' || row.use === 'sign') && room ? { room } : {}), ...(row.use === 'sign' && title ? { name: title } : {}), ...(seat === undefined ? {} : { seat }) }) } });
       }
       return done(host.apply(commands), `Agent spots set on ${a.items.length} item${a.items.length === 1 ? '' : 's'}; the place has ${desks.size} desk${desks.size === 1 ? '' : 's'}.`);
     }

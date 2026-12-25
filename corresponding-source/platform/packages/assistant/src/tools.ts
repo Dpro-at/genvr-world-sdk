@@ -704,8 +704,9 @@ export const TOOL_ARGS = {
   set_agent_spots: z.object({
     items: z.array(z.object({
       instance_id: z.string().max(128).describe('Instance id of a placed item (from get_world_summary)'),
-      use: CrewUse.nullable().describe('desk: where one agent works; talk, play, rest: where agents without work go; ball: an item the agents at play spots within 6 m kick to each other; null: none of these any more'),
-      department: z.string().trim().max(CREW_LIMITS.room).optional().describe('The department a desk belongs to, as the agents carry it (e.g. marketing); without one the desk is for anyone'),
+      use: CrewUse.nullable().describe('desk: where one agent works; talk, play, rest: where agents without work go; ball: an item the agents at play spots within 6 m kick to each other; sign: a flat upright item whose front shows a name and the agents who have a desk near it; null: none of these any more'),
+      department: z.string().trim().max(CREW_LIMITS.room).optional().describe('The department a desk or sign belongs to, as the agents carry it (e.g. marketing); without one the desk is for anyone'),
+      name: z.string().trim().max(CREW_LIMITS.room).optional().describe('What a sign says above the people, e.g. Marketing 2'),
       seat: z.number().min(0).max(CREW_LIMITS.seat).nullable().optional().describe("Height of the seat above the item's base in metres; null or absent: they stand"),
     })).min(1).max(100),
   }),

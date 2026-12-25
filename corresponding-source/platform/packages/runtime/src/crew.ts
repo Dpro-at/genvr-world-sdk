@@ -40,6 +40,24 @@ export function assignDesks(agents: readonly CrewAgent[], places: readonly CrewP
   return given;
 }
 
+/** A sign and the agents whose desks belong to it: of its department (or of none, as the sign), nearest on its floor. */
+export interface CrewSign { place: CrewPlace; people: { agent: CrewAgent; desk: CrewPlace }[] }
+export function crewSigns(places: readonly CrewPlace[], desks: ReadonlyMap<string, CrewPlace>, agents: readonly CrewAgent[]): CrewSign[] {
+  const signs: CrewSign[] = places.filter((p) => p.spot.use === 'sign').map((place) => ({ place, people: [] }));
+  for (const agent of agents) {
+    const desk = desks.get(agent.id);
+    if (!desk) continue;
+    let best: CrewSign | null = null, far = 24;
+    for (const sign of signs) {
+      const { place: p } = sign, d = Math.hypot(p.x - desk.x, p.z - desk.z);
+      if (plain(p.spot.room) === plain(desk.spot.room) && Math.abs(p.y - desk.y) < 3 && d < far) { best = sign; far = d; }
+    }
+    best?.people.push({ agent, desk });
+  }
+  for (const { people } of signs) people.sort((a, b) => Number(b.agent.lead ?? false) - Number(a.agent.lead ?? false));
+  return signs;
+}
+
 /** Where a led agent is and what the body does. */
 export interface CrewStep extends WalkPoint { yaw: number; clip: string }
 
@@ -58,11 +76,12 @@ export class Crew {
   #fields = new Map<string, WalkField>();
   #balls: { place: CrewPlace; from: Member | null; to: Member | null; t: number; x: number; y: number; z: number }[] = [];
 
+  signs(): CrewSign[] { return crewSigns(this.#places, assignDesks(this.#agents, this.#places), this.#agents); }
   ids(): Set<string> { return new Set(this.#members.keys()); }
   /** `map` null: they stay at their desks until there is one. */
   setPlace(places: CrewPlace[], map: WalkMap | null): void {
     // Who stands, stands on the floor there, however thick the item that marks the spot is.
-    const floor = (p: CrewPlace) => { const n = map && p.spot.seat === undefined && p.spot.use !== 'ball' ? map.near(p, 0.6) : -1; return n < 0 ? p : { ...p, y: map!.at(n).y }; };
+    const floor = (p: CrewPlace) => { const n = map && p.spot.seat === undefined && p.spot.use !== 'ball' && p.spot.use !== 'sign' ? map.near(p, 0.6) : -1; return n < 0 ? p : { ...p, y: map!.at(n).y }; };
     places = places.map(floor);
     this.#places = places; this.#map = map; this.#fields.clear();
     this.#balls = places.filter((p) => p.spot.use === 'ball').map((place) => ({ place, from: null, to: null, t: 0, x: place.x, y: place.y, z: place.z }));
@@ -90,7 +109,8 @@ export class Crew {
     }
     // Free time has begun already when you come in: some are at the meeting places.
     if (!before.size && this.#map) {
-      let full = Math.ceil(this.#leisure().length * 0.6);
+      const free = [...this.#members.values()].filter((m) => !m.agent.working).length;
+      let full = Math.ceil(Math.min(this.#leisure().length * 0.6, free * 0.45));
       for (const m of this.#members.values()) if (!m.agent.working && full > 0) { const spot = this.#freeSpot(m); if (!spot) break; full--; m.wait = 20 + m.random() * 60; this.#settle(m, spot); }
     }
     return this.ids();
@@ -152,7 +172,8 @@ export class Crew {
     const way = this.#way(m, spot);
     if (way === 'wait') { m.wait = 0.5; return false; }
     if (!way) { m.wait = 30; return false; }
-    m.path = [...way, { x: spot.x, y: spot.spot.seat === undefined ? spot.y : way.at(-1)!.y, z: spot.z }]; m.leg = 0; m.going = spot; m.at = null;
+    // Everybody has a lane of their own on a flight of stairs.
+    m.path = [...this.#map!.lanes(way, 0.06 + m.random() * 0.88), { x: spot.x, y: spot.spot.seat === undefined ? spot.y : way.at(-1)!.y, z: spot.z }]; m.leg = 0; m.going = spot; m.at = null;
     m.pos = { ...m.pos, y: way[0]!.y };
     return true;
   }

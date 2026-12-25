@@ -32,11 +32,13 @@ export class WalkMap {
       const cx = s.x + ax[0]! * mx + ay[0]! * my + az[0]! * mz, cy = s.y + ax[1]! * mx + ay[1]! * my + az[1]! * mz, cz = s.z + ax[2]! * mx + ay[2]! * my + az[2]! * mz;
       const ex = Math.abs(ax[0]!) * hx + Math.abs(ay[0]!) * hy + Math.abs(az[0]!) * hz, ez = Math.abs(ax[2]!) * hx + Math.abs(ay[2]!) * hy + Math.abs(az[2]!) * hz;
       const flat = ay[1]! > 0.985, ey = flat ? hy : Math.abs(ax[1]!) * hx + Math.abs(ay[1]!) * hy + Math.abs(az[1]!) * hz;
+      // Leaning over one level edge, like the rail of a flight of stairs: it takes a narrow strip however it is turned.
+      const level = flat || Math.abs(ax[1]!) < 0.02, wide = flat ? hz : Math.abs(az[2]! * ax[0]! - az[0]! * ax[2]!) * hz + Math.abs(ay[2]! * ax[0]! - ay[0]! * ax[2]!) * hy;
       const i0 = Math.max(0, Math.floor((cx - ex - RADIUS - area.minX) / CELL)), i1 = Math.min(nx - 1, Math.floor((cx + ex + RADIUS - area.minX) / CELL));
       const j0 = Math.max(0, Math.floor((cz - ez - RADIUS - area.minZ) / CELL)), j1 = Math.min(nz - 1, Math.floor((cz + ez + RADIUS - area.minZ) / CELL));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const dx = area.minX + (i + 0.5) * CELL - cx, dz = area.minZ + (j + 0.5) * CELL - cz;
-        const u = flat ? Math.abs(dx * ax[0]! + dz * ax[2]!) - hx : Math.abs(dx) - ex, v = flat ? Math.abs(dx * az[0]! + dz * az[2]!) - hz : Math.abs(dz) - ez;
+        const u = level ? Math.abs(dx * ax[0]! + dz * ax[2]!) - hx : Math.abs(dx) - ex, v = level ? Math.abs(dz * ax[0]! - dx * ax[2]!) - wide : Math.abs(dz) - ez;
         if (u > RADIUS || v > RADIUS) continue;
         blocks[j * nx + i]!.push(cy - ey, cy + ey);
         if (flat && u <= 0.02 && v <= 0.02) tops[j * nx + i]!.push(cy + ey);
@@ -115,6 +117,20 @@ export class WalkMap {
       y = this.#y[found]!; end = found;
     }
     return end === b; // not the floor above or below it
+  }
+
+  /** The same way with its stairs walked at another place across their width: `lane` 0 at one side, 1 at the other. */
+  lanes(way: readonly WalkPoint[], lane: number): WalkPoint[] {
+    const steep = (a: WalkPoint | undefined, b: WalkPoint | undefined) => !!a && !!b && Math.abs(a.y - b.y) > 0.06 && Math.hypot(a.x - b.x, a.z - b.z) < 1.5;
+    return way.map((p, i) => {
+      const a = steep(way[i - 1], p) ? way[i - 1]! : p, b = steep(p, way[i + 1]) ? way[i + 1]! : p, dx = b.x - a.x, dz = b.z - a.z, long = Math.hypot(dx, dz);
+      if (long < 0.05) return p;
+      // Measured the same way up and down, so a lane stays a lane.
+      const side = b.y > a.y ? 1 : -1, ux = (-dz / long) * side, uz = (dx / long) * side;
+      const reach = (s: number) => { let d = 0; while (d < 12 && this.near({ x: p.x + ux * s * (d + CELL), y: p.y, z: p.z + uz * s * (d + CELL) }, CELL * 0.75, (n) => Math.abs(this.#y[n]! - p.y) < 0.06) >= 0) d += CELL; return d; };
+      const left = reach(-1), right = reach(1), at = -left + (left + right) * lane;
+      return { x: p.x + ux * at, y: p.y, z: p.z + uz * at };
+    });
   }
 
   smooth(nodes: readonly number[]): WalkPoint[] {
