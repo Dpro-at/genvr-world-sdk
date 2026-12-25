@@ -80,7 +80,7 @@ export const FilmStudioOperation = z.discriminatedUnion('kind', [
   /** Sound jobs that read the decoded audio (FILM-08): match dialogue loudness, or fit a music clip to the film length on beats. */
   z.object({ kind: z.literal('sound'), action: z.enum(['match_loudness', 'fit_music']), clip: studioId.optional() }).strict(),
   /** Subtitles from the film's voice (FILM-12): one track per language code; `spoken` the language spoken (absent: found by ear). */
-  z.object({ kind: z.literal('subtitles'), languages: z.array(z.string().regex(/^[a-z]{2,3}$/)).min(1).max(6), spoken: z.string().regex(/^[a-z]{2,3}$/).optional(),
+  z.object({ kind: z.literal('subtitles'), languages: z.array(z.string().regex(/^[a-z]{2,3}$/)).min(1).max(15), spoken: z.string().regex(/^[a-z]{2,3}$/).optional(),
     /** Also speak each language that has a free voice (FILM-12b). */
     voice: z.boolean().optional() }).strict(),
   /** What the person sees (workspace, playhead, selection); `workspace` switches it. */
@@ -134,7 +134,7 @@ export const FilmStudioOperation = z.discriminatedUnion('kind', [
    * for languages set to text + voice, the dubbed voice. `languages` limits it; absent: every language with a gap.
    */
   z.object({ kind: z.literal('language'), action: z.literal('make_missing'), what: z.enum(['captions', 'voices', 'both']).default('both'),
-    languages: z.array(z.string().regex(/^[a-z]{2,3}$/)).min(1).max(12).optional() }).strict(),
+    languages: z.array(z.string().regex(/^[a-z]{2,3}$/)).min(1).max(15).optional() }).strict(),
   z.object({ kind: z.literal('undo') }).strict(), z.object({ kind: z.literal('redo') }).strict(),
 ]);
 export type FilmStudioOperation = z.infer<typeof FilmStudioOperation>;

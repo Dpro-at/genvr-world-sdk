@@ -376,9 +376,11 @@ export function setClip(project: FilmProject, args: { clip: string; volume?: num
 
 // ---------- tracks ----------
 
-export function addTrack(project: FilmProject, kind: TrackKind, ctx: EditContext): string {
+export function addTrack(project: FilmProject, kind: TrackKind, ctx: EditContext, lang?: string): string {
   const same = project.tracks.filter((t) => t.kind === kind);
-  if (same.length >= LIMITS.tracksPerKind) refuse(`At most ${LIMITS.tracksPerKind} ${kind} tracks.`);
+  // The tracks of the languages are counted apart, so many languages leave room for titles and sounds.
+  if (lang ? same.filter((t) => t.lang).length >= LIMITS.languages : same.filter((t) => !t.lang).length >= LIMITS.tracksPerKind)
+    refuse(lang ? `At most ${LIMITS.languages} languages.` : `At most ${LIMITS.tracksPerKind} ${kind} tracks.`);
   let number = same.length + 1;
   while (project.tracks.some((t) => t.name === `${trackPrefix(kind)}${number}`)) number++;
   const made = newTrack(kind, number, ctx.id());
@@ -425,7 +427,7 @@ export interface SubtitleLine { start: Tick; end: Tick; text: string }
 export function setSubtitles(project: FilmProject, args: { lang: string; name: string; lines: SubtitleLine[]; show: boolean }, ctx: EditContext): string {
   let t = project.tracks.find((x) => x.kind === 'caption' && x.lang === args.lang);
   // A new language that is not to be shown starts hidden, so only one language is ever drawn.
-  if (!t) { const id = addTrack(project, 'caption', ctx); t = track(project, id); t.lang = args.lang; t.hidden = !args.show; }
+  if (!t) { const id = addTrack(project, 'caption', ctx, args.lang); t = track(project, id); t.lang = args.lang; t.hidden = !args.show; }
   unlocked(t);
   t.name = args.name;
   const lines = args.lines.filter((l) => l.text.trim() && l.end > l.start).sort((a, b) => a.start - b.start);
@@ -453,7 +455,7 @@ export function setVoice(project: FilmProject, args: { lang: string; name: strin
   const media = project.media.find((m) => m.id === args.media) ?? refuse('Recording not found.');
   if (media.kind !== 'audio') refuse('A voice must be a sound file.');
   let t = project.tracks.find((x) => x.kind === 'sound' && x.lang === args.lang);
-  if (!t) { const id = addTrack(project, 'sound', ctx); t = track(project, id); t.lang = args.lang; }
+  if (!t) { const id = addTrack(project, 'sound', ctx, args.lang); t = track(project, id); t.lang = args.lang; }
   unlocked(t);
   t.name = args.name;
   const shown = project.tracks.find((x) => x.kind === 'caption' && x.lang && !x.hidden)?.lang;

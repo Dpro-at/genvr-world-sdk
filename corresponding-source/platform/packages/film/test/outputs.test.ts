@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FilmStart } from '@genvr/contracts';
+import { FILM_LANGUAGES, FilmStart } from '@genvr/contracts';
 import { FilmSession, check, describe as read, emptyFilm, fileTitle, fillView, filmSettings, frameView, fromSeconds, outputSizes, shapeOf, startFilm, storyParts, toSeconds, videoSize, type FilmProject } from '../src/index.js';
 
 const counter = () => { let n = 0; return () => `id${++n}`; };
@@ -118,5 +118,20 @@ describe('starting a film', () => {
     expect(fileTitle('Opening week: day/1')).toBe('Opening-week-day-1');
     expect(fileTitle('أسبوع الافتتاح')).toBe('أسبوع-الافتتاح');
     expect(fileTitle('../..')).toBe('film');
+  });
+});
+
+describe('languages at the start', () => {
+  const all = FILM_LANGUAGES.map((l) => ({ lang: l.code, level: 'text' as const }));
+  it('puts the chosen languages into the film, the main one first', () => {
+    const film = startFilm(emptyFilm(), FilmStart.parse({ languages: [{ lang: 'ar', level: 'text_voice' }, { lang: 'en', level: 'text' }] }), 'Rima', 'series', counter());
+    expect(filmSettings(film).languages).toEqual([{ lang: 'ar', level: 'text_voice' }, { lang: 'en', level: 'text' }]); expect(check(film)).toEqual([]);
+    expect(FilmStart.safeParse({ languages: [all[0], all[0]] }).success).toBe(false); expect(FilmStart.safeParse({ languages: [{ lang: 'xx', level: 'text' }] }).success).toBe(false);
+  });
+  it('has room for captions in every language beside the titles', () => {
+    const session = new FilmSession(startFilm(emptyFilm(), FilmStart.parse({ languages: all }), 'Rima', 'film', counter()), counter());
+    for (let i = 1; i < 8; i++) expect(session.run('track.add', { kind: 'caption' }).ok).toBe(true);
+    for (const l of all) expect(session.run('subtitles.set', { lang: l.lang, name: l.lang, lines: [{ start: 0, end: 1, text: 'x' }], show: false })).toMatchObject({ ok: true });
+    expect(session.run('track.add', { kind: 'caption' }).ok).toBe(false); expect(check(session.project)).toEqual([]);
   });
 });

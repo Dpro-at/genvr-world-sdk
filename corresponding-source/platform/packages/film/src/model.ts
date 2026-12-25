@@ -14,7 +14,9 @@ export const LIMITS = {
   fileBytes: 1536 * 1024 * 1024,
   media: 4000,
   clipsPerTrack: 2000,
+  /** Tracks of one kind; the caption and voice tracks of the languages are counted apart (one of each per language). */
   tracksPerKind: 8,
+  languages: 15,
   cues: 30,
   markers: 100,
 } as const;
@@ -168,7 +170,7 @@ export const FilmSettings = z.object({
   kind: z.enum(['film', 'series']),
   name: z.string().max(80),
   /** The first language is the main one (the one the film is recorded in). */
-  languages: z.array(FilmLanguage).max(12).refine((rows) => new Set(rows.map((r) => r.lang)).size === rows.length, 'Each language only once.'),
+  languages: z.array(FilmLanguage).max(LIMITS.languages).refine((rows) => new Set(rows.map((r) => r.lang)).size === rows.length, 'Each language only once.'),
   /** The series story that agents read before they write lines. */
   story: z.string().max(4000),
   /** Length of a new shot, seconds. */
@@ -341,7 +343,7 @@ export type DirectorRun = z.infer<typeof DirectorRun>;
 
 /** What belongs to one timeline: one episode or chapter. */
 export const Timeline = z.object({
-  tracks: z.array(Track).max(LIMITS.tracksPerKind * 4), markers: z.array(Marker).max(LIMITS.markers), draft: z.array(SceneCue).max(LIMITS.cues),
+  tracks: z.array(Track).max(LIMITS.tracksPerKind * 4 + LIMITS.languages * 2), markers: z.array(Marker).max(LIMITS.markers), draft: z.array(SceneCue).max(LIMITS.cues),
   range: z.object({ in: tick, out: tick }).strict().optional(), screen: FilmScreen.optional(),
   /** The story cuts a person moved (`settings.stories.cuts`). */
   cuts: z.array(tick).max(200).optional(),
@@ -360,7 +362,7 @@ export const FilmProject = z.object({
   rate: z.object({ num: z.number().int().positive(), den: z.number().int().positive() }).strict(),
   size: z.object({ width: z.number().int().min(VIDEO_SIDE.minWidth).max(VIDEO_SIDE.max), height: z.number().int().min(VIDEO_SIDE.minHeight).max(VIDEO_SIDE.max) }).strict(),
   media: z.array(Media).max(LIMITS.media),
-  tracks: z.array(Track).max(LIMITS.tracksPerKind * 4),
+  tracks: z.array(Track).max(LIMITS.tracksPerKind * 4 + LIMITS.languages * 2),
   markers: z.array(Marker).max(LIMITS.markers),
   /** Cues prepared for the next recording; part of the project so undo covers them. */
   draft: z.array(SceneCue).max(LIMITS.cues),

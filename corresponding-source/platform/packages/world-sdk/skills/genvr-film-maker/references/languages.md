@@ -3,6 +3,14 @@
 Keep **one picture clip**. Each language gets its own voice track and caption track over the same
 picture; Sound and Captions → Scene language switches which one plays and is exported.
 
+## The languages of the film
+
+The owner may choose the languages when the film or series is made, the main one first. They are in `film.settings.languages`:
+`text_voice` means captions and a voice, `text` captions only. Read them before you write lines; write the story in the main
+language and make only what each language asks for. Change them with `project.settings { languages }`, up to 15. The captions and
+the voice of a language do not count toward the 8 tracks of a kind. A language without a free voice (it, zh, hi, ja, tr, ur)
+needs a saved voice for each character who speaks.
+
 ## Caption-only projects
 
 Keep one picture. Use [the silent workflow](film-file.md#optional-scene-and-language-data) when speech is deferred. Choose the active language above Program. Verify that only its captions appear. Preserve the existing title when editing a language track.

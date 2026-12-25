@@ -46,7 +46,11 @@ export function check(project: FilmProject): Problem[] {
   for (const media of project.media) cueRules(`media.${media.id}`, media.cues, media.duration);
   cueRules('draft', project.draft);
   for (const kind of ['picture', 'sound', 'caption', 'effect'] as const)
-    if (project.tracks.filter((t) => t.kind === kind).length > LIMITS.tracksPerKind) add('tracks', `At most ${LIMITS.tracksPerKind} ${kind} tracks.`);
+  {
+    const same = project.tracks.filter((t) => t.kind === kind), spoken = same.filter((t) => t.lang).length;
+    if (same.length - spoken > LIMITS.tracksPerKind) add('tracks', `At most ${LIMITS.tracksPerKind} ${kind} tracks.`);
+    if (spoken > LIMITS.languages) add('tracks', `At most ${LIMITS.languages} languages.`);
+  }
   for (const track of project.tracks) trackRules(project, track, add);
   if (filmLength(project) > LIMITS.filmSeconds * TICKS_PER_SECOND) add('project', `${project.episodes?.length ? filmSettings(project).kind === 'series' ? 'An episode' : 'A chapter' : 'A film without chapters'} can last ${LIMITS.filmSeconds / 60} minutes at most.`);
   for (const marker of project.markers) if (!onFrame(marker.at, project.rate)) add(`markers.${marker.id}`, 'A marker must sit on a frame.');

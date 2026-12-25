@@ -642,7 +642,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
   if (lessonFor && lessonLook) {
     const plan = async (setup?: LessonSetup) => { setPlanning(true); try { await openFilm(lessonFor, setup); setError(null); } catch (error) { setError(message(error)); } finally { setPlanning(false); } };
     // Cancel opens the film without a lesson; the lesson can be planned later in Story.
-    return <div className="min-h-dvh bg-paper text-ink"><NewLessonDialog look={lessonLook} busy={planning} error={error} onPlan={setup => void plan(setup)} onCancel={() => void plan()} /></div>;
+    return <div className="min-h-dvh bg-paper text-ink"><NewLessonDialog look={lessonLook} startLanguages={lessonFor.film?.languages?.map(l => l.lang) ?? []} busy={planning} error={error} onPlan={setup => void plan(setup)} onCancel={() => void plan()} /></div>;
   }
   return project && shown ? <Editor key={project.id} initial={shown} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id || project.kind === 'film' || project.kind === 'series'} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
     openOther={async id => { if (id) { setProject(await storage.read(id)); return; } setProject(await makeLab()); }} /> : options.onHome && (!options.showCreateFlow || options.initialProjectId || options.openLab) ? <div className="min-h-dvh bg-paper text-ink">{error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}</div> : <div className="min-h-dvh bg-paper text-ink">

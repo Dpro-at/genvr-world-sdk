@@ -11,17 +11,19 @@ export interface LessonSetup {
   minutes: number; course?: string; lang: 'de' | 'en'; languages: string[];
 }
 
-const LANGUAGES: Array<{ id: string; de: string; en: string }> = [
+/** The caption languages a teacher can choose here. */
+export const LESSON_LANGUAGES: Array<{ id: string; de: string; en: string }> = [
   { id: 'de', de: 'Deutsch', en: 'German' }, { id: 'en', de: 'Englisch', en: 'English' }, { id: 'ar', de: 'Arabisch', en: 'Arabic' },
   { id: 'tr', de: 'Türkisch', en: 'Turkish' }, { id: 'bs', de: 'BKS', en: 'BCS' }, { id: 'uk', de: 'Ukrainisch', en: 'Ukrainian' },
 ];
+const LANGUAGES = LESSON_LANGUAGES;
 const MINUTES = [1, 3, 5, 10];
 
 /**
  * Board EL2: after an E-Learning look, the teacher says what the lesson is for. Subject, school type and grade follow
  * the Austrian school system; the goals are taken from the curriculum by the teacher. The film is made only on "Plan".
  */
-export function NewLessonDialog({ look, busy, onPlan, onCancel, onExample, error }: { look: FilmLook; busy: boolean; onPlan: (setup: LessonSetup) => void; onCancel: () => void; onExample?: () => void; error?: string | null }) {
+export function NewLessonDialog({ look, busy, startLanguages = [], onPlan, onCancel, onExample, error }: { look: FilmLook; busy: boolean; /** Chosen in New film; the main one first. */ startLanguages?: readonly string[]; onPlan: (setup: LessonSetup) => void; onCancel: () => void; onExample?: () => void; error?: string | null }) {
   const lang = lessonLang();
   const [subject, setSubject] = useState<SubjectId>('mathematik');
   const [otherName, setOtherName] = useState('');
@@ -29,7 +31,7 @@ export function NewLessonDialog({ look, busy, onPlan, onCancel, onExample, error
   const [grade, setGrade] = useState(5);
   const [topic, setTopic] = useState('');
   const [goals, setGoals] = useState('');
-  const [languages, setLanguages] = useState<string[]>(['de', 'en']);
+  const [languages, setLanguages] = useState<string[]>(() => { const kept = startLanguages.filter((l) => LANGUAGES.some((x) => x.id === l)); return kept.length ? kept : ['de', 'en']; });
   const [minutes, setMinutes] = useState(5);
   const [course, setCourse] = useState('');
   const [problem, setProblem] = useState<string | null>(null);

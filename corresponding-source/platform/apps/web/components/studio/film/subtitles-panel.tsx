@@ -8,8 +8,7 @@ import { VOICES, speak } from '../../../lib/video-studio/dubbing';
 
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-paper px-2.5 py-1.5 text-xs font-semibold hover:bg-ink/10 disabled:opacity-35';
 const heading = 'flex items-center gap-1.5 px-1 pb-1 text-[11px] font-bold tracking-wide text-ink/60 uppercase';
-/** Caption tracks hold titles too, so at most this many languages at once (8 caption tracks). */
-const MAX_LANGUAGES = 6;
+const MAX_LANGUAGES = SUBTITLE_LANGUAGES.length;
 
 const save = (text: string, name: string, type: string) => {
   const url = URL.createObjectURL(new Blob([text], { type })), link = document.createElement('a');

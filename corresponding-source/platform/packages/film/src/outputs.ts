@@ -88,7 +88,7 @@ export function startFilm(film: FilmProject, start: FilmStart, name: string, kin
   const settings = filmSettings(film);
   const made: FilmProject = {
     ...film, size: videoSize(main!, start.quality), ...(shapeOf(film.size) === main ? {} : { tracks: fillFrame(film) }),
-    settings: { ...settings, kind, name: name.slice(0, 80), look: start.look,
+    settings: { ...settings, kind, name: name.slice(0, 80), look: start.look, ...(start.languages ? { languages: start.languages.map((l) => ({ ...l })) } : {}),
       moreSizes: more.map((shape) => ({ shape })),
       ...(start.purpose === 'stories' ? { stories: { seconds: start.partSeconds ?? 15, cuts: [] } } : {}),
       // A short clip or a story is watched on a phone: large captions.

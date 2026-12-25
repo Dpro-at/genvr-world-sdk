@@ -42,6 +42,14 @@ export type StoryPartSeconds = z.infer<typeof StoryPartSeconds>;
 export const WORK_LIMITS = { /** One chapter of a long film. */ chapterSeconds: 600, /** One timeline: an episode, or a film without chapters. */ partSeconds: 3600,
   /** A whole film. */ filmSeconds: 4 * 3600, seasons: 10, /** In one season, when it is planned. */ seasonEpisodes: 50, /** In all seasons together. */ episodes: 200 } as const;
 
+/** The languages a film can have captions in; `voice`: a free voice can speak it, others need a character's own voice. */
+export const FILM_LANGUAGES = [
+  { code: 'en', voice: true }, { code: 'ar', voice: true }, { code: 'de', voice: true }, { code: 'fr', voice: true }, { code: 'es', voice: true },
+  { code: 'it', voice: false }, { code: 'ru', voice: true }, { code: 'zh', voice: false }, { code: 'nl', voice: true }, { code: 'hi', voice: false },
+  { code: 'ja', voice: false }, { code: 'tr', voice: false }, { code: 'pt', voice: true }, { code: 'fa', voice: true }, { code: 'ur', voice: false },
+] as const;
+export const FilmLanguageCode = z.enum(FILM_LANGUAGES.map((l) => l.code) as [string, ...string[]]);
+
 /**
  * How a new film or series starts: chosen in New film or New series (or by an agent) and kept in the project, so
  * the Studio can prepare the film the first time the project opens. Later changes are made in Film settings.
@@ -63,5 +71,8 @@ export const FilmStart = z.object({
   /** Series: seasons, and episodes in each season. */
   seasons: z.number().int().min(1).max(WORK_LIMITS.seasons).optional(),
   episodes: z.number().int().min(1).max(WORK_LIMITS.seasonEpisodes).optional(),
+  /** The film's languages, the main one first: captions only (`text`), or captions and a voice (`text_voice`). */
+  languages: z.array(z.object({ lang: FilmLanguageCode, level: z.enum(['text', 'text_voice']) }).strict()).min(1).max(FILM_LANGUAGES.length)
+    .refine((rows) => new Set(rows.map((r) => r.lang)).size === rows.length, 'Each language only once.').optional(),
 }).strict();
 export type FilmStart = z.infer<typeof FilmStart>;

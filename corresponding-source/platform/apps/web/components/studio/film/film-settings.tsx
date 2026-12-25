@@ -116,7 +116,7 @@ export function FilmSettings({ filming, close }: { filming: StudioFilming; close
       </div> : null}
       {!s.languages.length ? <p className="text-xs text-ink/60">Add the languages of this film. The first one is the main language, the one you record in.</p> : null}
       <div className="flex items-center gap-2">
-        <select aria-label="Add a language" className={`${input} mt-0 flex-1`} disabled={disabled || !unused.length || s.languages.length >= 12} value=""
+        <select aria-label="Add a language" className={`${input} mt-0 flex-1`} disabled={disabled || !unused.length || s.languages.length >= SUBTITLE_LANGUAGES.length} value=""
           onChange={(e) => { if (e.target.value) set({ languages: [...s.languages, { lang: e.target.value, level: 'text' }] }); }}>
           <option value="">+ Add language…</option>{unused.map((l) => <option key={l.code} value={l.code}>{l.label} · {l.native}</option>)}
         </select>
