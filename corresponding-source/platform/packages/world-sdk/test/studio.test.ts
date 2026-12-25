@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultPlaySettings, type TerrainFieldDescriptor } from '@genvr/contracts';
 import { getCoreItem } from '@genvr/core-library';
 import { CommandHistory, createWorldState, encodeTerrain, encodeTerrainFieldTile, terrainFieldFloat32Bytes } from '@genvr/world';
-import { createStudioProject, importStudioProject, readStudioProject } from '../src/studio-project.js';
+import { createStudioProject, importStudioProject, readStudioProject, withEmptyGround, type StudioProject } from '../src/studio-project.js';
 import { StudioSaveQueue, flushStudioClose } from '../src/studio-save.js';
 import { WorldSession } from '../src/session.js';
 
@@ -145,4 +145,19 @@ it('keeps built-in avatar body assignments in the saved project alongside indepe
   const saved = readStudioProject({ ...project, avatarBodies: { self: 'robot', guide: 'human' } });
   expect(importStudioProject(JSON.stringify(saved)).avatarBodies).toEqual({ self: 'robot', guide: 'human' });
   expect(() => readStudioProject({ ...project, avatarBodies: { self: 'unavailable-body' } })).toThrow();
+});
+
+describe('the ground of an empty place', () => {
+  const plate = (project: StudioProject) => project.world.terrain.materials?.['0']?.id;
+  it('opens on squares in every height-field style, also for works made before', () => {
+    const film = createStudioProject('blocky', 'empty'), id = plate(film);
+    expect(id).toBeTruthy(); expect(plate(createStudioProject('realistic', 'empty'))).toBe(id);
+    expect(plate(createStudioProject('blocky', 'small'))).toBeUndefined();
+    const { materials: _, ...terrain } = film.world.terrain, before = { ...film, world: { ...film.world, terrain } } as StudioProject;
+    expect(plate(withEmptyGround(before))).toBe(id);
+  });
+  it('leaves a place alone once something is built in it', () => {
+    const small = createStudioProject('blocky', 'small');
+    expect(withEmptyGround(small)).toBe(small);
+  });
 });

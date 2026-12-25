@@ -10,6 +10,11 @@ import type { StudioProject } from './types/studio-project.js';
 import type { GenvrManifest } from './types/vendor/contracts/index.js';
 export interface StudioCatalogItem { manifest: GenvrManifest; picture: string | null; caption: string | null; tags: string[]; }
 export interface StudioOptions { sharing?: import('./types/studio-sharing.js').StudioSharing; /** Publishes shared lab motions (board M14); without it a share is a local preview. */ motionSharing?: { publish(share: unknown, version: unknown): Promise<{ url?: string }>; unpublish(share: unknown): Promise<void> }; filmExample?: string | false; /** Board FL3: folder of the film looks' example films (`<look id>.genvrfilm`); false = start looks empty. Default `/film-looks/`. */ filmLookExamples?: string | false; liveBridge?: { url: string; token: string }; motionLibrary?: AvatarMotionLibrary; userLibrary?: false | { scope: string; storage?: UserAvatarStorage }; presentation?: AvatarPresentationOptions; storage?: StudioStorage; model?: ChatModel; forceWebGL?: boolean; initialProjectId?: string; agents?: (projectId: string) => Promise<StudioAgent[]>; catalog?: { list(): Promise<StudioCatalogItem[]>; asset(id: string): Promise<StudioProject['assets'][number]> };
+  /**
+   * A desktop host keeps the recordings of films as files in the folder of each work, so a long film or a series does
+   * not have to fit in the browser. `project` is the Studio project's id; `get` gives null when the file is not there.
+   */
+  recordings?: { put(project: string, id: string, blob: Blob): Promise<void>; get(project: string, id: string): Promise<Blob | null>; list(project: string): Promise<string[]>; remove(project: string, id: string): Promise<void> };
   /** Told which world is open (on open, tab change, rename), so a host's own chat knows the place. */
   onContext?: (context: StudioContext) => void;
   /** A host's own chat: the chat shows on every tab with the place, its folder and who answers. Pair it with `model`. */

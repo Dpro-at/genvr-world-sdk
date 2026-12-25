@@ -30,6 +30,7 @@ import {
   findAnimation,
   getCoreItem,
   getGround,
+  groundRef,
   resolveTerrainSurface,
   terrainSurfaceSoil,
   itemBlocksForStyle,
@@ -646,6 +647,23 @@ const SIDE_MOVE = {
   wallGrace: 0.12,
   dropTime: 0.35,
 } as const;
+/** The light squares of an empty place in the simple styles, drawn like the library's baseplate. */
+function squaresTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const context = canvas.getContext('2d');
+  if (context) {
+    context.fillStyle = '#c3c7ce';
+    context.fillRect(0, 0, 256, 256);
+    context.fillStyle = '#e4e5e8';
+    context.fillRect(2, 2, 252, 252);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
+}
 function groundTexture(look: StyleLook): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
@@ -849,6 +867,27 @@ export async function createRuntime({
   let groundPalette: (string | undefined)[] = [];
   /** Default snow line (meters) when a Realistic place has not set one. */
   const DEFAULT_SNOW_LINE = 80;
+  // Simple styles draw soil colors. An empty place shows light squares instead of a green field, and a material
+  // painted on an extra slot takes the color of its soil.
+  let simpleKey = '';
+  let squares = null as CanvasTexture | null;
+  const onSquares = () => !voxels && style.lighting !== 'sky' && getGround(state.doc.terrain.materials?.['0']?.id ?? '')?.name === 'baseplate';
+  const applySimpleGround = () => {
+    const materials = state.doc.terrain.materials ?? {}, plate = onSquares();
+    const key = `${currentStyle}|${plate}|${Array.from({ length: 16 }, (_, slot) => materials[String(slot)]?.id ?? '').join(',')}`;
+    if (key === simpleKey || (!simpleKey && !Object.keys(materials).length)) return;
+    simpleKey = key;
+    const colors = SOIL_COLORS[currentStyle];
+    terrainView.setSoilColors(Array.from({ length: 16 }, (_, slot) => {
+      const held = materials[String(slot)];
+      if (held && getGround(held.id)?.name === 'baseplate') return 0xffffff;
+      return colors[Math.max(0, held ? SOILS.indexOf(held.soil) : slot)] ?? colors[0]!;
+    }));
+    if (plate) squares ??= squaresTexture();
+    terrainView.setPattern(plate ? squares : null, style.tile);
+    outerGroundMaterial.map = plate ? squares : texture;
+    outerGroundMaterial.needsUpdate = true;
+  };
   const applyGround = () => {
     // Shared settings also serve plant-only worlds with nonprocedural ground materials.
     const windSettings = readSkySettings(state.doc.environment.sky.params);
@@ -873,6 +912,7 @@ export async function createRuntime({
         tidewaterGround?.dispose();
         tidewaterGround = null;
       }
+      if (!voxels) applySimpleGround();
       return;
     }
     const materials = state.doc.terrain.materials ?? {};
@@ -1182,6 +1222,7 @@ export async function createRuntime({
       grass.dispose();
       terrainView.dispose();
       groundTextures.dispose();
+      squares?.dispose();
       disposeSourceWind();
       outerGround.geometry.dispose();
       outerGroundMaterial.dispose();
@@ -1828,6 +1869,8 @@ export async function createRuntime({
       texture.repeat.set(1, 1);
       rebuildOuterGround();
     } else texture.repeat.set(half / style.tile, half / style.tile);
+    simpleKey = '';
+    terrainView.setPattern(null, style.tile);
     outerGroundMaterial.map = texture;
     outerGroundMaterial.needsUpdate = true;
     water.setLook(style.water.color, style.water.opacity);
@@ -1957,7 +2000,11 @@ export async function createRuntime({
 
   /** Applies a world command through the shared world model (build tools and assistant use this). */
   let lastCommandError: string | null = null;
-  const applyCommand = (command: CommandPayload): boolean => {
+  const applyCommand = (given: CommandPayload): boolean => {
+    // On the squares of an empty place, painting plain grass needs its own slot: the first one shows the squares.
+    const wants = given.type === 'paint_terrain' && !given.params.material ? given.params.soilId : null, own = wants ? SOILS.indexOf(wants as Soil) : -1;
+    const taken = own >= 0 && getGround(state.doc.terrain.materials?.[String(own)]?.id ?? '')?.name === 'baseplate' ? getGround(DEFAULT_GROUND[SOILS[own]!]) : undefined;
+    const command = taken && given.type === 'paint_terrain' ? { ...given, params: { ...given.params, material: groundRef(taken) } } : given;
     try {
       const ok = afterApply(applyWithRest(history, state, restContext, command));
       lastCommandError = null;

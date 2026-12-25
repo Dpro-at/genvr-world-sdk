@@ -224,16 +224,16 @@ describe('invariants', () => {
     const v1 = project.tracks[0]!;
     (v1.clips[1] as MediaClip).start = s(5);
     v1.clips.push({ id: 'cap', type: 'caption', start: s(20), duration: s(1), text: 'x', style: 'subtitle' });
-    project.tracks[1]!.clips.push({ id: 'ghost', type: 'media', media: 'none', in: 0, start: s(200), duration: s(1), volume: 1 });
+    project.tracks[1]!.clips.push({ id: 'ghost', type: 'media', media: 'none', in: 0, start: s(3700), duration: s(1), volume: 1 });
     const problems = check(project).map((p) => p.problem).join(' | ');
     expect(problems).toContain('overlap');
     expect(problems).toContain('cannot hold a caption');
     expect(problems).toContain('missing');
-    expect(problems).toContain('longer than 180 seconds');
+    expect(problems).toContain('60 minutes at most');
   });
   it('an edit that breaks a rule changes nothing', () => {
     const f = film(), before = f.project;
-    expect(f.run('clip.place', { media: 'a', start: 178 }).ok).toBe(false);
+    expect(f.run('clip.place', { media: 'a', start: 3599 }).ok).toBe(false);
     expect(f.project).toBe(before);
     expect(f.history.past.length).toBe(2);
   });

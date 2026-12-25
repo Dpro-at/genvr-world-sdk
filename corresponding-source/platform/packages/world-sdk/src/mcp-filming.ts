@@ -25,7 +25,7 @@ const descriptions: Record<FilmingTool, string> = {
   capture_photo: 'Capture a PNG through the existing connected Studio renderer. Returns job_id; poll get_capture.',
   record_video: 'Record silent WebM through the existing connected Studio renderer. Returns job_id; poll get_capture.',
   get_capture: 'Read a filming job status and its authenticated result on the configured host.',
-  studio_action: 'Control the existing film editor: inspect, discover commands, change its workspace, execute commands or batches, record shots, render frames, and edit captions or sound. Use dialogue_voice to synthesize a cue with a saved voice_id and language; dialogue_preview auditions it. Requires an authorized connected Studio session; use operation kind commands to discover current command schemas.',
+  studio_action: 'Control the existing film editor: inspect, discover commands, change its workspace, execute commands or batches, record shots, render frames, edit captions or sound, and plan long films: chapters, seasons, episodes, scenes and their states. Use dialogue_voice to synthesize a cue with a saved voice_id and language; dialogue_preview auditions it. Requires an authorized connected Studio session; use operation kind commands to discover current command schemas.',
 };
 export const FILMING_TOOLS = (Object.keys(FILMING_ARGS) as FilmingTool[]).map(name => {
   const inputSchema = z.toJSONSchema(FILMING_ARGS[name], { io: 'input' }); delete inputSchema.$schema;

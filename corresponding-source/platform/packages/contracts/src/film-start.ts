@@ -36,6 +36,13 @@ export const StoryPartSeconds = z.union([z.literal(15), z.literal(30), z.literal
 export type StoryPartSeconds = z.infer<typeof StoryPartSeconds>;
 
 /**
+ * How long a work can be. A film longer than one chapter is made in chapters, a series in seasons of episodes; every
+ * chapter and episode has its own timeline, so only one of them is open at a time.
+ */
+export const WORK_LIMITS = { /** One chapter of a long film. */ chapterSeconds: 600, /** One timeline: an episode, or a film without chapters. */ partSeconds: 3600,
+  /** A whole film. */ filmSeconds: 4 * 3600, seasons: 10, /** In one season, when it is planned. */ seasonEpisodes: 50, /** In all seasons together. */ episodes: 200 } as const;
+
+/**
  * How a new film or series starts: chosen in New film or New series (or by an agent) and kept in the project, so
  * the Studio can prepare the film the first time the project opens. Later changes are made in Film settings.
  */
@@ -51,5 +58,10 @@ export const FilmStart = z.object({
   look: z.string().max(40).regex(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/).default(''),
   /** Series: the title of the first episode. */
   episode: z.string().trim().min(1).max(80).optional(),
+  /** The planned length: of the whole film, or of one episode of a series. It is a plan and can change at any time. */
+  seconds: z.number().int().min(10).max(WORK_LIMITS.filmSeconds).optional(),
+  /** Series: seasons, and episodes in each season. */
+  seasons: z.number().int().min(1).max(WORK_LIMITS.seasons).optional(),
+  episodes: z.number().int().min(1).max(WORK_LIMITS.seasonEpisodes).optional(),
 }).strict();
 export type FilmStart = z.infer<typeof FilmStart>;

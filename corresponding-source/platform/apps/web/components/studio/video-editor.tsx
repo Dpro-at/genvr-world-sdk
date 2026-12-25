@@ -4,7 +4,8 @@ import { createPortal } from 'react-dom';
 import { Scissors, Undo2, Redo2, Download, Circle, Type, Camera, Plus, Trash2, Magnet, SlidersHorizontal,
   Users, Mic, Film, Languages, Bookmark, FolderOpen, Save, MousePointer2, ChevronsRight, Columns2, ArrowLeftRight, MoveHorizontal,
   Clapperboard, Volume2, Palette, BookOpen, Settings2, Sparkles, X } from 'lucide-react';
-import { filmLength, filmSettings, forExport, fromSeconds, timecode, toSeconds, type Clip, type Track } from '@genvr/film';
+import { partNumber } from './film/scene-work';
+import { filmLength, filmSettings, forExport, partLabel, fromSeconds, timecode, toSeconds, type Clip, type Track } from '@genvr/film';
 import type { StudioFilming } from '../../lib/use-studio-filming';
 import { drawAt, mediaDuration, render } from '../../lib/video-studio/render';
 import { CaptionsPanel, SoundPanel, WorkspaceSwitch } from './film/panels';
@@ -448,7 +449,7 @@ export function VideoEditor({ filming }: { filming: StudioFilming }) {
       <Meters filming={filming} />
     </div>
     <div role="status" className="flex shrink-0 items-center justify-between border-t border-ink/10 px-3 py-1 text-[10px] text-ink/50">
-      <span>{flashes.length ? <b className="text-amber-500" title={flashes.join('\n')}>⚠ {flashes.length} flash warning{flashes.length > 1 ? 's' : ''} · </b> : null}{studio.message}</span><span>LOCAL PROJECT · {project.tracks.length} TRACKS · {project.media.length} RECORDINGS · 180s / 128 MB</span>
+      <span>{flashes.length ? <b className="text-amber-500" title={flashes.join('\n')}>⚠ {flashes.length} flash warning{flashes.length > 1 ? 's' : ''} · </b> : null}{studio.message}</span><span>LOCAL PROJECT · {project.tracks.length} TRACKS · {project.media.length} RECORDINGS{project.episodes?.length ? ` · ${partLabel(project, partNumber(project)).toUpperCase()}` : ''}</span>
     </div>
   </section>;
 }

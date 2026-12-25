@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FilmCamera, FilmWorkspace } from '@genvr/contracts';
 import {
-  FilmSession, LIMITS, PointerFile, StepsFile, emptyFilm, mediaScreen, filmLength, fromSeconds, migrate, missingAssets, neededAssets, readFilmFile, toSeconds, writeFilmFile,
+  FilmSession, LIMITS, partAssets, partView, PointerFile, StepsFile, emptyFilm, mediaScreen, filmLength, fromSeconds, migrate, missingAssets, neededAssets, readFilmFile, toSeconds, writeFilmFile,
   type BatchResult, type BatchStep, type Media, type PictureMove, type RunResult,
 } from '@genvr/film';
 import { cueToSeconds, cueToTicks, validateCues, type Asset, type SceneCue } from './model';
-import { backupOnce, storage } from './storage';
+import { backupOnce, moveToFolder, recordingOf, recordingsInFolder, storage } from './storage';
 import { mediaDuration } from './render';
 import { bakePicture } from './picture-shot';
 
@@ -61,25 +61,32 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
   const activeKey = useRef(key); activeKey.current = key;
   const currentAssets = useRef(assets); currentAssets.current = assets;
   const saving = useRef(Promise.resolve());
+  /** Every recording the saved film keeps; `assets` holds those that are read in (the open part's when they are files). */
+  const known = useRef(new Set<string>());
   /** Sound files picked for a cue that is not saved yet; kept until the cue is saved or the page closes. */
   const pendingAudio = useRef(new Set<string>());
   const project = film.current.project;
 
   useEffect(() => {
-    let cancelled = false; setReady(false); setLoadedKey(null); setSaveable(false); film.current.load(emptyFilm()); setAssets([]);
+    let cancelled = false; setReady(false); setLoadedKey(null); setSaveable(false); film.current.load(emptyFilm()); setAssets([]); known.current = new Set();
     if (!key) return;
     void storage(key).then(async (stored) => {
       if (cancelled) return;
       if (stored) {
         const loaded = migrate(stored.project, stored.plan);
-        const missing = missingAssets(loaded, stored.assets.map((a) => a.id));
-        if (missing.length) throw new Error(`${missing.length} saved recording(s) are missing.`);
+        const inFolder = await recordingsInFolder(key).catch(() => new Set<string>()), missing = missingAssets(loaded, [...stored.assets.map((a) => a.id), ...inFolder]);
+        // A file somebody moved out of the work's folder must not lock the film; a damaged browser save is never overwritten.
+        const files = new Set(stored.ids?.filter((id) => !stored.assets.some((a) => a.id === id)));
+        if (missing.some((id) => !files.has(id))) throw new Error(`${missing.length} saved recording(s) are missing.`);
+        if (missing.length) setMessage(`${missing.length} recording(s) are not in the folder of this work. Put them back or record them again.`);
         if ((stored.project as { version?: number }).version === 1) {
           await backupOnce(key, stored);
           setMessage('Project moved to the track editor; the old save is kept as a backup.');
         }
         if (cancelled) return;
+        known.current = new Set([...stored.assets.map((a) => a.id), ...stored.ids ?? []]);
         film.current.load(loaded); setAssets(stored.assets);
+        void moveToFolder(key).catch(() => {});
       }
       if (!stored && filmExample) {
         try {
@@ -104,28 +111,63 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
     return () => { cancelled = true; };
   }, [key]);
 
+  /** The recordings to keep: used by the film or by a step that undo or redo can bring back, and here or saved before. */
+  const keep = () => {
+    const { past, future } = film.current.history, seen = new Set([film.current.project, ...past.flatMap((s) => [s.before, s.after]), ...future.flatMap((s) => [s.before, s.after])]);
+    const used = new Set([...seen].flatMap((p) => [...neededAssets(p)]));
+    return [...new Set([...known.current, ...currentAssets.current.map((a) => a.id)])].filter((id) => used.has(id) || pendingAudio.current.has(id));
+  };
   // Saved after every change; history stays in memory, so a crash loses the undo list, never an edit.
   useEffect(() => {
     if (!ready || !key || !saveable || loadedKey !== key) return;
-    const value = { project, assets };
+    const value = { project, assets, ids: keep() };
     saving.current = saving.current.catch(() => {}).then(async () => {
-      try { await storage(key, value); }
+      try { await storage(key, value); if (activeKey.current === key) for (const id of value.ids) known.current.add(id); }
       catch { if (activeKey.current === key) setMessage('Could not save locally. Download your shots before closing this page.'); }
     });
   }, [key, loadedKey, ready, saveable, project, assets]);
 
-  // Media no longer used by the film or its undo history is dropped from the browser.
+  // Media no longer used by the film or its undo history is dropped with the next save.
   useEffect(() => {
-    const used = new Set([project, ...film.current.history.past.flatMap((s) => [s.before, s.after]),
-      ...film.current.history.future.flatMap((s) => [s.before, s.after])].flatMap((p) => [...neededAssets(p)]));
-    const next = assets.filter((a) => used.has(a.id) || pendingAudio.current.has(a.id));
-    if (next.length !== assets.length) setAssets(next);
+    const used = new Set(keep()), next = assets.filter((a) => used.has(a.id));
+    if (next.length !== assets.length) { currentAssets.current = next; setAssets(next); }
   }, [project, assets]);
+
+  /** Reads recordings that are files into the film; those of other parts are read only when something needs them. */
+  const reading = useRef(new Map<string, Promise<void>>());
+  const want = async (ids: Iterable<string>): Promise<void> => {
+    const from = key; if (!from) return;
+    await Promise.all([...ids].filter((id) => known.current.has(id) && !currentAssets.current.some((a) => a.id === id)).map((id) => {
+      const work = reading.current.get(id) ?? recordingOf(from, id).then((blob) => {
+        if (!blob || activeKey.current !== from || currentAssets.current.some((a) => a.id === id)) return;
+        currentAssets.current = [...currentAssets.current, { id, blob }]; setAssets(currentAssets.current);
+      }).catch(() => {}).finally(() => reading.current.delete(id));
+      reading.current.set(id, work); return work;
+    }));
+  };
+  const openPart = project.open;
+  useEffect(() => { if (loadedKey === key && ready) void want(partAssets(film.current.project)); }, [loadedKey, ready, openPart, project.media, project.scenes]);
+  // Recordings of a part that was closed leave memory again when they are files; the browser's own are only references.
+  useEffect(() => {
+    if (!openPart || !key || loadedKey !== key) return;
+    void recordingsInFolder(key).then((inFolder) => {
+      if (!inFolder.size || activeKey.current !== key) return;
+      const mine = partAssets(film.current.project), next = currentAssets.current.filter((a) => mine.has(a.id) || !inFolder.has(a.id) || pendingAudio.current.has(a.id));
+      for (const a of currentAssets.current) if (inFolder.has(a.id)) known.current.add(a.id);
+      if (next.length !== currentAssets.current.length) { currentAssets.current = next; setAssets(next); }
+    }).catch(() => {});
+  }, [openPart]);
+  /** The film with one part open and its recordings read, for export and pictures of a part that is not on the table. */
+  const partFilm = async (part?: string) => {
+    const view = part ? partView(film.current.project, part) : film.current.project;
+    await want(partAssets(view));
+    return { project: view, assets: currentAssets.current };
+  };
 
   const loaded = () => ready && !!key && loadedKey === key && activeKey.current === key;
   const flush = async () => {
     if (!loaded() || !saveable || !key) return false;
-    const value = { project: film.current.project, assets: currentAssets.current };
+    const value = { project: film.current.project, assets: currentAssets.current, ids: keep() };
     const write = saving.current.catch(() => {}).then(async () => { await storage(key, value); });
     saving.current = write;
     try { await write; return value.project === film.current.project && value.assets === currentAssets.current; }
@@ -151,8 +193,6 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
   /** Adds or replaces a recording; returns its media id (FILM-C1: the shot then joins the recording scene). */
   const addRecording = (blob: Blob, seconds: number, camera: FilmCamera | null, replaceClip?: string, cues: SceneCue[] = [], hasSound = false): string | null => {
     if (!loaded()) throw new Error('Wait for your project to load before adding a shot.');
-    const total = currentAssets.current.reduce((n, a) => n + a.blob.size, blob.size);
-    if (total > LIMITS.mediaBytes) throw new Error('Project media limit is 128 MB; download this recording separately.');
     const asset = crypto.randomUUID(), duration = fromSeconds(seconds);
     const kept = cues.map((c) => ({ ...c, end: Math.min(c.end, seconds) })).filter((c) => c.start < c.end).map(cueToTicks);
     const nextAssets = [...currentAssets.current, { id: asset, blob }];
@@ -173,7 +213,6 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
   };
   const addAudio = (blob: Blob): string => {
     if (!loaded() || blob.size > 20 * 1024 * 1024 || !blob.type.startsWith('audio/')) throw new Error('Choose an audio file up to 20 MB.');
-    if (currentAssets.current.reduce((n, a) => n + a.blob.size, blob.size) > LIMITS.mediaBytes) throw new Error('Project media limit is 128 MB.');
     const id = crypto.randomUUID(), next = [...currentAssets.current, { id, blob }];
     pendingAudio.current.add(id);
     currentAssets.current = next; setAssets(next); return id;
@@ -217,7 +256,6 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
     if (options.plan && !planned) throw new Error('Planned shot not found.');
     setMessage('Making the picture shot…');
     const video = await bakePicture(file, move, seconds, project.size, new AbortController().signal);
-    if (currentAssets.current.reduce((n, a) => n + a.blob.size, file.size + video.size) > LIMITS.mediaBytes) throw new Error('Project media limit is 128 MB.');
     const picture = crypto.randomUUID(), asset = crypto.randomUUID();
     const next = [...currentAssets.current, { id: picture, blob: file }, { id: asset, blob: video }];
     currentAssets.current = next; setAssets(next);
@@ -247,7 +285,7 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
     const why = (r: { error: { issues: Array<{ message: string }> } }) => r.error.issues[0]?.message ?? '';
     if (pointer && !pointer.success) throw new Error(`The pointer file is not a Girru pointer file (v1). ${why(pointer)}`.trim());
     if (steps && !steps.success) throw new Error(`The steps file is not a Girru steps file (v1). ${why(steps)}`.trim());
-    if (currentAssets.current.reduce((n, a) => n + a.blob.size, video.size) > LIMITS.mediaBytes) throw new Error('Project media limit is 128 MB; record a shorter part.');
+    if (video.size > LIMITS.mediaBytes) throw new Error('A recording can be up to 2 GB; record a shorter part.');
     const seconds = await mediaDuration(video, new AbortController().signal);
     const probe = document.createElement('video'); probe.muted = true; const url = URL.createObjectURL(video);
     const size = await new Promise<{ w: number; h: number }>((ok) => { probe.onloadedmetadata = () => ok({ w: probe.videoWidth || 1920, h: probe.videoHeight || 1080 }); probe.onerror = () => ok({ w: 1920, h: 1080 }); probe.src = url; });
@@ -296,14 +334,17 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
   const plan = project.draft.map(cueToSeconds);
   const setPlan = (value: SceneCue[] | ((previous: SceneCue[]) => SceneCue[])) => {
     const next = typeof value === 'function' ? value(film.current.project.draft.map(cueToSeconds)) : value;
-    validateCues(next, LIMITS.filmSeconds);
+    validateCues(next, LIMITS.takeSeconds);
     must('cues.set', { cues: next });
     for (const cue of next) if (cue.audio) pendingAudio.current.delete(cue.audio);
   };
 
   /** Downloads the film and its recordings as one `.genvrfilm` file. */
   const downloadFile = async () => {
-    const files = await Promise.all(assets.filter((a) => neededAssets(project).has(a.id))
+    await want(neededAssets(project));
+    const all = currentAssets.current;
+    if (all.reduce((n, a) => n + a.blob.size, 0) > LIMITS.fileBytes) throw new Error('This work is too large for one project file. Export its chapters or episodes as videos; its recordings stay in its folder.');
+    const files = await Promise.all(all.filter((a) => neededAssets(project).has(a.id))
       .map(async (a) => ({ id: a.id, type: a.blob.type, bytes: new Uint8Array(await a.blob.arrayBuffer()) })));
     const data = writeFilmFile(project, files);
     const url = URL.createObjectURL(new Blob([data as BlobPart], { type: 'application/octet-stream' })), link = document.createElement('a');
@@ -317,9 +358,9 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
    */
   const openFile = async (file: File) => {
     if (!loaded() || !key) throw new Error('Wait for your project to load.');
-    if (file.size > LIMITS.mediaBytes + 16 * 1024 * 1024) throw new Error('That file is larger than the 128 MB project limit.');
+    if (file.size > LIMITS.fileBytes + 64 * 1024 * 1024) throw new Error('That project file is too large to open.');
     const { project: opened, assets: files } = readFilmFile(new Uint8Array(await file.arrayBuffer()));
-    await storage(`${key}:before-open`, { project: film.current.project, assets: currentAssets.current });
+    await storage(`${key}:before-open`, { project: film.current.project, assets: currentAssets.current, ids: [...known.current, ...currentAssets.current.map((a) => a.id)].filter((id, i, all) => all.indexOf(id) === i && neededAssets(film.current.project).has(id)) });
     setPrevious(true);
     const nextAssets = files.map((a) => ({ id: a.id, blob: new Blob([a.bytes as BlobPart], { type: a.type }) }));
     setAssets(nextAssets); currentAssets.current = nextAssets; film.current.load(opened);
@@ -331,12 +372,14 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
     const kept = await storage(`${key}:before-open`);
     if (!kept) { setPrevious(false); throw new Error('There is no previous film to restore.'); }
     const restored = migrate(kept.project);
+    for (const id of kept.ids ?? []) known.current.add(id);
     setAssets(kept.assets); currentAssets.current = kept.assets; film.current.load(restored);
     setPrevious(false); setMessage('Previous film restored.');
   };
 
   const selection = film.current.state.selection;
   return {
+    want, partFilm,
     transport, filmPlaying, setFilmPlaying,
     identity: key, film: film.current, project, assets, length: toSeconds(filmLength(project)),
     selection, selected: selection.length === 1 ? selection[0]! : null,

@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Camera, ChevronDown, ChevronRight, Clapperboard, Copy, Info, MapPin, MoreHorizontal, Plus, TextCursorInput, Trash2, Users, Volume2, Workflow, X } from 'lucide-react';
-import { filmSettings, toSeconds, type FilmProject, type Scene } from '@genvr/film';
+import { ArrowDown, ArrowRight, ArrowUp, Camera, ChevronDown, ChevronRight, Clapperboard, Copy, Film, Info, Layers, MapPin, MoreHorizontal, Plus, TextCursorInput, Trash2, Users, Volume2, Workflow, X } from 'lucide-react';
+import { filmSettings, isSeries, partLabel, partWord, sceneLines, sceneState, seasons, toSeconds, type Episode, type FilmProject, type Scene } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { sceneSelection, useChosenEpisode, useSceneSelection, useWorkflowOpen } from '../../../lib/video-studio/scene-selection';
 import { atPointer, belowButton, copyName, lineMenuItems, openCharacter, type OpenMenu } from './cast-panel';
+import { WORK_LIMITS } from '@genvr/contracts';
 import { DragNumber } from './drag-number';
+import { PartDot, STATES, openWorkPart, partNumber, partState, sceneTime } from './scene-work';
 import { EpisodesList } from './series-director';
 import { castSelection } from './cast-selection';
 import { ContextMenu, type MenuItem } from './context-menu';
@@ -45,7 +47,7 @@ function goToFirstShot(filming: StudioFilming, scene: Scene) {
 }
 function duplicateScene(filming: StudioFilming, scene: Scene) {
   // A recording belongs to one scene, so the copy keeps everything but the shots.
-  const { id: _id, shots: _shots, ...fields } = scene, names = (filming.studio.project.scenes ?? []).map((s) => s.name);
+  const { id: _id, shots: _shots, plan, ...rest } = scene, fields = { ...rest, ...(plan ? { plan: plan.map(({ shot: _shot, ...p }) => p) } : {}) }, names = (filming.studio.project.scenes ?? []).map((s) => s.name);
   const id = attempt(filming, 'scene.add', { ...fields, shots: [], name: copyName(scene.name, names) });
   if (typeof id === 'string') openSceneSheet(id, { focus: 'name' });
 }
@@ -56,7 +58,9 @@ function removeScene(filming: StudioFilming, scene: Scene) {
 
 /** Board 30 · right-click a scene (Scenes tab, the sheet's ⋯, a Workflow lane): most used first, Delete last in red. */
 export function sceneMenuItems(filming: StudioFilming, scene: Scene): MenuItem[] {
-  const studio = filming.studio, off = filming.busy || studio.rendering, scenes = studio.project.scenes ?? [], index = scenes.findIndex((s) => s.id === scene.id);
+  const studio = filming.studio, off = filming.busy || studio.rendering, project = studio.project, scenes = project.scenes ?? [], index = scenes.findIndex((s) => s.id === scene.id);
+  // In a work with episodes or chapters a scene moves among the scenes of its own part.
+  const near = (step: -1 | 1) => { for (let i = index + step; i >= 0 && i < scenes.length; i += step) if (!project.episodes?.length || scenes[i]!.episode === scene.episode) return i; return -1; };
   const wait = 'Wait for the studio';
   return [
     { label: 'Open scene sheet', icon: Clapperboard, keys: 'Enter', run: () => openSceneSheet(scene.id) },
@@ -67,8 +71,8 @@ export function sceneMenuItems(filming: StudioFilming, scene: Scene): MenuItem[]
     { label: 'Scene sound ▸', icon: Volume2, run: () => openSceneSheet(scene.id, { tab: 'sound' }) },
     'divider',
     { label: 'Duplicate', icon: Copy, keys: '⌘D', disabled: off, why: wait, run: () => duplicateScene(filming, scene) },
-    { label: 'Move up', icon: ArrowUp, disabled: off || index <= 0, why: off ? wait : 'Already the first scene', run: () => attempt(filming, 'scene.move', { scene: scene.id, index: index - 1 }) },
-    { label: 'Move down', icon: ArrowDown, disabled: off || index < 0 || index >= scenes.length - 1, why: off ? wait : 'Already the last scene', run: () => attempt(filming, 'scene.move', { scene: scene.id, index: index + 1 }) },
+    { label: 'Move up', icon: ArrowUp, disabled: off || near(-1) < 0, why: off ? wait : 'Already the first scene', run: () => attempt(filming, 'scene.move', { scene: scene.id, index: near(-1) }) },
+    { label: 'Move down', icon: ArrowDown, disabled: off || near(1) < 0, why: off ? wait : 'Already the last scene', run: () => attempt(filming, 'scene.move', { scene: scene.id, index: near(1) }) },
     'divider',
     { label: 'Delete scene…', icon: Trash2, keys: '⌫', danger: true, disabled: off, why: wait, run: () => removeScene(filming, scene) },
   ];
@@ -84,65 +88,70 @@ function sceneRowKeys(e: KeyboardEvent, filming: StudioFilming, scene: Scene) {
 }
 
 /** One scene in the Scenes list: click = its sheet, right-click = menu; `label` is its number (1, or 1.2 in a series). */
-function SceneRow({ filming, scene, label, chosen, setMenu, drag }: { filming: StudioFilming; scene: Scene; label: string; chosen: string | null; setMenu: (m: OpenMenu) => void; drag?: boolean }) {
-  const project = filming.studio.project;
+function SceneRow({ filming, scene, label, chosen, setMenu, drag, part }: { filming: StudioFilming; scene: Scene; label: string; chosen: string | null; setMenu: (m: OpenMenu) => void; drag?: boolean; /** Its episode or chapter, opened with it. */ part?: string }) {
+  const project = filming.studio.project, state = sceneState(project, scene), { icon: State, name, tone } = STATES[state], time = sceneTime(project, scene);
   return <button type="button" aria-pressed={chosen === scene.id} draggable={drag}
     onDragStart={(e) => { e.dataTransfer.setData('text/x-genvr-scene', scene.id); e.dataTransfer.effectAllowed = 'move'; }}
-    onClick={() => { castSelection.set(null); sceneSelection.set(chosen === scene.id ? null : scene.id); }}
+    onClick={() => { if (part && !openWorkPart(filming, part)) return; castSelection.set(null); sceneSelection.setEpisode(null); sceneSelection.set(chosen === scene.id ? null : scene.id); }}
     onContextMenu={(e) => setMenu({ at: atPointer(e), title: `${label} · ${scene.name}`, items: sceneMenuItems(filming, scene) })} onKeyDown={(e) => sceneRowKeys(e, filming, scene)}
     title={drag ? 'Click = open its sheet · drag onto another episode = move it there · right-click = more' : 'Click = open its sheet · right-click = more'}
     className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-xs hover:bg-ink/5 aria-pressed:bg-ink/10 aria-pressed:ring-1 aria-pressed:ring-ink/40">
     <b className="flex h-5 min-w-5 items-center justify-center rounded bg-ink/10 px-0.5 text-[10px]">{label}</b>
-    <span className="min-w-0 flex-1"><b className="block truncate">{scene.name}</b><span className="text-ink/55">{scene.shots.length ? `${scene.shots.length} shot${scene.shots.length === 1 ? '' : 's'} · ${time(sceneSeconds(project, scene))}` : 'empty'}{scene.who.length ? ` · ${scene.who.map((w) => project.cast?.find((c) => c.id === w.cast)?.name).filter(Boolean).join(', ')}` : ''}</span></span>
-    <span title={scene.shots.length ? 'filmed' : 'not filmed yet'} className={`size-1.5 rounded-full ${scene.shots.length ? 'bg-green-500' : 'bg-ink/25'}`} />
+    <span className="min-w-0 flex-1"><b className="block truncate">{scene.name}</b><span className="text-ink/55">{state === 'filmed' ? time : name.toLowerCase()}</span></span>
+    <State aria-label={name} className={`size-3.5 shrink-0 text-ink/60 ${tone}`} />
   </button>;
 }
 
 /**
- * Board FL6: a series shows one tree — each episode opens to its own scenes (1.1, 1.2 …), closed episodes show their
- * count and length, "+ Scene" adds to that episode, and dragging a scene onto another episode moves it there.
+ * Boards G15 and W1: the episodes of a series, by season, or the chapters of a long film. A click puts one on the
+ * table; the open one shows its scenes (1.1, 1.2 …). Dragging a scene onto another one moves it there.
  */
 function EpisodeTree({ filming, setMenu }: { filming: StudioFilming; setMenu: (m: OpenMenu) => void }) {
-  const studio = filming.studio, project = studio.project, episodes = project.episodes ?? [], scenes = project.scenes ?? [];
-  const chosen = useSceneSelection(), chosenEpisode = useChosenEpisode(), off = filming.busy || studio.rendering;
+  const studio = filming.studio, project = studio.project, episodes = project.episodes ?? [], scenes = project.scenes ?? [], word = partWord(project), low = word.toLowerCase(), groups = seasons(project);
+  const chosen = useSceneSelection(), chosenEpisode = useChosenEpisode(), off = filming.busy || studio.rendering, open = partNumber(project);
   const [folds, setFolds] = useState<Record<string, boolean>>({}), [adding, setAdding] = useState<{ episode: number; name: string } | null>(null), [over, setOver] = useState<string | null>(null);
-  const chosenScene = scenes.find((s) => s.id === chosen);
-  // Open by default: the first episode, the chosen one and the one holding the chosen scene; the person's own folds win.
-  const isOpen = (id: string, n: number) => folds[id] ?? (n === 1 || id === chosenEpisode || chosenScene?.episode === n);
-  const addEpisode = () => { const id = attempt(filming, 'episode.add', { title: `Episode ${episodes.length + 1}` }); if (typeof id === 'string') { setFolds({ ...folds, [id]: true }); sceneSelection.set(null); sceneSelection.setEpisode(id); } };
+  // Open by default: the part on the table and its season; the person's own folds win.
+  const isOpen = (id: string, n: number) => folds[id] ?? n === open, seasonOpen = (g: (typeof groups)[number]) => folds[`season:${g.season}`] ?? g.parts.some((p) => p.number === open);
+  const go = (id: string, details: boolean) => { castSelection.set(null); if (!openWorkPart(filming, id)) return; setFolds((f) => ({ ...f, [id]: true })); sceneSelection.set(null); sceneSelection.setEpisode(details ? id : null); };
+  const addEpisode = (season?: number) => { const near = groups.find((g) => g.season === (season ?? groups.find((x) => x.parts.some((p) => p.number === open))?.season)) ?? groups.at(-1), like = near?.parts.at(-1)?.part;
+    const id = attempt(filming, 'episode.add', { title: `${word} ${(near?.parts.length ?? 0) + 1}`, ...(near && isSeries(project) ? { season: near.season } : {}), ...(like?.seconds ? { seconds: like.seconds } : {}) }); if (typeof id === 'string') go(id, true); };
+  const addSeason = () => { const last = groups.at(-1), season = (last?.season ?? 0) + 1, like = last?.parts.at(-1)?.part;
+    const id = attempt(filming, 'episode.add', { title: 'Episode 1', season, ...(like?.seconds ? { seconds: like.seconds } : {}) }); if (typeof id === 'string') { setFolds((f) => ({ ...f, [`season:${season}`]: true })); go(id, true); } };
   const addScene = () => { if (!adding?.name.trim()) return; const id = attempt(filming, 'scene.add', { name: adding.name.trim(), episode: adding.episode });
     if (typeof id === 'string') { setAdding(null); castSelection.set(null); sceneSelection.set(id); } };
   const drop = (sceneId: string, n: number) => { const scene = scenes.find((s) => s.id === sceneId); if (scene && scene.episode !== n) attempt(filming, 'scene.set', { scene: sceneId, episode: n }); };
-  return <section aria-label="Episodes and scenes" className="px-2 pb-2">
-    <div className="flex items-center gap-1 px-1 pb-1"><span className="flex-1 text-xs font-bold uppercase tracking-wide text-ink/60">Episodes · {episodes.length}</span>
-      <button type="button" className={icon} aria-label="New episode" title="New episode" disabled={off} onClick={addEpisode}><Plus className="size-4" /></button>
-      <Help text="Each episode opens to its own scenes. Every episode shares the cast, voices and agents of the series. Drag a scene onto another episode to move it." /></div>
-    {!episodes.length ? <p className="px-1 pb-1 text-xs text-ink/60">No episodes yet. Add the first one; its scenes show under it.</p> : null}
-    <ol className="space-y-0.5">{episodes.map((ep, i) => {
-      const n = i + 1, own = scenes.filter((s) => s.episode === n), open = isOpen(ep.id, n), seconds = own.reduce((t, s) => t + sceneSeconds(project, s), 0);
-      return <li key={ep.id} data-film-id={`film.episode.${n}`} onDragOver={(e) => { if (e.dataTransfer.types.includes('text/x-genvr-scene')) { e.preventDefault(); setOver(ep.id); } }}
-        onDragLeave={() => setOver((o) => o === ep.id ? null : o)} onDrop={(e) => { e.preventDefault(); setOver(null); drop(e.dataTransfer.getData('text/x-genvr-scene'), n); }}
-        className={`rounded-lg ${over === ep.id ? 'ring-1 ring-cyan-500' : ''}`}>
-        <div className="flex items-center">
-          <button type="button" className={`${icon} size-6`} aria-expanded={open} aria-label={open ? `Close episode ${n}` : `Open episode ${n}`} onClick={() => setFolds({ ...folds, [ep.id]: !open })}>
-            {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}</button>
-          <button type="button" aria-pressed={chosenEpisode === ep.id} title="Click = the episode's outline and cast · its scenes are below"
-            onClick={() => { sceneSelection.set(null); sceneSelection.setEpisode(chosenEpisode === ep.id ? null : ep.id); setFolds({ ...folds, [ep.id]: true }); }}
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-xs hover:bg-ink/5 aria-pressed:bg-ink/10 aria-pressed:ring-1 aria-pressed:ring-ink/40">
-            <b className="flex size-5 items-center justify-center rounded bg-ink/10 text-[10px]">{n}</b>
-            <span className="min-w-0 flex-1"><b className="block truncate">{ep.title}</b><span className="text-ink/55">{own.length ? `${own.length} scene${own.length === 1 ? '' : 's'}${seconds ? ` · ${time(seconds)}` : own.some((s) => (s.plan ?? []).length) ? ' · planned' : ''}` : 'no scenes yet'}</span></span>
-            <span title={own.some((s) => s.shots.length) ? 'filmed' : 'not filmed yet'} className={`size-1.5 rounded-full ${own.some((s) => s.shots.length) ? 'bg-green-500' : 'bg-ink/25'}`} />
-          </button></div>
-        {open ? <div className="pl-5">
-          <ol className="space-y-0.5">{own.map((scene, j) => <li key={scene.id}><SceneRow filming={filming} scene={scene} label={`${n}.${j + 1}`} chosen={chosen} setMenu={setMenu} drag /></li>)}</ol>
-          {adding?.episode === n ? <div className="flex gap-1 py-1"><input aria-label={`New scene name in episode ${n}`} autoFocus className={`${input} mt-0`} maxLength={60} placeholder="Scene name" value={adding.name}
-            onChange={(e) => setAdding({ episode: n, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') addScene(); if (e.key === 'Escape') setAdding(null); }} />
-            <button type="button" className={button} disabled={!adding.name.trim()} onClick={addScene}>Add</button></div>
-            : <button type="button" disabled={off} onClick={() => setAdding({ episode: n, name: '' })} className="flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-ink/55 hover:text-ink disabled:opacity-35"><Plus className="size-3" />Scene in episode {n}</button>}
-        </div> : null}
-      </li>; })}</ol>
-    {(() => { const lost = scenes.filter((s) => s.episode > episodes.length); return lost.length && episodes.length ? <p className="mt-1 px-1 text-[11px] text-amber-600">{lost.length} scene{lost.length === 1 ? '' : 's'} belong to an episode that is gone; open one and set its episode.</p> : null; })()}
-    <div className="mt-1 flex items-center gap-1 px-1 text-[10px] text-ink/50"><Users className="size-3" />Same cast in every episode · {(project.cast ?? []).map((c) => c.name).join(', ') || 'no cast yet'}</div>
+  const partMenu = (part: Episode, inSeason: number, count: number): MenuItem[] => { const wait = 'Wait for the studio'; return [
+    { label: `Open this ${low}`, icon: Clapperboard, keys: 'Enter', disabled: off, why: wait, run: () => go(part.id, false) },
+    { label: 'Name, outline and cast', icon: TextCursorInput, disabled: off, why: wait, run: () => { go(part.id, true); sceneSelection.askDetails(); } }, 'divider',
+    { label: 'Move up', icon: ArrowUp, disabled: off || inSeason <= 1, why: off ? wait : `Already the first ${low}`, run: () => attempt(filming, 'episode.move', { episode: part.id, index: inSeason - 2 }) },
+    { label: 'Move down', icon: ArrowDown, disabled: off || inSeason >= count, why: off ? wait : `Already the last ${low}`, run: () => attempt(filming, 'episode.move', { episode: part.id, index: inSeason }) }, 'divider',
+    { label: `Delete ${low}…`, icon: Trash2, danger: true, disabled: off, why: wait, run: () => { if (window.confirm(`Delete “${part.title}”? Its scenes move to ${low} 1 and its recordings stay in Shots.`)) attempt(filming, 'episode.remove', { episode: part.id, confirm: true }); } }]; };
+  const row = (part: Episode, n: number, inSeason: number, count: number) => {
+    const own = scenes.filter((s) => s.episode === n), shown = isOpen(part.id, n), info = partState(project, part, n);
+    return <li key={part.id} data-film-id={`film.episode.${n}`} onDragOver={(e) => { if (e.dataTransfer.types.includes('text/x-genvr-scene')) { e.preventDefault(); setOver(part.id); } }}
+      onDragLeave={() => setOver((o) => o === part.id ? null : o)} onDrop={(e) => { e.preventDefault(); setOver(null); drop(e.dataTransfer.getData('text/x-genvr-scene'), n); }} className={`rounded-lg ${over === part.id ? 'ring-1 ring-cyan-500' : ''}`}>
+      <div className={`flex items-center rounded-lg ${n === open ? 'bg-ink/15' : 'hover:bg-ink/5'}`} onContextMenu={(e) => setMenu({ at: atPointer(e), title: `${partLabel(project, n)} · ${part.title}`, items: partMenu(part, inSeason, count) })}>
+        <button type="button" className="inline-flex size-6 shrink-0 items-center justify-center rounded-md hover:bg-ink/10" aria-expanded={shown} aria-label={shown ? `Fold ${low} ${inSeason}` : `Show the scenes of ${low} ${inSeason}`} onClick={() => setFolds({ ...folds, [part.id]: !shown })}>{shown ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}</button>
+        <button type="button" aria-current={n === open || undefined} disabled={off && n !== open} title={`Click = work on this ${low} · right-click = more`} onClick={() => go(part.id, n === open && chosenEpisode !== part.id)} className="flex min-w-0 flex-1 items-center gap-2 py-2 pr-2 text-left text-xs">
+          <Film className="size-3.5 shrink-0 text-ink/60" /><b className="min-w-0 flex-1 truncate font-semibold">{inSeason} · {part.title}</b><span className="shrink-0 text-[11px] tabular-nums text-ink/60">{info.text}</span><PartDot state={info.state} /></button></div>
+      {shown ? <div className="pl-5">
+        <ol className="space-y-0.5 pt-0.5">{own.map((scene, j) => <li key={scene.id}><SceneRow filming={filming} scene={scene} label={`${inSeason}.${j + 1}`} chosen={chosen} setMenu={setMenu} drag part={part.id} /></li>)}</ol>
+        {adding?.episode === n ? <div className="flex gap-1 py-1"><input aria-label={`New scene name in ${low} ${inSeason}`} autoFocus className={`${input} mt-0`} maxLength={60} placeholder="Scene name" value={adding.name}
+          onChange={(e) => setAdding({ episode: n, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') addScene(); if (e.key === 'Escape') setAdding(null); }} />
+          <button type="button" className={button} disabled={!adding.name.trim()} onClick={addScene}>Add</button></div>
+          : <button type="button" disabled={off} onClick={() => setAdding({ episode: n, name: '' })} className="flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-ink/55 hover:text-ink disabled:opacity-35"><Plus className="size-3" />Scene</button>}
+      </div> : null}
+    </li>; };
+  const lost = scenes.filter((s) => s.episode > episodes.length);
+  return <section aria-label={`${word}s and scenes`} className="px-2 pb-2">
+    <div className="flex items-center gap-1 px-1 pb-1"><span className="flex-1 text-xs font-bold uppercase tracking-wide text-ink/60">{word}s · {episodes.length}</span>
+      <button type="button" className={icon} aria-label={`Add ${low} or season`} title="Add" aria-haspopup="menu" disabled={off} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => isSeries(project) ? setMenu({ at: belowButton(e), items: [{ label: 'Episode', icon: Film, run: () => addEpisode() }, { label: 'Season', icon: Layers, disabled: groups.length >= WORK_LIMITS.seasons, why: `At most ${WORK_LIMITS.seasons} seasons`, run: addSeason }] }) : addEpisode()}><Plus className="size-4" /></button></div>
+    {groups.length > 1 ? groups.map((g) => { const shown = seasonOpen(g), done = g.parts.filter((p) => partState(project, p.part, p.number).state === 'done').length, begun = g.parts.some((p) => partState(project, p.part, p.number).state !== 'planned');
+      return <div key={g.season}><button type="button" aria-expanded={shown} onClick={() => setFolds({ ...folds, [`season:${g.season}`]: !shown })} className="flex w-full items-center gap-1.5 rounded-lg px-1 py-2 text-left text-xs hover:bg-ink/5">
+        {shown ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}<b className="flex-1">Season {g.season}</b><span className="text-[11px] text-ink/60">{begun ? `${done} of ${g.parts.length} done` : `${g.parts.length} planned`}</span></button>
+        {shown ? <ol className="space-y-0.5">{g.parts.map((p) => row(p.part, p.number, p.inSeason, g.parts.length))}</ol> : null}</div>; })
+      : <ol className="space-y-0.5">{(groups[0]?.parts ?? []).map((p) => row(p.part, p.number, p.inSeason, groups[0]!.parts.length))}</ol>}
+    {lost.length ? <p className="mt-1 px-1 text-[11px] text-amber-600">{lost.length} scene{lost.length === 1 ? '' : 's'} belong to a {low} that is gone; open one and set its {low}.</p> : null}
   </section>;
 }
 
@@ -158,7 +167,7 @@ export function ScenesList({ filming }: { filming: StudioFilming }) {
       {([[false, 'Timeline', Clapperboard], [true, 'Workflow', Workflow]] as const).map(([value, label, Icon]) => <button key={label} type="button" role="radio" aria-checked={workflow === value}
         onClick={() => sceneSelection.setWorkflow(value)} className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1 text-xs font-bold ${workflow === value ? 'bg-ink text-paper' : 'hover:bg-ink/10'}`}><Icon className="size-3.5" />{label}</button>)}
     </div></div>
-    {series && (project.episodes ?? []).length ? <><EpisodeTree filming={filming} setMenu={setMenu} />
+    {(project.episodes ?? []).length ? <><EpisodeTree filming={filming} setMenu={setMenu} />
       {chosen && scenes.some((x) => x.id === chosen) ? <p className="mx-3 mb-2 rounded-md bg-red-500/10 px-2 py-1 text-[11px] text-red-500">● New takes join “{scenes.find((x) => x.id === chosen)!.name}”</p> : null}
       {menu ? <ContextMenu at={menu.at} title={menu.title} items={menu.items} close={() => setMenu(null)} /> : null}</> : <>
     {series ? <EpisodesList filming={filming} /> : null}
@@ -193,7 +202,7 @@ export function SceneInspector({ filming }: { filming: StudioFilming }) {
   }, [asked, sceneId]);
   if (!scene) return null;
   const set = (patch: Record<string, unknown>) => attempt(filming, 'scene.set', { scene: scene.id, ...patch });
-  const cast = project.cast ?? [], lines = (project.lines ?? []).filter((l) => scene.who.some((w) => w.cast === l.cast) && l.episode === scene.episode);
+  const cast = project.cast ?? [], lines = sceneLines(project, scene);
   const selectedMedia = (() => { const clip = project.tracks.flatMap((t) => t.clips).find((c) => c.id === studio.selected); return clip?.type === 'media' ? clip.media : null; })();
   const cues = scene.shots.flatMap((m) => (project.media.find((x) => x.id === m)?.cues ?? []).map((c) => ({ ...c, shot: m })));
   const spotName = (x: number, z: number) => scene.spots.find((s) => Math.abs(s.x - x) < 0.05 && Math.abs(s.z - z) < 0.05)?.name;
@@ -214,7 +223,7 @@ export function SceneInspector({ filming }: { filming: StudioFilming }) {
         <label className="text-xs text-ink/60">Place<input aria-label="Scene place" className={input} maxLength={120} defaultValue={scene.place} key={scene.id + 'pl'} onBlur={(e) => { if (e.target.value !== scene.place) set({ place: e.target.value }); }} /></label>
         <label className="text-xs text-ink/60">When<input aria-label="Scene time" className={input} maxLength={60} placeholder="night · light rain" defaultValue={scene.when} key={scene.id + 'wh'} onBlur={(e) => { if (e.target.value !== scene.when) set({ when: e.target.value }); }} /></label>
       </div>
-      {filmSettings(project).kind === 'series' ? <div className="flex items-center gap-2 text-xs text-ink/60"><DragNumber label="Episode" value={scene.episode} min={1} max={Math.max(1, project.episodes?.length ?? 1)} step={1} width="w-28" disabled={off} commit={(episode) => set({ episode })} />
+      {project.episodes?.length ? <div className="flex items-center gap-2 text-xs text-ink/60"><DragNumber label={partWord(project)} value={scene.episode} min={1} max={Math.max(1, project.episodes?.length ?? 1)} step={1} width="w-28" disabled={off} commit={(episode) => set({ episode })} />
         <span>{project.episodes?.[scene.episode - 1]?.title ?? ''}</span></div> : null}
       <label className="block text-xs text-ink/60"><span className="flex items-center gap-1.5">Director's instructions<Help text="Agents read these before they write lines or set moves for this scene." /></span>
         <textarea aria-label="Director's instructions" rows={2} maxLength={2000} className={input} defaultValue={scene.instructions} key={scene.id + 'in'} onBlur={(e) => { if (e.target.value !== scene.instructions) set({ instructions: e.target.value }); }} /></label>

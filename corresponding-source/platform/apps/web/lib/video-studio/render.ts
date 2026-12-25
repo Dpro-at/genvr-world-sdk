@@ -319,11 +319,14 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
   /** Peak level per meter lane in dBFS, about 30 times a second (FILM-08 meters). */
   levels?: (lanes: Record<string, number>) => void,
   /** Only this part (seconds), e.g. the film's In / Out (FILM-09); the whole film when absent. */
-  range?: { from: number; to: number }): Promise<Blob | null> {
+  range?: { from: number; to: number },
+  /** `join`: this film is one piece of a longer file; `control`: the person can pause and go on. */
+  options: { join?: FilmRecorder; control?: PlayControl } = {}): Promise<Blob | null> {
   const length = checkPlayable(project, assets);
   const first = Math.max(0, Math.min(range?.from ?? 0, length - .05)), duration = Math.max(first + .05, Math.min(length, range?.to ?? length));
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Video canvas unavailable.');
-  if (document.hidden) throw new Error('Keep the editor visible during real-time playback/export.');
+  const { join, control } = options;
+  if (document.hidden && !control) throw new Error('Keep the editor visible during real-time playback/export.');
   const segments = pictureSegments(project), sounds = soundEvents(project, segments);
   const stage = stageOf(project, canvas), compositor = await compositorFor(stage.size.width, stage.size.height);
   compositor?.prune(clipIds(project)); // shaders of deleted or split-away clips are freed
@@ -336,7 +339,7 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
     const buffers = new Map<string, AudioBuffer>();
     const withSound = hasPictureSound(project);
     if (sounds.length || withSound) {
-      audio = new AudioContext(); await audio.resume(); destination = audio.createMediaStreamDestination();
+      audio = join?.audio ?? new AudioContext(); await audio.resume(); destination = join?.destination ?? audio.createMediaStreamDestination();
       for (const asset of new Set(sounds.map((s) => s.asset))) {
         if (signal.aborted) throw new Error('Cancelled.');
         buffers.set(asset, await audio.decodeAudioData(await assets.find((a) => a.id === asset)!.blob.arrayBuffer()));
@@ -350,17 +353,17 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
     const firstLayers = layersAt(project, start);
     for (const l of videoPlans(firstLayers)) if (videos.has(l.clip.id)) await seek(videos.get(l.clip.id)!, l.time, signal);
     drawFrame(ctx, await picture(compositor, firstLayers, videos, stage.size, stage.clip), [], undefined, undefined, screenAt(project, firstLayers, start), (size) => stage.frame(topSegment(firstLayers, start)?.clip, !!compositor, size));
-    if (record) {
-      const mime = (audio ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] :
-        ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']).find(MediaRecorder.isTypeSupported);
-      if (!mime) throw new Error('WebM recording is unavailable in this browser.');
+    if (join) stream = join.stream;
+    else if (record) {
+      const mime = webmType(!!audio);
       stream = canvas.captureStream(0);
       if (destination) destination.stream.getTracks().forEach((t) => stream!.addTrack(t));
       recorder = new MediaRecorder(stream, { mimeType: mime });
       recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); }; recorder.start(100);
     }
     // Sounds are scheduled on the audio clock against the same start as the picture clock.
-    const clock = performance.now(), audioStart = audio ? audio.currentTime : 0;
+    join?.go();
+    let clock = performance.now(); const audioStart = audio ? audio.currentTime : 0;
     // Ducking (FILM-08): music and ambience go down while dialogue sounds play.
     const ducking = project.ducking ?? { on: true, amount: 10, fade: 0.3 };
     const dialogue = sounds.filter((x) => x.type === 'dialogue').map((x): [number, number] => [x.at, x.at + x.duration]);
@@ -424,7 +427,16 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
     const stalled = new Map<string, { time: number; since: number }>();
     for (;;) {
       if (signal.aborted) throw new Error('Cancelled.');
-      if (document.hidden) throw new Error('Playback stopped because the editor became hidden.');
+      if (document.hidden && !control) throw new Error('Playback stopped because the editor became hidden.');
+      if (control && (control.paused || document.hidden)) {
+        // Pictures, sound and the file stop together and go on at the same moment. A hidden window waits by itself.
+        const since = performance.now(), running = [...new Set(videos.values())].filter((v) => !v.paused);
+        (join?.recorder ?? recorder)?.pause(); for (const video of running) video.pause(); await audio?.suspend();
+        while ((control.paused || document.hidden) && !signal.aborted) await new Promise<void>((ok) => setTimeout(ok, 200));
+        if (signal.aborted) throw new Error('Cancelled.');
+        await audio?.resume(); await Promise.all(running.map((v) => v.play().catch(() => {}))); (join?.recorder ?? recorder)?.resume();
+        clock += performance.now() - since; stalled.clear();
+      }
       const at = start + (performance.now() - clock) / 1000;
       if (at >= duration) break;
       const layers = layersAt(project, at), live = new Set<string>();
@@ -451,6 +463,7 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
       await new Promise<void>((ok) => setTimeout(ok, 1000 / 30));
     }
     progress(duration);
+    if (join) { join.wait(); return null; }
     if (!recorder) return null;
     const stopped = event(recorder, 'stop', signal); recorder.stop(); await stopped;
     // The container is WebM; codec parameters belong inside it, not the artifact protocol MIME.
@@ -458,15 +471,49 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
     if (!blob.size) throw new Error('Encoder returned an empty video.'); return blob;
   } finally {
     if (recorder && recorder.state !== 'inactive') recorder.stop();
-    stream?.getTracks().forEach((t) => t.stop());
+    if (!join) stream?.getTracks().forEach((t) => t.stop());
     const players = new Set(videos.values());
     for (const video of players) { video.pause(); video.removeAttribute('src'); video.load(); }
     compositor?.releaseVideos(players);
     urls.forEach(URL.revokeObjectURL);
     for (const sound of playing) { try { sound.stop(); } catch { /* Already ended. */ } sound.disconnect(); }
-    if (audio) await audio.close();
+    if (audio && !join) await audio.close();
   }
 }
+
+/** Pause and go on while a file is made; the maker looks at it for every frame. */
+export interface PlayControl { paused: boolean }
+function webmType(sound: boolean): string {
+  const mime = (sound ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] :
+    ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']).find(MediaRecorder.isTypeSupported);
+  if (!mime) throw new Error('WebM recording is unavailable in this browser.');
+  return mime;
+}
+/** One file made of several films, e.g. the chapters of a long film: each is drawn on the same canvas after the other, and the file waits while the next one is read. */
+export class FilmRecorder {
+  readonly stream: MediaStream;
+  readonly recorder: MediaRecorder;
+  readonly audio: AudioContext | undefined;
+  readonly destination: MediaStreamAudioDestinationNode | undefined;
+  private readonly chunks: Blob[] = [];
+  constructor(canvas: HTMLCanvasElement, sound: boolean) {
+    this.stream = canvas.captureStream(0);
+    if (sound) { this.audio = new AudioContext(); this.destination = this.audio.createMediaStreamDestination(); this.destination.stream.getTracks().forEach((t) => this.stream.addTrack(t)); }
+    this.recorder = new MediaRecorder(this.stream, { mimeType: webmType(sound) });
+    this.recorder.ondataavailable = (e) => { if (e.data.size) this.chunks.push(e.data); };
+  }
+  go() { if (this.recorder.state === 'inactive') this.recorder.start(1000); else if (this.recorder.state === 'paused') this.recorder.resume(); }
+  wait() { if (this.recorder.state === 'recording') this.recorder.pause(); }
+  async finish(signal: AbortSignal): Promise<Blob> {
+    if (this.recorder.state === 'inactive') throw new Error('There is nothing to put into the file yet.');
+    const stopped = event(this.recorder, 'stop', signal); this.recorder.stop(); await stopped;
+    const blob = new Blob(this.chunks, { type: 'video/webm' });
+    if (!blob.size) throw new Error('Encoder returned an empty video.'); return blob;
+  }
+  async close() { if (this.recorder.state !== 'inactive') this.recorder.stop(); this.stream.getTracks().forEach((t) => t.stop()); await this.audio?.close().catch(() => {}); }
+}
+/** True when a film makes any sound, so its file needs a sound track. */
+export const makesSound = (project: FilmProject): boolean => soundEvents(project, pictureSegments(project)).length > 0 || hasPictureSound(project);
 
 /** Video elements kept between moments while scrubbing (one per clip), so each frame only seeks. */
 const still = new Map<string, { asset: string; video: HTMLVideoElement; url: string }>();

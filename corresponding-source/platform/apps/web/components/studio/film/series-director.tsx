@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bot, Check, Clapperboard, ImageIcon, Info, ListOrdered, Lock, MonitorPlay, Pause, Play, Plus, Square, Trash2, Users, X } from 'lucide-react';
-import { DIRECTOR_SKILLS, FILM_CATEGORIES, FILM_LOOKS, LOOK_GROUPS, filmSettings, toSeconds } from '@genvr/film';
+import { DIRECTOR_SKILLS, FILM_CATEGORIES, FILM_LOOKS, LOOK_GROUPS, filmSettings, partLabel, partWord, toSeconds, type DirectorRun } from '@genvr/film';
 import { lookCover } from '../../film-look-picker';
 import { mediaDuration } from '../../../lib/video-studio/render';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
@@ -48,30 +48,30 @@ export function EpisodePanel({ filming }: { filming: StudioFilming }) {
   const index = (project.episodes ?? []).findIndex((e) => e.id === chosen), ep = project.episodes?.[index];
   if (!ep) return null;
   const cast = project.cast ?? [], inIt = (id: string) => !ep.cast.length || ep.cast.includes(id);
-  const scenes = (project.scenes ?? []).filter((s) => s.episode === index + 1);
+  const scenes = (project.scenes ?? []).filter((s) => s.episode === index + 1), word = partWord(project), low = word.toLowerCase();
   const set = (patch: Record<string, unknown>) => run(filming, 'episode.set', { episode: ep.id, ...patch });
   const toggle = (id: string) => { const all = cast.map((c) => c.id), now = ep.cast.length ? ep.cast : all;
     const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id]; set({ cast: next.length === all.length ? [] : next }); };
-  const remove = () => { if (scenes.length && !window.confirm(`Delete “${ep.title}”? Its ${scenes.length} scenes move to episode 1.`)) return;
+  const remove = () => { if (scenes.length && !window.confirm(`Delete “${ep.title}”? Its ${scenes.length} scenes move to ${low} 1.`)) return;
     if (run(filming, 'episode.remove', { episode: ep.id, confirm: true })) sceneSelection.setEpisode(null); };
-  return <div className="text-ink" aria-label={`Episode ${ep.title}`}>
+  return <div className="text-ink" aria-label={`${word} ${ep.title}`}>
     <div className="flex items-center gap-2 border-b border-ink/10 px-3 py-2">
       <span className="flex size-8 items-center justify-center rounded-lg bg-ink/10"><ListOrdered className="size-4" /></span>
-      <div className="min-w-0 flex-1"><div className="text-[10px] font-semibold uppercase tracking-wide text-ink/50">Episode {index + 1}</div>
-        <input aria-label="Episode title" className="w-full bg-transparent text-sm font-bold outline-none focus:ring-1 focus:ring-ink/30" maxLength={80} defaultValue={ep.title} key={ep.id + ep.title}
+      <div className="min-w-0 flex-1"><div className="text-[10px] font-semibold uppercase tracking-wide text-ink/50">{partLabel(project, index + 1)}</div>
+        <input aria-label={`${word} title`} className="w-full bg-transparent text-sm font-bold outline-none focus:ring-1 focus:ring-ink/30" maxLength={80} defaultValue={ep.title} key={ep.id + ep.title}
           onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== ep.title) set({ title: v }); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></div>
-      <button type="button" className={icon} aria-label="Delete episode" title="Delete episode" disabled={off} onClick={remove}><Trash2 className="size-4" /></button>
-      <button type="button" className={icon} aria-label="Close episode" onClick={() => sceneSelection.setEpisode(null)}><X className="size-4" /></button>
+      <button type="button" className={icon} aria-label={`Delete ${low}`} title={`Delete ${low}`} disabled={off} onClick={remove}><Trash2 className="size-4" /></button>
+      <button type="button" className={icon} aria-label={`Close ${low}`} onClick={() => sceneSelection.setEpisode(null)}><X className="size-4" /></button>
     </div>
-    <section className="space-y-1 border-b border-ink/10 px-3 py-3"><label className="block text-xs text-ink/60"><span className="flex items-center gap-1.5">Episode outline<Help text="The cast agents read this outline (and the series story) through MCP before they write this episode's lines." /></span>
-      <textarea aria-label="Episode outline" rows={4} maxLength={4000} className={input} defaultValue={ep.outline} key={ep.id + 'o'} onBlur={(e) => { if (e.target.value !== ep.outline) set({ outline: e.target.value }); }} /></label></section>
-    <section className="space-y-1.5 border-b border-ink/10 px-3 py-3"><h3 className="text-xs font-bold">Who is in this episode</h3>
+    <section className="space-y-1 border-b border-ink/10 px-3 py-3"><label className="block text-xs text-ink/60"><span className="flex items-center gap-1.5">{word} outline<Help text="The cast agents read this outline (and the series story) through MCP before they write this episode's lines." /></span>
+      <textarea aria-label={`${word} outline`} rows={4} maxLength={4000} className={input} defaultValue={ep.outline} key={ep.id + 'o'} onBlur={(e) => { if (e.target.value !== ep.outline) set({ outline: e.target.value }); }} /></label></section>
+    <section className="space-y-1.5 border-b border-ink/10 px-3 py-3"><h3 className="text-xs font-bold">Who is in this {low}</h3>
       <div className="flex flex-wrap gap-1">{cast.map((c) => <button key={c.id} type="button" aria-pressed={inIt(c.id)} disabled={off} onClick={() => toggle(c.id)}
         className="rounded-full border border-ink/15 px-2.5 py-1 text-xs font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper">{c.name}</button>)}</div>
       {!cast.length ? <p className="text-xs text-ink/60">Add characters in the Cast tab.</p> : null}</section>
     <section className="space-y-1 px-3 py-3"><h3 className="text-xs font-bold">Scenes · {scenes.length}</h3>
       {scenes.map((s) => <button key={s.id} type="button" className="flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-ink/5" onClick={() => { sceneSelection.setEpisode(null); sceneSelection.set(s.id); }}><Clapperboard className="size-3.5" />{s.name}<span className="ml-auto text-ink/50">{s.shots.length} shots</span></button>)}
-      {!scenes.length ? <p className="text-xs text-ink/60">Scenes with episode {index + 1} show here; set it in the scene sheet.</p> : null}</section>
+      {!scenes.length ? <p className="text-xs text-ink/60">No scenes yet. Add one in the Scenes list.</p> : null}</section>
   </div>;
 }
 
@@ -84,7 +84,7 @@ export function DirectorWindow({ filming, close }: { filming: StudioFilming; clo
   const dialog = useRef<HTMLDialogElement>(null), studio = filming.studio, project = studio.project, off = filming.busy || studio.rendering;
   const settings = filmSettings(project), current = project.director;
   const [idea, setIdea] = useState(''), [kind, setKind] = useState<'film' | 'series'>(settings.kind), [episodes, setEpisodes] = useState(3), [minutes, setMinutes] = useState(2);
-  const [autonomy, setAutonomy] = useState(settings.director.autonomy);
+  const [autonomy, setAutonomy] = useState<DirectorRun['autonomy']>(settings.director.autonomy);
   // Board FL3b additions: category, world or empty film, look, skill and the person's own pictures and recordings.
   const look = FILM_LOOKS.find((l) => l.id === settings.look);
   const [category, setCategory] = useState<(typeof FILM_CATEGORIES)[number]>(look ? GROUP_CATEGORY[look.group] ?? 'short' : 'short');
@@ -124,7 +124,7 @@ export function DirectorWindow({ filming, close }: { filming: StudioFilming; clo
           <label className="block text-ink/60">The idea<textarea aria-label="The idea" dir="auto" rows={5} maxLength={2000} className={input} disabled={off || !!going} placeholder="Three friends arrive on an unknown island…" value={idea} onChange={(e) => setIdea(e.target.value)} /></label>
           <div className="flex flex-wrap items-center gap-2">{seg('Film or series', kind, [['film', 'Film'], ['series', 'Series']], setKind)}
             {kind === 'series' ? <DragNumber label="Episodes" value={episodes} min={1} max={50} step={1} width="w-28" disabled={off || !!going} commit={setEpisodes} /> : null}
-            <DragNumber label="Each" value={minutes} min={1} max={60} step={1} unit="min" width="w-28" disabled={off || !!going} commit={setMinutes} />
+            <DragNumber label="Each" value={minutes} min={1} max={kind === 'film' ? 240 : 60} step={1} unit="min" width="w-28" disabled={off || !!going} commit={setMinutes} />
             <label className="flex items-center gap-1 text-ink/60" title="Category: where the film is listed in Films">Category
               <select aria-label="Category" className="rounded-md border border-ink/10 bg-paper px-1.5 py-1 text-xs text-ink" disabled={off || !!going} value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
                 {FILM_CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_NAMES[c]}</option>)}</select></label></div>
@@ -153,7 +153,7 @@ export function DirectorWindow({ filming, close }: { filming: StudioFilming; clo
             </span>
           </div>
           <div className="space-y-1"><span className="text-ink/60">Decides alone</span>
-            {seg('Decides alone', autonomy, [['auto', 'Fully automatic', 'Makes everything, then tells you'], ['end', 'Check at the end', 'You approve the finished film'], ['each', 'Each step', 'You approve every step']], setAutonomy)}</div>
+            {seg('Decides alone', autonomy, [['auto', 'Fully automatic', 'Makes everything, then tells you'], ['before_filming', 'Before filming', 'You read the scenes first, then allow filming'], ['end', 'Check at the end', 'You approve the finished film'], ['each', 'Each step', 'You approve every step']], setAutonomy)}</div>
           <p className="text-ink/55">Languages: {settings.languages.map((l) => `${l.lang.toUpperCase()}${l.level === 'text_voice' ? ' + voice' : ''}`).join(' · ') || 'none set — Film settings › Languages'}</p>
           <p className="flex items-center gap-1.5 text-ink/60"><Lock className="size-3.5" />Never publishes or shares alone · agents keep their own permissions.</p>
           <button type="button" className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-ink px-3 py-2 text-xs font-bold text-paper disabled:opacity-35" disabled={off || !!going || !idea.trim()} onClick={start}><Play className="size-3.5" />Start making</button>

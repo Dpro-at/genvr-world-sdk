@@ -6,6 +6,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   type Material,
+  type Texture,
 } from 'three/webgpu';
 import { chunkGeometryArrays, chunkKey, type ChunkData, type TerrainData } from '@genvr/world';
 import { DRAW_DISTANCE } from './scatter-view.js';
@@ -52,7 +53,8 @@ interface ChunkView {
 export class TerrainView {
   readonly group = new Group();
   readonly #views = new Map<string, ChunkView>();
-  readonly #material: Material;
+  readonly #material: MeshStandardMaterial;
+  #tile = 4;
   readonly #palette: Color[];
   readonly #dirty = new Set<string>();
   #realistic: RealisticGround | null = null;
@@ -73,6 +75,14 @@ export class TerrainView {
   /** New soil colors (a style change): every chunk is rebuilt on the next update. */
   setSoilColors(soilColors: readonly number[]): void {
     this.#palette.splice(0, this.#palette.length, ...soilColors.map((color) => new Color(color)));
+    for (const key of this.#views.keys()) this.#dirty.add(key);
+  }
+
+  /** Squares over the soil colors of a simple place (`tile` meters each), or none (null). */
+  setPattern(map: Texture | null, tile: number): void {
+    this.#material.map = map;
+    this.#material.needsUpdate = true;
+    this.#tile = tile;
     for (const key of this.#views.keys()) this.#dirty.add(key);
   }
 
@@ -137,6 +147,14 @@ export class TerrainView {
       geometry.setAttribute('position', new BufferAttribute(built.positions, 3));
       geometry.setAttribute('normal', new BufferAttribute(built.normals, 3));
       geometry.setAttribute('color', new BufferAttribute(built.colors, 3));
+      if (this.#material.map) {
+        const uvs = new Float32Array((built.positions.length / 3) * 2);
+        for (let v = 0; v < uvs.length / 2; v += 1) {
+          uvs[v * 2] = built.positions[v * 3]! / this.#tile;
+          uvs[v * 2 + 1] = -built.positions[v * 3 + 2]! / this.#tile;
+        }
+        geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
+      }
       geometry.setIndex(new BufferAttribute(built.indices, 1));
     }
     geometry.computeBoundingSphere();

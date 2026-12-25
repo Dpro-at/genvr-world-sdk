@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Camera, ImageIcon, ChevronDown, ChevronUp, ChevronsDownUp, Clapperboard, GripVertical, Search, FolderInput, Info, LayoutGrid, Link2, MapPin, Minus, PanelRight, Plus, Undo2, Users, Workflow, X } from 'lucide-react';
-import { filmSettings, toSeconds, type FilmProject, type Media, type PictureMove, type PlannedShot, type ShotLink } from '@genvr/film';
+import { ArrowRight, Camera, ImageIcon, ChevronDown, ChevronUp, ChevronsDownUp, Clapperboard, GripVertical, Search, FolderInput, Info, LayoutGrid, Link2, MapPin, Minus, PanelRight, Plus, Undo2, Users, X } from 'lucide-react';
+import { partMedia, toSeconds, type FilmProject, type Media, type PictureMove, type PlannedShot, type ShotLink } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { sceneSelection, useWorkflowShot } from '../../../lib/video-studio/scene-selection';
 import { stripOf, useJob } from '../../../lib/video-studio/thumbs';
@@ -11,6 +11,8 @@ import { DragNumber } from './drag-number';
 import { castSelection } from './cast-selection';
 import { ContextMenu, type MenuItem } from './context-menu';
 import { sceneMenuItems } from './scenes-panel';
+import { hasParts, openWorkPart, partNumber } from './scene-work';
+import { WorkflowBoard, WorkflowHead } from './workflow-board';
 
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-paper px-2.5 py-1.5 text-xs font-semibold hover:bg-ink/10 disabled:opacity-35';
 const icon = 'inline-flex size-7 items-center justify-center rounded-md hover:bg-ink/10 disabled:opacity-35';
@@ -50,7 +52,7 @@ const FOLDED_H = 46;
 
 /** Board 7b: lanes stacked in story order (one episode at a time in a series); a folded lane is one short row. */
 function layout(project: FilmProject, folded: Set<string>, episode: number | null) {
-  const all = project.scenes ?? [], videos = project.media.filter((m) => m.kind === 'video');
+  const all = project.scenes ?? [], here = partMedia(project), videos = project.media.filter((m) => m.kind === 'video' && here.has(m.id));
   const scenes = all.map((s, i) => ({ s, number: i + 1 })).filter(({ s }) => episode === null || s.episode === episode);
   const unplaced = videos.filter((m) => !all.some((s) => s.shots.includes(m.id))).map((m) => m.id);
   const raw = [...scenes.map(({ s, number }) => ({ key: s.id, scene: s.id as string | null, title: s.name, number, shots: s.shots,
@@ -71,16 +73,23 @@ function layout(project: FilmProject, folded: Set<string>, episode: number | nul
   return { lanes, cards, plans, width, height };
 }
 
-/** Workflow (boards 7, 7b, 9): a fixed, tidy board — reorder by dragging, links of the chosen shot, fold, map. */
+let lastMode: 'board' | 'lanes' = 'board';
+/** Workflow: Board (W1, every scene as a card) or Lanes (the shots of every scene and their links). */
 export function WorkflowView({ filming }: { filming: StudioFilming }) {
+  const [mode, set] = useState(lastMode), setMode = (m: 'board' | 'lanes') => { lastMode = m; set(m); };
+  return mode === 'board' ? <WorkflowBoard filming={filming} setMode={setMode} /> : <LanesView filming={filming} setMode={setMode} />;
+}
+
+/** Lanes (boards 7, 7b, 9): reorder by dragging, links of the chosen shot, fold, map. */
+function LanesView({ filming, setMode }: { filming: StudioFilming; setMode: (m: 'board' | 'lanes') => void }) {
   const studio = filming.studio, project = studio.project, off = filming.busy || studio.rendering, chosen = useWorkflowShot();
   const [zoom, setZoom] = useState(1), [adding, setAdding] = useState<{ from: string | null; to?: string } | null>(null), [menu, setMenu] = useState(false);
   const [context, setContext] = useState<OpenMenu | null>(null);
   const [folded, setFolded] = useState<Set<string>>(new Set()), [linkMode, setLinkMode] = useState<'selected' | 'all' | 'flashback'>('selected');
-  const [query, setQuery] = useState(''), [episode, setEpisode] = useState(1);
+  const [query, setQuery] = useState('');
   const scroller = useRef<HTMLDivElement>(null), pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null), drag = useRef<{ kind: 'shot' | 'scene' | 'link'; id: string } | null>(null);
   const [view, setView] = useState({ left: 0, top: 0, width: 1, height: 1 });
-  const series = filmSettings(project).kind === 'series' && (project.episodes?.length ?? 0) > 0;
+  const series = hasParts(project), episode = partNumber(project), setEpisode = (n: number) => { const part = project.episodes?.[n - 1]; if (part) openWorkPart(filming, part.id); };
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === '/' && !(e.target as HTMLElement | null)?.closest('input,textarea,select')) { e.preventDefault(); search.current?.focus(); } };
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, []);
@@ -157,11 +166,8 @@ export function WorkflowView({ filming }: { filming: StudioFilming }) {
   useEffect(syncView, [zoom, width, height]);
   const MAP_W = 150, mapScale = MAP_W / (width * zoom), mapH = Math.min(110, height * zoom * mapScale);
   return <div className="absolute inset-0 z-30 flex flex-col bg-paper text-ink" aria-label="Workflow">
-    <div className="flex items-center gap-2 border-b border-ink/10 px-3 py-2">
-      <Workflow className="size-4" /><h2 className="text-sm font-bold">Workflow</h2><span className="rounded-full bg-cyan-700 px-1.5 text-[9px] font-bold uppercase text-cyan-50">New</span>
-      <span title="A fixed, tidy board: drag a shot to reorder it or move it to another scene, drag ⋮⋮ to reorder scenes, drag the white handle onto a shot to link them. Drag the background to move around." className="text-ink/45"><Info className="size-3.5" /></span>
-      {series ? <div role="radiogroup" aria-label="Episode" className="ml-2 inline-flex rounded-md border border-ink/10 p-0.5">{(project.episodes ?? []).map((ep, i) => <button key={ep.id} type="button" role="radio" aria-checked={episode === i + 1} title={ep.title}
-        onClick={() => setEpisode(i + 1)} className={`rounded px-2 py-0.5 text-xs font-semibold ${episode === i + 1 ? 'bg-ink text-paper' : 'hover:bg-ink/10'}`}>{i ? i + 1 : 'Ep 1'}</button>)}</div> : null}
+    <WorkflowHead filming={filming} mode="lanes" setMode={setMode}>
+      <span title="Drag a shot to reorder it or move it to another scene, drag ⋮⋮ to reorder scenes, drag the white handle onto a shot to link them. Drag the background to move around." className="text-ink/45"><Info className="size-3.5" /></span>
       <span className="flex-1" />
       <div role="radiogroup" aria-label="Links shown" className="inline-flex rounded-md border border-ink/10 p-0.5">{([['selected', 'Selected', "Only the chosen shot's links"], ['all', 'All', 'Every link, thin'], ['flashback', 'Flashbacks', 'Only flashbacks']] as const).map(([v, t, tip]) =>
         <button key={v} type="button" role="radio" aria-checked={linkMode === v} title={tip} onClick={() => setLinkMode(v)} className={`rounded px-2 py-0.5 text-xs font-semibold ${linkMode === v ? 'bg-ink text-paper' : v === 'flashback' ? 'text-amber-500 hover:bg-ink/10' : 'hover:bg-ink/10'}`}>{v === 'selected' ? <Link2 className="mr-1 inline size-3" /> : null}{t}</button>)}</div>
@@ -178,7 +184,7 @@ export function WorkflowView({ filming }: { filming: StudioFilming }) {
         <button type="button" className={icon} aria-label="Zoom out" title="Zoom out" onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.1) * 10) / 10))}><Minus className="size-4" /></button>
         <button type="button" className={icon} aria-label="Zoom in" title="Zoom in" onClick={() => setZoom((z) => Math.min(1.6, Math.round((z + 0.1) * 10) / 10))}><Plus className="size-4" /></button>
       </div>
-    </div>
+    </WorkflowHead>
     {planning ? <PlanForm key={planning.plan?.id ?? `new:${planning.scene}`} filming={filming} scene={planning.scene} {...(planning.plan ? { plan: planning.plan } : {})} close={() => setPlanning(null)} /> : null}
     {adding ? <LinkForm key={`${adding.from ?? ''}:${adding.to ?? ''}`} filming={filming} from={adding.from} {...(adding.to ? { to: adding.to } : {})} close={() => setAdding(null)} /> : null}
     {context ? <ContextMenu at={context.at} title={context.title} items={context.items} close={() => setContext(null)} /> : null}

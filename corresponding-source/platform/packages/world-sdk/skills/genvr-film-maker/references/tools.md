@@ -31,7 +31,7 @@ The matching film registry marks these commands as host-only (`lesson.check` onl
 |---|---|
 | `media.add`, `media.replace` | Use a supported recording operation or open a packaged film in a separate project. |
 | `line.approve`, `director.approve`, `suggestion.mark` | Leave approval and keep/drop decisions to the owner in Studio. |
-| `take.add`, `take.keep`, `take.remove` | Leave voice take management to the host. |
+| `take.add`, `take.keep`, `take.remove`, `shot.take.remove` | Leave voice takes and deleting shot takes to the owner. |
 | `lesson.check` | Only the owner marks a lesson part checked. Say the part is ready and ask them. See [lessons.md](lessons.md). |
 
 ## Calling the editor
@@ -69,7 +69,7 @@ Choose `operation.kind` within `studio_action`.
 | `sound_import` | `name`, `mime`, base64 `data` (≤ 8 MB decoded) | imports at the playhead; returns `media` and `clip` |
 | `picture_import` | `name`, `image/png`/`jpeg`/`webp`, base64 `data` (≤ 8 MB decoded), `move` (`in`, `out`, `left`, `right`, `still`), `seconds` 1–30, optional `scene_id`, `plan_id` | a picture shot: the still picture as a silent shot with a slow camera move, added at the end; fills the planned shot when `plan_id` is given; made in real time, keep the Studio visible; returns the shot's media id. See [screen-and-pictures.md](screen-and-pictures.md) |
 | `lighting` | optional `lights[]` | read or replace up to four spotlights |
-| `export` | optional `shot_id` (**clip id**) or `range: 'marked'`, `width` 320–3840, `height` 240–2160, optional `language`, `captions: 'picture' / 'none'`, `size` (`wide` 16:9, `tall` 9:16, `square` 1:1, `portrait` 4:5, `cinema` 21:9; replaces width and height), `part` (story part number) | full film, one shot or the marked In/Out; `language` keeps only that language's captions and voice (call once per language for one file each); WebM ≤ 40 MB |
+| `export` | optional `episode` (chapter or episode ID; default the open one), optional `shot_id` (**clip id**) or `range: 'marked'`, `width` 320–3840, `height` 240–2160, optional `language`, `captions: 'picture' / 'none'`, `size` (`wide` 16:9, `tall` 9:16, `square` 1:1, `portrait` 4:5, `cinema` 21:9; replaces width and height), `part` (story part number) | full film, one shot or the marked In/Out; `language` keeps only that language's captions and voice (call once per language for one file each); WebM ≤ 40 MB |
 | `language` | `action: 'make_missing'`, `what: captions / voices / both`, optional `languages[]` | fills what Film settings asks for: captions from the film's voice, dubbed voice for text + voice languages; returns `done`, `skipped` (with the reason) and `status` |
 | `undo` / `redo` | — | one editor step each |
 
@@ -116,7 +116,7 @@ For silent translated text use `subtitles.set {lang,name,show,lines:[{start,end,
 Film settings (set once for the whole film; read them first with `inspect` → `film.settings`):
 `command` `project.settings` with any part of `{ kind: 'film'|'series', name, languages: [{ lang, level: 'text'|'text_voice' }]
 (first = main language), story, shotSeconds 1–30, worldSound, roomVoices, caption: { size, place, inExport },
-titles: { intro, episodeCard, credits, creditsText }, director: { autonomy: 'auto'|'end'|'each' } }`. Parts merge; it is one
+titles: { intro, episodeCard, credits, creditsText }, director: { autonomy: 'auto'|'end'|'each'|'before_filming' } }`. Parts merge; it is one
 undo step. The size you edit in is `project.size`; see [Video sizes and stories](#video-sizes-and-stories). If the settings schema lists `look`, preserve the selected look ID. Use a supported ID from the host when changing it. The clip command `look.apply` is a separate colour adjustment.
 
 #### Video sizes and stories
@@ -160,18 +160,40 @@ AI suggestions (the owner asks in the shot panel: read `film.requests` with `ins
 - Voice takes of a person (`film.takes`, without audio) are recorded, kept and deleted only in the Studio.
 - Camera and lights of a shot: `set_camera` and `lighting` as before; "Camera of this shot" = `media[].camera`.
 
-Series and episodes (`film.episodes`; scenes have `episode` = the episode's place, from 1):
-- `episode.add { title, outline?, cast? }`, `episode.set { episode, ... }`, `episode.remove { episode, confirm }` (its scenes move to episode 1).
-  Read the series story (`film.settings.story`) and the episode outline before writing lines.
+Long films, seasons and episodes (`film.episodes`; the open one is `film.open`; scenes have `episode` = the place in that list, from 1):
+- A film longer than 10 minutes is divided into **chapters** of at most 10 minutes; a series has **seasons** and **episodes** of up to
+  1 hour each (10 seasons, 200 episodes in all). A whole film may be 4 hours. Chapters and episodes use the same commands.
+- Only one chapter or episode is open; the timeline, `cues`, `record` and `export` work on that one. Switch with
+  `episode.open { episode }`. Characters, voices, recordings and scenes belong to the whole work. `inspect` shows the open one;
+  `project.inspect { episode }` reads another one without opening it.
+- `work.plan { seconds?, seasons?, episodes? }` sets the length of a film, or seasons, episodes in each season and the seconds of
+  one episode. It makes the empty chapters or episodes and refuses to drop one that holds work. Ask the owner when the length or the
+  numbers are not clear; do not guess a two-hour film.
+- `episode.add { title, season?, seconds?, outline?, cast? }`, `episode.set { episode, ... }`, `episode.move { episode, index, season? }`
+  (index inside the season, from 0), `episode.remove { episode, confirm }` (its scenes move to the first one, its recordings stay).
+- Read the series story (`film.settings.story`) and the episode outline before writing lines.
+- Export one chapter or episode for each call with `{kind:"export", episode:"<id>"}`. The owner joins a whole film or season in the
+  Export window, where a long export can be paused.
+
+Scene states (`film.scenes[].state`, `film.scenes[].preparation`): `idea` → `preparing` → `ready` → `filming` → `filmed`. They follow
+the content by themselves; nobody sets them. A scene is ready when its text, characters, voices, place and camera are there. Voices are
+not needed when nobody speaks. The owner sees the same states as cards in Workflow › Board.
+- Lines of a scene: `line.write { cast, text, scene }`, or `line.set { line, scene }` for an older line.
+- Takes: recording again with `shot_id` keeps the earlier take. `shot.take { media, take }` chooses one;
+  only the owner deletes takes.
 
 AI director (`film.director`) — you direct with the same commands as everything above, and report each step:
-1. The owner starts a run in the Studio (or you `director.start { idea, kind, episodes, minutes, autonomy }`).
+1. The owner starts a run in the Studio (or you `director.start { idea, kind, episodes, minutes, autonomy }`). `film.director.idea` says which scenes are meant;
+   write them for the open chapter or episode unless it says otherwise.
 2. `director.claim { agent: '<your name>' }` while it is `waiting_for_agent`.
 3. For every step: `director.step { label, op, state: running|done|failed, note?, step? }` (`op` = the command or kind you used,
    e.g. `cast.add`, `line.write`, `scene.add`, `studio_action · record`). Send `op: 'finish', state: 'done'` at the end.
 4. With autonomy `each` every done step waits for the owner's Approve (with `end` only the finish); the run is `paused`
    until then — check `film.director.status` before the next step. Approving is owner-only.
-5. `director.pause {}` / `director.pause { resume: true }` / `director.stop {}` work for you too.
+5. With autonomy `before_filming` write every scene first (text, characters, lines, place, planned shots with camera), then
+   report `director.step { label, op: 'prepared', state: 'done' }` and stop. `record` is refused until the owner allows filming on
+   the board. Then film the scenes in order and report each one.
+6. `director.pause {}` / `director.pause { resume: true }` / `director.stop {}` work for you too.
 Never publish, share or upload during a run; the owner does that.
 
 Editor commands used often: `clip.trim`, `clip.move`, `clip.split`, `clip.set` (volume), `clip.fade`,

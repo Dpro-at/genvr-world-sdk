@@ -1,4 +1,4 @@
-import { FilmProject, LIMITS, TRACK_HOLDS, type Clip, type Track } from './model.js';
+import { FilmProject, LIMITS, TRACK_HOLDS, filmSettings, type Clip, type Timeline, type Track } from './model.js';
 import { TICKS_PER_SECOND, end, onFrame, validRate } from './time.js';
 import { effectParams } from './effects.js';
 import { property } from './properties.js';
@@ -48,10 +48,24 @@ export function check(project: FilmProject): Problem[] {
   for (const kind of ['picture', 'sound', 'caption', 'effect'] as const)
     if (project.tracks.filter((t) => t.kind === kind).length > LIMITS.tracksPerKind) add('tracks', `At most ${LIMITS.tracksPerKind} ${kind} tracks.`);
   for (const track of project.tracks) trackRules(project, track, add);
-  if (filmLength(project) > LIMITS.filmSeconds * TICKS_PER_SECOND) add('project', `The film is longer than ${LIMITS.filmSeconds} seconds.`);
+  if (filmLength(project) > LIMITS.filmSeconds * TICKS_PER_SECOND) add('project', `${project.episodes?.length ? filmSettings(project).kind === 'series' ? 'An episode' : 'A chapter' : 'A film without chapters'} can last ${LIMITS.filmSeconds / 60} minutes at most.`);
   for (const marker of project.markers) if (!onFrame(marker.at, project.rate)) add(`markers.${marker.id}`, 'A marker must sit on a frame.');
+  const parts = project.episodes ?? [];
+  unique('episodes', parts.map((e) => e.id));
+  if (project.open && !parts.some((e) => e.id === project.open)) add('open', 'The open part is missing.');
+  for (const part of parts) {
+    if (!part.timeline) continue;
+    if (part.id === project.open || !project.open) { add(`episodes.${part.id}`, 'The open part cannot also have a stored timeline.'); continue; }
+    // The timelines that wait never change in place, so each is checked once.
+    if (checked.get(part.timeline) === rateKey(project)) continue;
+    const { episodes: _parts, open: _open, range: _range, screen: _screen, ...work } = project, { cuts: _cuts, ...own } = part.timeline;
+    const inside = check({ ...work, scenes: [], lines: [], media: project.media, ...own });
+    if (inside.length) for (const p of inside.slice(0, 5)) add(`episodes.${part.id}.${p.path}`, p.problem); else checked.set(part.timeline, rateKey(project));
+  }
   return problems;
 }
+const checked = new WeakMap<Timeline, string>();
+const rateKey = (project: FilmProject) => `${project.rate.num}/${project.rate.den}`;
 
 function trackRules(project: FilmProject, track: Track, add: (path: string, problem: string) => void) {
   const holds = TRACK_HOLDS[track.kind];
@@ -98,9 +112,10 @@ function trackRules(project: FilmProject, track: Track, add: (path: string, prob
 /** Every asset id the film needs: recordings and cue sounds. */
 export const neededAssets = (project: FilmProject): Set<string> => new Set([
   ...project.media.map((m) => m.asset),
+  ...project.media.flatMap((m) => (m.takes ?? []).map((t) => t.asset)),
   // A picture shot keeps its still picture (FL4) so it can be made again with another move.
   ...project.media.flatMap((m) => m.picture ? [m.picture.asset] : []),
-  ...[...project.media.flatMap((m) => m.cues), ...project.draft].flatMap((c) => c.audio ? [c.audio] : []),
+  ...[...project.media.flatMap((m) => [...m.cues, ...(m.takes ?? []).flatMap((t) => t.cues)]), ...project.draft, ...(project.episodes ?? []).flatMap((e) => e.timeline?.draft ?? [])].flatMap((c) => c.audio ? [c.audio] : []),
   // A person's recorded voice takes (FILM-D3) stay until they are deleted.
   ...(project.takes ?? []).map((t) => t.asset),
 ]);

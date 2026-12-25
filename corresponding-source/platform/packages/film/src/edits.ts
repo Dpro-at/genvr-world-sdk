@@ -21,7 +21,7 @@ export interface EditContext { id(): string }
  * every invariant. All-or-nothing: on any error the original project is untouched.
  */
 export function transact(project: FilmProject, edit: (draft: FilmProject) => void): FilmProject {
-  const draft = structuredClone(project);
+  const draft = cloneWork(project);
   edit(draft);
   for (const track of draft.tracks) track.clips.sort((a, b) => a.start - b.start);
   // A clip whose neighbour went away (delete, trim, move) loses the transition it already had instead of
@@ -30,7 +30,16 @@ export function transact(project: FilmProject, edit: (draft: FilmProject) => voi
   for (const track of draft.tracks) for (const clip of track.clips)
     if (clip.type === 'media' && clip.transition && had.has(clip.id) && !track.clips.some((c) => c.type === 'media' && c.id !== clip.id && end(c) === clip.start)) delete clip.transition;
   try { assertValid(draft); } catch (error) { throw new EditError(error instanceof Error ? error.message : 'Invalid edit.'); }
+  // A long work keeps many undo steps, so lists this edit did not touch are shared between them.
+  for (const key of ['media', 'scenes', 'lines', 'cast', 'links'] as const)
+    if (draft[key] && project[key] && JSON.stringify(draft[key]) === JSON.stringify(project[key])) Object.assign(draft, { [key]: project[key] });
   return draft;
+}
+/** A copy to edit. The timelines of the parts that are not open are shared: they are replaced, never changed in place. */
+function cloneWork(project: FilmProject): FilmProject {
+  if (!project.episodes?.some((e) => e.timeline)) return structuredClone(project);
+  const { episodes, ...rest } = project;
+  return { ...structuredClone(rest), episodes: episodes.map(({ timeline, ...part }) => ({ ...structuredClone(part), ...(timeline ? { timeline } : {}) })) };
 }
 
 export function track(project: FilmProject, trackId: string): Track {
@@ -165,7 +174,8 @@ export function addMedia(project: FilmProject, media: Media) {
 /** Removes a recording that no clip uses (its file leaves the browser with the next save). */
 export function removeMedia(project: FilmProject, mediaId: string) {
   if (!project.media.some((m) => m.id === mediaId)) refuse('Recording not found.');
-  const used = project.tracks.reduce((n, t) => n + t.clips.filter((c) => c.type === 'media' && c.media === mediaId).length, 0);
+  const elsewhere = (project.episodes ?? []).flatMap((e) => e.timeline?.tracks ?? []);
+  const used = [...project.tracks, ...elsewhere].reduce((n, t) => n + t.clips.filter((c) => c.type === 'media' && c.media === mediaId).length, 0);
   if (used) refuse(`This recording is used by ${used} clip${used > 1 ? 's' : ''} on the timeline; remove them first.`);
   project.media = project.media.filter((m) => m.id !== mediaId);
 }

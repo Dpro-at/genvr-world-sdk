@@ -1,5 +1,6 @@
 import { VIDEO_SHAPES, VideoQuality, VideoShape, videoSize, type FilmStart } from '@genvr/contracts';
 import { filmLength } from './invariants.js';
+import { startPlan } from './parts.js';
 import { filmSettings, type FilmProject, type Framing } from './model.js';
 import { end, floorFrame, fromSeconds, type Tick } from './time.js';
 
@@ -85,15 +86,17 @@ export function storyParts(project: FilmProject): StoryPart[] {
 export function startFilm(film: FilmProject, start: FilmStart, name: string, kind: 'film' | 'series', id: () => string): FilmProject {
   const [main, ...more] = start.sizes;
   const settings = filmSettings(film);
-  return {
+  const made: FilmProject = {
     ...film, size: videoSize(main!, start.quality), ...(shapeOf(film.size) === main ? {} : { tracks: fillFrame(film) }),
     settings: { ...settings, kind, name: name.slice(0, 80), look: start.look,
       moreSizes: more.map((shape) => ({ shape })),
       ...(start.purpose === 'stories' ? { stories: { seconds: start.partSeconds ?? 15, cuts: [] } } : {}),
       // A short clip or a story is watched on a phone: large captions.
       ...(start.purpose === 'film' ? {} : { caption: { ...settings.caption, size: 'large' as const } }) },
-    ...(kind === 'series' && !film.episodes?.length ? { episodes: [{ id: id(), title: start.episode ?? 'Episode 1', outline: '', cast: [] }] } : {}),
+    ...(film.episodes ? { episodes: film.episodes.map((e) => ({ ...e })) } : {}),
   };
+  startPlan(made, start, id);
+  return made;
 }
 
 /** A file name part from a title: letters and digits of any language, joined by dashes. */

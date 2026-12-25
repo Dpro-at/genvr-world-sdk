@@ -11,8 +11,10 @@ import { SELECTOR_SHAPES, TITLE_PRESET_IDS } from './titles.js';
 import { TRANSITIONS, TRANSITION_KINDS, type TransitionKind } from './transitions.js';
 import { end, frame, fromSeconds, secondsOnFrame, toSeconds, type Tick } from './time.js';
 import { LESSON_LIMITS, LESSON_PART_KINDS, LOOK_PARTS, DEFAULT_LESSON_PARTS, Lesson, LessonLicence, LessonPart, LessonQuiz, PART_NAMES, SchoolTypeId, SubjectIdSchema, subjectName, type LessonPartKind } from './lesson.js';
-import { StoryPartSeconds, VideoQuality, VideoShape } from '@genvr/contracts';
+import { StoryPartSeconds, VideoQuality, VideoShape, WORK_LIMITS } from '@genvr/contracts';
 import { MIN_STORY_PART, fillFrame, framingOf, outputSizes, qualityOf, shapeOf, storyParts, videoSize } from './outputs.js';
+import { dropPart, everyOtherPart, insertPart, isSeries, movePart, openPart, openPartOf, openTimeline, partLabel, partView, planWork, plannedSeconds, scenePreparation, sceneState,
+  seasonEnd, timelineLength, timelineOf, timelines, workLength } from './parts.js';
 import { DEFAULT_SCREEN, SCREEN_LIMITS, ScreenFrame, ScreenPointer, ScreenZoom, filmClicks, planZooms, stepsToScenes, type FilmScreen } from './screen.js';
 
 /** What every command sees: the film, the selected clips and the playhead. */
@@ -35,6 +37,8 @@ export interface CommandSpec<A = any> {
   run: (draft: FilmProject, args: A, context: CommandContext) => unknown;
   /** false for questions and for selection/playhead moves: no undo step, film unchanged. */
   journal: boolean;
+  /** Changes only what is open, not the work: no undo step. */
+  quiet?: boolean;
   /** Only the host calls it (for example a new recording carries a media file); not offered to MCP. */
   hostOnly?: boolean;
 }
@@ -82,7 +86,13 @@ const checkZoom = (d: FilmProject, zoom: { start: Tick; end: Tick }) => {
 const unit = z.number().finite().min(0).max(1);
 
 /** Times in a readable form for agents: seconds beside ticks. */
-export function describe(project: FilmProject) {
+export function describe(whole: FilmProject, options: { episode?: string | undefined } = {}) {
+  const project = options.episode ? partView(whole, options.episode) : whole;
+  // A long work is read one episode or chapter at a time; the list of parts always shows them all.
+  const number = Math.max(1, openPart(project)), big = (project.scenes?.length ?? 0) > 120 || (project.lines?.length ?? 0) > 400 || project.media.length > 200;
+  const here = big && project.episodes?.length ? { scenes: (project.scenes ?? []).filter((x) => x.episode === number), lines: (project.lines ?? []).filter((x) => x.episode === number) } : null;
+  const scenes = here?.scenes ?? project.scenes ?? [], shown = here && new Set([...scenes.flatMap((x) => x.shots), ...project.tracks.flatMap((t) => t.clips.flatMap((c) => c.type === 'media' ? [c.media] : []))]);
+  const recordings = shown ? project.media.filter((m) => shown.has(m.id)) : project.media;
   const s = (t: Tick) => Math.round(toSeconds(t) * 1000) / 1000;
   return {
     seconds: s(filmLength(project)), rate: project.rate, size: project.size,
@@ -94,9 +104,14 @@ export function describe(project: FilmProject) {
     subtitleStyle: { ...DEFAULT_SUBTITLE_STYLE, ...project.subtitleStyle },
     settings: filmSettings(project),
     sizes: outputSizes(project), storyParts: storyParts(project).map((p) => ({ part: p.number, start: s(p.start), end: s(p.end), moved: p.moved })),
-    cast: project.cast ?? [], lines: project.lines ?? [], languageStatus: languageStatus(project),
-    scenes: project.scenes ?? [], links: project.links ?? [],
-    episodes: project.episodes ?? [], director: project.director ?? null,
+    cast: project.cast ?? [], lines: here?.lines ?? project.lines ?? [], languageStatus: languageStatus(project),
+    ...(here ? { only: `Scenes, lines and recordings of ${partLabel(project, number)}. Inspect with another episode id to read that one.` } : {}),
+    // The state of a scene follows from what it holds: idea, preparing, ready, filming, filmed.
+    scenes: scenes.map((x) => ({ ...x, state: sceneState(project, x), preparation: scenePreparation(project, x) })), links: project.links ?? [],
+    // Episodes of a series or chapters of a film. The timeline below is the open one's.
+    episodes: (project.episodes ?? []).map(({ timeline: _timeline, ...e }, i) => ({ ...e, number: i + 1, label: partLabel(project, i + 1), open: e.id === project.open,
+      made: s(timelineLength(e.id === project.open ? openTimeline(project) : project.episodes![i]!.timeline)), scenes: (project.scenes ?? []).filter((x) => x.episode === i + 1).length })),
+    planned: plannedSeconds(project), made: s(workLength(project)), director: project.director ?? null,
     screen: screenOf(project),
     lesson: project.lesson ?? null,
     screenRecordings: project.media.filter((m) => m.screen).map((m) => ({ media: m.id, name: m.name, device: m.screen!.device,
@@ -107,11 +122,25 @@ export function describe(project: FilmProject) {
     ...(project.looks ? { looks: Object.keys(project.looks) } : {}),
     tracks: project.tracks.map((t) => ({ id: t.id, kind: t.kind, name: t.name, ...(t.lang ? { lang: t.lang } : {}), locked: t.locked, muted: t.muted, solo: t.solo, hidden: t.hidden,
       clips: t.clips.map((c) => ({ ...c, startSeconds: s(c.start), endSeconds: s(end(c)), ...(c.type === 'media' ? { inSeconds: s(c.in) } : {}) })) })),
-    media: project.media.map((m) => ({ id: m.id, kind: m.kind, name: m.name, seconds: s(m.duration), camera: m.camera?.preset ?? null, hasSound: m.hasSound ?? false, ...(m.picture ? { picture: m.picture.move } : {}),
+    media: recordings.map((m) => ({ id: m.id, kind: m.kind, ...(m.takes?.length ? { take: m.take ?? 1, takes: m.takes.map((t) => t.take) } : {}), name: m.name, seconds: s(m.duration), camera: m.camera?.preset ?? null, hasSound: m.hasSound ?? false, ...(m.picture ? { picture: m.picture.move } : {}),
       cues: m.cues.map((c) => ({ ...c, start: s(c.start), end: s(c.end) })) })),
     markers: project.markers.map((m) => ({ ...m, seconds: s(m.at) })),
     draft: project.draft.map((c) => ({ ...c, start: s(c.start), end: s(c.end) })),
   };
+}
+
+/** Why no more scenes fit into this part, or null. */
+function sceneRoom(d: FilmProject, part: number, more: number): string | null {
+  const all = d.scenes ?? [];
+  return all.filter((s) => s.episode === part).length + more > SCENE_LIMITS.scenes ? `${d.episodes?.length ? `${partLabel(d, part) || 'A part'} has` : 'A film without chapters has'} at most ${SCENE_LIMITS.scenes} scenes.`
+    : all.length + more > SCENE_LIMITS.all ? `A work has at most ${SCENE_LIMITS.all} scenes.` : null;
+}
+type Take = NonNullable<Media['takes']>[number];
+const takeOf = (m: Media): Take => ({ take: m.take ?? 1, asset: m.asset, duration: m.duration, camera: m.camera, cues: m.cues, ...(m.hasSound === undefined ? {} : { hasSound: m.hasSound }) });
+/** Puts another recording into a shot, on the timelines of all parts. */
+function swapTake(d: FilmProject, media: string, next: Parameters<typeof edit.replaceMedia>[2]) {
+  edit.replaceMedia(d, media, next);
+  everyOtherPart(d, (t) => t.tracks.some((x) => x.clips.some((c) => c.type === 'media' && c.media === media)), (view) => edit.replaceMedia(view, media, next));
 }
 
 /** Characters named by an episode must be in the cast. */
@@ -579,26 +608,32 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     id: 'line.write', label: 'Write line', group: 'Caption', journal: true,
-    args: z.object({ cast: clipId, text: z.record(LanguageTag, z.string().max(500)), episode: z.number().int().min(1).max(200).default(1), by: z.enum(['owner', 'agent']).default('owner') }).strict(),
-    enabled: (st, a) => !st.project.cast?.some((c) => c.id === a.cast) ? 'Character not found.'
+    args: z.object({ cast: clipId, text: z.record(LanguageTag, z.string().max(500)), episode: z.number().int().min(1).max(200).default(1), scene: clipId.optional(), by: z.enum(['owner', 'agent']).default('owner') }).strict(),
+    enabled: (st, a) => !st.project.cast?.some((c) => c.id === a.cast) ? 'Character not found.' : a.scene && !st.project.scenes?.some((s) => s.id === a.scene) ? 'Scene not found.'
       : (st.project.lines?.length ?? 0) >= CAST_LIMITS.lines ? `A film has at most ${CAST_LIMITS.lines} lines.` : null,
     run: (d, a, x) => {
       const member = d.cast!.find((c) => c.id === a.cast)!;
       if (a.by === 'agent' && member.linesBy.kind !== 'agent') throw new EditError(`${member.name}'s lines are written by the owner.`);
-      const line = ScriptLine.parse({ id: x.id(), cast: a.cast, episode: a.episode, text: a.text, status: 'draft', by: a.by });
+      const line = ScriptLine.parse({ id: x.id(), cast: a.cast, episode: d.scenes?.find((s) => s.id === a.scene)?.episode ?? a.episode, ...(a.scene ? { scene: a.scene } : {}), text: a.text, status: 'draft', by: a.by });
       d.lines = [...(d.lines ?? []), line]; return line.id;
     },
   },
   {
     id: 'line.set', label: 'Change line', group: 'Caption', journal: true,
-    args: z.object({ line: clipId, text: z.record(LanguageTag, z.string().max(500)).optional(), episode: z.number().int().min(1).max(200).optional(), by: z.enum(['owner', 'agent']).default('owner') }).strict(),
+    args: z.object({ line: clipId, text: z.record(LanguageTag, z.string().max(500)).optional(), episode: z.number().int().min(1).max(200).optional(), scene: clipId.nullable().optional(), by: z.enum(['owner', 'agent']).default('owner') }).strict(),
     run: (d, a) => {
       const line = d.lines?.find((l) => l.id === a.line);
       if (!line) throw new EditError('Line not found.');
       const member = d.cast?.find((c) => c.id === line.cast);
       if (a.by === 'agent' && member?.linesBy.kind !== 'agent') throw new EditError(`${member?.name ?? 'This character'}'s lines are written by the owner.`);
       if (a.text) line.text = { ...line.text, ...a.text };
-      if (a.episode) line.episode = a.episode;
+      if (a.episode) { line.episode = a.episode; if (d.scenes?.find((s) => s.id === line.scene)?.episode !== a.episode) delete line.scene; }
+      if (a.scene === null) delete line.scene;
+      else if (a.scene) {
+        const scene = d.scenes?.find((s) => s.id === a.scene);
+        if (!scene) throw new EditError('Scene not found.');
+        line.scene = scene.id; line.episode = scene.episode;
+      }
       // An agent's change needs the owner's approval again; the owner's own edit keeps the status.
       if (a.by === 'agent') { line.status = 'draft'; line.by = 'agent'; }
     },
@@ -639,7 +674,7 @@ export const COMMANDS: CommandSpec[] = [
   {
     id: 'scene.add', label: (a: { name?: string }) => `Add scene ${a.name ?? ''}`.trim(), group: 'Project', journal: true,
     args: Scene.omit({ id: true }).partial({ place: true, when: true, instructions: true, who: true, shots: true, spots: true, sound: true, episode: true }).strict(),
-    enabled: (st) => (st.project.scenes?.length ?? 0) >= SCENE_LIMITS.scenes ? `A film has at most ${SCENE_LIMITS.scenes} scenes.` : null,
+    enabled: (st, a) => sceneRoom(st.project, a.episode ?? 1, 1),
     run: (d, a, x) => {
       const scene = Scene.parse({ place: '', when: '', instructions: '', who: [], shots: [], spots: [], sound: DEFAULT_SCENE_SOUND, ...a, id: x.id() });
       checkSceneRefs(d, scene); d.scenes = [...(d.scenes ?? []), scene]; return scene.id;
@@ -652,12 +687,17 @@ export const COMMANDS: CommandSpec[] = [
       const { scene: sceneId, sound, ...patch } = a, scene = d.scenes?.find((s) => s.id === sceneId);
       if (!scene) throw new EditError('Scene not found.');
       const next = Scene.parse({ ...scene, ...patch, sound: { ...scene.sound, ...sound } });
-      checkSceneRefs(d, next); Object.assign(scene, next);
+      checkSceneRefs(d, next);
+      if (next.episode !== scene.episode) {
+        const why = sceneRoom(d, next.episode, 1); if (why) throw new EditError(why);
+        for (const line of d.lines ?? []) if (line.scene === scene.id) line.episode = next.episode;
+      }
+      Object.assign(scene, next);
     },
   },
   {
     id: 'scene.move', label: 'Reorder scene', group: 'Project', journal: true,
-    args: z.object({ scene: clipId, index: z.number().int().min(0).max(SCENE_LIMITS.scenes) }).strict(),
+    args: z.object({ scene: clipId, index: z.number().int().min(0).max(SCENE_LIMITS.all) }).strict(),
     run: (d, a) => { const list = d.scenes ?? [], at = list.findIndex((s) => s.id === a.scene); if (at < 0) throw new EditError('Scene not found.');
       const [scene] = list.splice(at, 1); list.splice(Math.min(a.index, list.length), 0, scene!); },
   },
@@ -666,7 +706,7 @@ export const COMMANDS: CommandSpec[] = [
     args: z.object({ scene: clipId, confirm: z.boolean().default(false) }).strict(),
     enabled: (st, a) => { const scene = st.project.scenes?.find((s) => s.id === a.scene);
       return !scene ? 'Scene not found.' : scene.shots.length && !a.confirm ? 'This scene holds shots; send confirm: true (the recordings stay in Shots).' : null; },
-    run: (d, a) => { d.scenes = d.scenes!.filter((s) => s.id !== a.scene); },
+    run: (d, a) => { d.scenes = d.scenes!.filter((s) => s.id !== a.scene); for (const line of d.lines ?? []) if (line.scene === a.scene) delete line.scene; },
   },
   // Planned shots (board FL4): the written plan of a scene's shots, made before recording or generating.
   {
@@ -799,33 +839,64 @@ export const COMMANDS: CommandSpec[] = [
       d.takes = d.takes!.filter((t) => t.id !== a.take);
       for (const cue of d.draft) if (cue.audio === take.asset) delete cue.audio; },
   },
-  // Episodes (FILM-E1). Scenes carry their episode number (scene.episode = place in this list, from 1).
+  // Episodes of a series (FILM-E1) and chapters of a long film. Scenes carry the number of their part
+  // (scene.episode = place in this list, from 1). Each part has its own timeline; episode.open puts one on the table.
   {
     id: 'episode.add', label: (a: { title?: string }) => `Add episode ${a.title ?? ''}`.trim(), group: 'Project', journal: true,
-    args: Episode.omit({ id: true }).partial({ outline: true, cast: true }).strict(),
-    enabled: (st) => (st.project.episodes?.length ?? 0) >= 200 ? 'A series has at most 200 episodes.' : null,
-    run: (d, a, x) => { const ep = Episode.parse({ outline: '', cast: [], ...a, id: x.id() }); checkCast(d, ep.cast); d.episodes = [...(d.episodes ?? []), ep]; return ep.id; },
+    args: Episode.omit({ id: true, timeline: true }).partial({ outline: true, cast: true }).strict(),
+    enabled: (st) => (st.project.episodes?.length ?? 0) >= WORK_LIMITS.episodes ? `A work has at most ${WORK_LIMITS.episodes} episodes or chapters.` : null,
+    run: (d, a, x) => { const ep = Episode.parse({ outline: '', cast: [], ...a, id: x.id() }); checkCast(d, ep.cast);
+      insertPart(d, ep, seasonEnd(d, ep.season ?? 1)); if (d.episodes!.length === 1) d.open = ep.id; return ep.id; },
   },
   {
     id: 'episode.set', label: 'Episode settings', group: 'Project', journal: true,
-    args: Episode.omit({ id: true }).partial().extend({ episode: clipId }).strict(),
+    args: Episode.omit({ id: true, timeline: true }).partial().extend({ episode: clipId }).strict(),
     run: (d, a) => { const { episode, ...patch } = a, ep = d.episodes?.find((e) => e.id === episode); if (!ep) throw new EditError('Episode not found.');
-      const next = Episode.parse({ ...ep, ...patch }); checkCast(d, next.cast); Object.assign(ep, next); },
+      const { timeline, ...plain } = ep, next = Episode.parse({ ...plain, ...patch }); checkCast(d, next.cast);
+      const moved = (next.season ?? 1) !== (ep.season ?? 1);
+      if (moved) movePart(d, ep.id, seasonEnd({ ...d, episodes: d.episodes!.filter((e) => e !== ep) }, next.season ?? 1));
+      Object.assign(ep, next, timeline ? { timeline } : {}); },
+  },
+  {
+    id: 'episode.open', label: 'Open episode', group: 'Project', journal: true, quiet: true,
+    args: z.object({ episode: clipId }).strict(),
+    enabled: (st, a) => st.project.episodes?.some((e) => e.id === a.episode) ? null : 'Episode not found.',
+    run: (d, a) => openPartOf(d, a.episode),
+  },
+  {
+    id: 'episode.move', label: 'Reorder episode', group: 'Project', journal: true,
+    // `index` is the place among the episodes of the season it goes to, from 0.
+    args: z.object({ episode: clipId, index: z.number().int().min(0).max(WORK_LIMITS.episodes), season: Episode.shape.season }).strict(),
+    enabled: (st, a) => st.project.episodes?.some((e) => e.id === a.episode) ? null : 'Episode not found.',
+    run: (d, a) => {
+      const ep = d.episodes!.find((e) => e.id === a.episode)!, season = a.season ?? ep.season ?? 1;
+      const rest = d.episodes!.filter((e) => e !== ep), last = seasonEnd({ ...d, episodes: rest }, season), own = rest.filter((e) => (e.season ?? 1) === season).length;
+      movePart(d, ep.id, last - own + Math.min(a.index, own));
+      if (season !== (ep.season ?? 1)) ep.season = season;
+    },
+  },
+  {
+    // The length of a film (made in chapters when it is long), or the seasons, episodes and minutes of a series.
+    id: 'work.plan', label: 'Length and episodes', group: 'Project', journal: true,
+    args: z.object({ seconds: z.number().int().min(10).max(WORK_LIMITS.filmSeconds).optional(), seasons: z.number().int().min(1).max(WORK_LIMITS.seasons).optional(),
+      episodes: z.number().int().min(1).max(WORK_LIMITS.seasonEpisodes).optional() }).strict(),
+    enabled: (st, a) => !isSeries(st.project) ? (a.seasons || a.episodes ? 'Only a series has seasons and episodes.' : null)
+      : (a.seconds ?? 0) > WORK_LIMITS.partSeconds ? `An episode can last ${WORK_LIMITS.partSeconds / 60} minutes at most.` : null,
+    run: (d, a, x) => planWork(d, a, x.id),
   },
   {
     id: 'episode.remove', label: 'Delete episode', group: 'Project', journal: true,
     args: z.object({ episode: clipId, confirm: z.boolean().default(false) }).strict(),
     enabled: (st, a) => { const at = st.project.episodes?.findIndex((e) => e.id === a.episode) ?? -1;
-      return at < 0 ? 'Episode not found.' : !a.confirm && st.project.scenes?.some((s) => s.episode === at + 1) ? 'This episode has scenes; send confirm: true (its scenes move to episode 1).' : null; },
-    run: (d, a) => { const at = d.episodes!.findIndex((e) => e.id === a.episode) + 1;
-      d.episodes = d.episodes!.filter((e) => e.id !== a.episode);
-      for (const s of d.scenes ?? []) s.episode = s.episode === at ? 1 : s.episode > at ? s.episode - 1 : s.episode; },
+      return at < 0 ? 'Episode not found.' : !a.confirm && st.project.scenes?.some((s) => s.episode === at + 1) ? 'This episode has scenes; send confirm: true (its scenes move to episode 1).'
+        : !a.confirm && timelineLength(timelineOf(st.project, st.project.episodes![at]!)) && st.project.episodes!.length > 1 ? 'This episode has a timeline; send confirm: true (its recordings stay in Shots).' : null; },
+    run: (d, a) => dropPart(d, a.episode),
   },
   // AI director (FILM-E3). The owner starts a run in the Studio or an agent starts it through MCP; an agent claims
   // it and reports its steps. Approving a waiting step is the owner's (host-only); pause and stop are for both.
   {
     id: 'director.start', label: 'Start AI director', group: 'Project', journal: true,
-    args: DirectorRun.pick({ idea: true, kind: true, episodes: true, minutes: true, autonomy: true, category: true, world: true, look: true, skill: true }).strict(),
+    args: DirectorRun.pick({ idea: true, kind: true, seasons: true, episodes: true, minutes: true, autonomy: true, category: true, world: true, look: true, skill: true }).strict(),
     enabled: (st) => st.project.director && ['running', 'waiting_for_agent', 'paused'].includes(st.project.director.status) ? 'A director run is already going; stop it first.' : null,
     run: (d, a, x) => { d.director = DirectorRun.parse({ ...a, id: x.id(), status: 'waiting_for_agent', steps: [], started: Date.now() }); return d.director.id; },
   },
@@ -845,7 +916,8 @@ export const COMMANDS: CommandSpec[] = [
       // A step that waits for the owner or that the owner approved is the owner's; report a new step instead.
       if (existing && (existing.state === 'waiting' || existing.approved)) throw new EditError('That step waits for or has the owner\'s approval; report a new step.');
       // Autonomy: 'each' waits after every finished step; 'end' waits only when the agent says it is the last one (op 'finish').
-      const wait = a.state === 'done' && (run.autonomy === 'each' || (run.autonomy === 'end' && a.op === 'finish'));
+      // 'before_filming' waits when the scenes are written (op 'prepared') and at the end.
+      const wait = a.state === 'done' && (run.autonomy === 'each' || (run.autonomy !== 'auto' && a.op === 'finish') || (run.autonomy === 'before_filming' && a.op === 'prepared'));
       const state = wait ? 'waiting' as const : a.state;
       if (existing) Object.assign(existing, DirectorStep.parse({ ...existing, label: a.label, op: a.op, state, ...(a.note ? { note: a.note } : {}) }));
       else { if (last) throw new EditError('A director run has at most 100 steps.'); run.steps.push(DirectorStep.parse({ id: x.id(), label: a.label, op: a.op, state, ...(a.note ? { note: a.note } : {}) })); }
@@ -897,7 +969,7 @@ export const COMMANDS: CommandSpec[] = [
       const old = filmSettings(d), kept = old.moreSizes ?? [], more = [...new Set(a.more)].filter((s) => s !== a.main);
       // Framing is chosen against the main picture, so another main shape starts it again.
       const same = shapeOf(d.size) === a.main;
-      if (!same) d.tracks = fillFrame(d);
+      if (!same) { d.tracks = fillFrame(d); everyOtherPart(d, () => true, (view) => { view.tracks = fillFrame(view); }); }
       d.size = videoSize(a.main, a.quality ?? qualityOf(d.size));
       d.settings = FilmSettings.parse({ ...old, moreSizes: more.map((shape) => (same ? kept.find((s) => s.shape === shape) : undefined) ?? { shape }) });
     },
@@ -911,7 +983,7 @@ export const COMMANDS: CommandSpec[] = [
       if (!size) throw new EditError('Add this size with project.sizes first; the main size is not framed.');
       const { framing, shots, ...rest } = size, now = framingOf(d, a.size, a.clip);
       const next = { zoom: a.zoom ?? now.zoom, x: a.x ?? now.x, y: a.y ?? now.y };
-      const others = Object.fromEntries(Object.entries(shots ?? {}).filter(([id]) => id !== a.clip && d.tracks.some((t) => t.clips.some((c) => c.id === id))));
+      const others = Object.fromEntries(Object.entries(shots ?? {}).filter(([id]) => id !== a.clip && timelines(d).some((l) => l.tracks.some((t) => t.clips.some((c) => c.id === id)))));
       const own = a.clip && !a.reset ? { ...others, [a.clip]: next } : others;
       const whole = a.clip ? framing : a.reset ? undefined : next;
       d.settings = FilmSettings.parse({ ...settings, moreSizes: settings.moreSizes!.map((s) => s === size
@@ -946,7 +1018,31 @@ export const COMMANDS: CommandSpec[] = [
   {
     id: 'media.replace', label: 'Re-record shot', group: 'Project', journal: true, hostOnly: true,
     args: z.object({ media: clipId, asset: clipId, duration: z.number().int().min(0), camera: Media.shape.camera, cues: Media.shape.cues, hasSound: z.boolean().optional() }).strict(),
-    run: (d, a) => edit.replaceMedia(d, a.media, { asset: a.asset, duration: a.duration, camera: a.camera, cues: a.cues, hasSound: a.hasSound ?? false }),
+    run: (d, a) => {
+      const media = d.media.find((m) => m.id === a.media), before = media && takeOf(media), numbers = [media?.take ?? 1, ...(media?.takes ?? []).map((t) => t.take)];
+      swapTake(d, a.media, { asset: a.asset, duration: a.duration, camera: a.camera, cues: a.cues, hasSound: a.hasSound ?? false });
+      // The picture that was here stays as an earlier take, the newest nine of them.
+      if (media && before && before.asset !== a.asset) { media.takes = [...(media.takes ?? []), before].sort((x, y) => x.take - y.take).slice(-9); media.take = Math.max(...numbers) + 1; }
+    },
+  },
+  {
+    id: 'shot.take', label: 'Use this take', group: 'Project', journal: true,
+    args: z.object({ media: clipId, take: z.number().int().min(1).max(999) }).strict(),
+    run: (d, a) => {
+      const media = d.media.find((m) => m.id === a.media), next = media?.takes?.find((t) => t.take === a.take);
+      if (!media || !next) throw new EditError('Take not found.');
+      const before = takeOf(media), { take, ...recording } = next;
+      swapTake(d, media.id, { ...recording, hasSound: recording.hasSound ?? false });
+      media.takes = [...media.takes!.filter((t) => t !== next), before].sort((x, y) => x.take - y.take); media.take = take;
+    },
+  },
+  {
+    // Takes hold recordings, so only the person deletes one.
+    id: 'shot.take.remove', label: 'Delete take', group: 'Project', journal: true, hostOnly: true,
+    args: z.object({ media: clipId, take: z.number().int().min(1).max(999) }).strict(),
+    run: (d, a) => { const media = d.media.find((m) => m.id === a.media);
+      if (!media?.takes?.some((t) => t.take === a.take)) throw new EditError('Take not found.');
+      media.takes = media.takes.filter((t) => t.take !== a.take); if (!media.takes.length) delete media.takes; },
   },
   { id: 'select.set', label: 'Select', group: 'View', journal: false, args: z.object({ clips: ids }).strict(), run: () => undefined },
   { id: 'playhead.set', label: 'Move playhead', group: 'View', journal: false, args: z.object({ at: seconds }).strict(), run: () => undefined },
@@ -1028,7 +1124,7 @@ export const COMMANDS: CommandSpec[] = [
     run: (d, a, x) => {
       const media = d.media.find((m) => m.id === a.media)!, total = toSeconds(media.duration);
       const parts = stepsToScenes(media.screen!, total);
-      if ((d.scenes?.length ?? 0) + parts.length > SCENE_LIMITS.scenes) throw new EditError(`A film has at most ${SCENE_LIMITS.scenes} scenes.`);
+      const full = sceneRoom(d, a.episode, parts.length); if (full) throw new EditError(full);
       for (const other of d.scenes ?? []) other.shots = other.shots.filter((m) => m !== media.id);
       const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
       const made = parts.map((part, index) => Scene.parse({
@@ -1066,7 +1162,7 @@ export const COMMANDS: CommandSpec[] = [
     enabled: (st) => st.project.lesson ? 'This film already has a lesson; change it with lesson.set.' : null,
     run: (d, a, x) => {
       const kinds = a.parts ?? LOOK_PARTS[filmSettings(d).look ?? ''] ?? DEFAULT_LESSON_PARTS;
-      if ((d.scenes?.length ?? 0) + kinds.length > SCENE_LIMITS.scenes) throw new EditError(`A film has at most ${SCENE_LIMITS.scenes} scenes.`);
+      const full = sceneRoom(d, 1, kinds.length); if (full) throw new EditError(full);
       const parts: LessonPart[] = [];
       for (const kind of kinds) parts.push({ ...newPart(kind, a.lang, parts, x.id()), scene: x.id() });
       const { lang: _lang, parts: _parts, subjectName: name, ...rest } = a;
@@ -1091,7 +1187,7 @@ export const COMMANDS: CommandSpec[] = [
     enabled: (st) => !st.project.lesson ? 'This film has no lesson yet.' : st.project.lesson.parts.length >= LESSON_LIMITS.parts ? `A lesson has at most ${LESSON_LIMITS.parts} parts.` : null,
     run: (d, a, x) => {
       const lesson = lessonOf(d);
-      if ((d.scenes?.length ?? 0) >= SCENE_LIMITS.scenes) throw new EditError(`A film has at most ${SCENE_LIMITS.scenes} scenes.`);
+      const full = sceneRoom(d, 1, 1); if (full) throw new EditError(full);
       const part = { ...newPart(a.kind, a.lang, lesson.parts, x.id(), a.title, a.text), scene: x.id() };
       lesson.parts.splice(Math.min(a.index ?? lesson.parts.length, lesson.parts.length), 0, part);
       d.scenes = [...(d.scenes ?? []), partScene(part, part.scene)];
@@ -1152,7 +1248,7 @@ export const COMMANDS: CommandSpec[] = [
     args: z.object({ part: clipId, checked: z.boolean().default(true) }).strict(),
     run: (d, a) => { lessonPart(d, a.part).checked = a.checked; },
   },
-  { id: 'project.inspect', label: 'Inspect film', group: 'View', journal: false, args: z.object({}).strict(), run: (d) => describe(d) },
+  { id: 'project.inspect', label: 'Inspect film', group: 'View', journal: false, args: z.object({ episode: clipId.optional() }).strict(), run: (d, a) => describe(d, a) },
 ];
 
 /** True for commands only the studio itself may run (they carry recordings); MCP refuses them. */
@@ -1229,7 +1325,7 @@ export class FilmSession {
     try {
       const { state, result, label } = this.apply(this.state, id, rawArgs);
       if (id === 'edit.undo' || id === 'edit.redo' || id === 'history.goto') { this.changed(this); return { ok: true, result: label }; }
-      if (state.project !== this.state.project) this.history.record({ label, before: this.state.project, after: state.project, by: this.author, at: Date.now() });
+      if (state.project !== this.state.project && !this.specs.get(id)?.quiet) this.history.record({ label, before: this.state.project, after: state.project, by: this.author, at: Date.now() });
       this.state = state; this.changed(this);
       return { ok: true, result };
     } catch (error) { return { ok: false, reason: reasonOf(error) }; }
@@ -1309,6 +1405,6 @@ export class FilmSession {
     let result: unknown;
     const project = transact(state.project, (draft) => { result = spec.run(draft, args, context); });
     const alive = (c: string) => project.tracks.some((t) => t.clips.some((x) => x.id === c));
-    return { state: { ...state, project, selection: state.selection.filter(alive) }, result, label };
+    return { state: { ...state, project, selection: state.selection.filter(alive), playhead: project.open === state.project.open ? state.playhead : 0 }, result, label };
   }
 }

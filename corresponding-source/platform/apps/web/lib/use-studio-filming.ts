@@ -16,7 +16,7 @@ import { fitCaptureViewport } from './video-studio/capture-viewport';
 import { SceneSpeech } from './video-studio/scene-speech';
 import { CORE_ANIMATIONS } from '@genvr/core-library';
 import { outputSizes, storyParts, type VideoShape } from '@genvr/film';
-import { SCENE_ACTOR, SCENE_FX_ACTIONS, ownerStateChanged, describe as describeFilm, filmSettings, forExport, isHostOnly, languageStatus, sceneFxSteps, shakeOffset, subtitleLines, toSeconds, toSrt, toVtt, type FilmProject } from '@genvr/film';
+import { SCENE_ACTOR, SCENE_FX_ACTIONS, ownerStateChanged, describe as describeFilm, filmSettings, filmingWaits, forExport, isHostOnly, languageStatus, sceneFxSteps, shakeOffset, subtitleLines, toSeconds, toSrt, toVtt, type FilmProject } from '@genvr/film';
 import { checkTakeLength, cueToSeconds, validateCues, type SceneCue } from './video-studio/model';
 import { sceneSelection } from './video-studio/scene-selection';
 
@@ -136,7 +136,10 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
   /** FILM-C1: a new take joins the scene it was recorded for. */
   const joinScene = (sceneId: string | null | undefined, media: string | null) => {
     if (!sceneId || !media) return;
-    const result = latestStudio.current.run('scene.shot', { scene: sceneId, media });
+    const s = latestStudio.current, result = s.run('scene.shot', { scene: sceneId, media });
+    // A new take fills the scene's next planned shot, so the scene's state follows what is filmed.
+    const next = s.film.project.scenes?.find((x) => x.id === sceneId)?.plan?.find((p) => !p.shot);
+    if (result.ok && next) s.run('scene.plan.set', { scene: sceneId, plan: next.id, shot: media });
     if (!result.ok) report(`The shot was added, but not to the scene: ${result.reason}`);
   };
   /** The world's sound for a take (FILM-08), when the switch is on and the world has started its sound. */
@@ -546,6 +549,8 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         return reply({ result: { language: operation.language, format: operation.format, text: operation.format === 'vtt' ? toVtt(lines) : toSrt(lines) } });
       }
       case 'record': {
+        // The owner reads the scenes first when they asked for it.
+        const waits = filmingWaits(project); if (waits) throw new Error(waits);
         s.setWorkspace('shoot'); s.setPreviewing(false);
         await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); fresh();
         const canvas = container.current?.querySelector('canvas'); if (!canvas) throw new Error('World canvas unavailable.');
@@ -585,6 +590,9 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
       }
       case 'export': {
         // FILM-A3: one language per file, captions on the picture or none, the shot or the marked In/Out.
+        // One chapter or episode for each call; a whole long film is far over the size a tool answer may have.
+        if (operation.episode && operation.episode !== s.project.open && !s.project.episodes?.some((e) => e.id === operation.episode)) throw new Error('This episode or chapter does not exist; read them with project.inspect.');
+        const work = await s.partFilm(operation.episode), project = work.project; fresh();
         if (operation.range === 'marked' && !project.range) throw new Error('Mark In and Out first, or export the full film.');
         const chosen = forExport(project, { language: operation.language, captions: operation.captions });
         const clip = operation.shot_id ? clipShot(project, operation.shot_id).clip : null;
@@ -599,7 +607,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         s.setRendering(true);
         const resume = pauseForPlayback();
         try {
-          const blob = await render(chosen, s.snapshot().assets, canvas, signal, (seconds) => { if (current === epoch.current) report(`Exporting ${seconds.toFixed(1)} seconds…`); }, true, range?.from ?? 0, undefined, range);
+          const blob = await render(chosen, work.assets, canvas, signal, (seconds) => { if (current === epoch.current) report(`Exporting ${seconds.toFixed(1)} seconds…`); }, true, range?.from ?? 0, undefined, range);
           fresh(); if (!blob || blob.size > 40 * 1024 * 1024) throw new Error('Export exceeds the 40 MB MCP artifact limit.'); report('Film exported with its timeline audio.'); return blob;
         } finally { resume(); if (identity === latestStudio.current.identity) latestStudio.current.setRendering(false); }
       }
@@ -609,6 +617,10 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     timeline = false, replace?: string, cues: SceneCue[] = [], manual = false) => {
     if (localBusy.current || remoteBusy.current || latestStudio.current.isRendering()) return;
     const canvas = container.current?.querySelector('canvas'); if (!canvas) return;
+    if (kind === 'video' && timeline && !replace) {
+      const again = sceneSelection.again();
+      if (again && latestStudio.current.snapshot().project.tracks.some((t) => t.clips.some((c) => c.id === again))) replace = again;
+    }
     localBusy.current = true; setBusy(true); prepare(); const current = epoch.current;
     let fallbackMessage: string | undefined;
     let live: ReturnType<typeof liveTake> = null, restoreSceneSound = () => {};
@@ -642,6 +654,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
           const duration = await mediaDuration(blob, abort.current.signal);
           if (current !== epoch.current) return;
           checkTakeLength(duration, elapsed);
+          sceneSelection.setAgain(null);
           joinScene(sceneId, studio.addRecording(blob, duration, rig.current.settings, replace, cues, !!sound?.getAudioTracks().length));
           stopped?.place(() => shotStart(replace));
           if (!replace) addSceneFx(cues);

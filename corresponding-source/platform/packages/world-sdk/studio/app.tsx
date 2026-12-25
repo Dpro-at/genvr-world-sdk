@@ -50,9 +50,9 @@ import { openAvatarTab } from '../../../apps/web/components/studio/character-edi
 import { createChatStore, sameContext, type StudioChatOptions, type StudioChatStore, type StudioContext } from '../../../apps/web/lib/studio-chat';
 import { setPlatformEnabled } from '../../../apps/web/lib/api';
 import { useStudioFilming } from '../../../apps/web/lib/use-studio-filming';
-import { storage as saveFilm } from '../../../apps/web/lib/video-studio/storage';
-import { emptyFilm, filmSettings, migrate, readFilmFile, type FilmLook } from '@genvr/film';
-import { browserStudioStorage, createLabProject, myLabId, createStudioProject, importStudioProject, readStudioProject, STUDIO_PROJECT_BYTES, type StudioProject, type StudioStorage } from '../src/studio-project';
+import { keepMediaIn, storage as saveFilm } from '../../../apps/web/lib/video-studio/storage';
+import { emptyFilm, filmSettings, migrate, readFilmFile, toSeconds, workLength, type FilmLook } from '@genvr/film';
+import { browserStudioStorage, createLabProject, myLabId, createStudioProject, importStudioProject, readStudioProject, withEmptyGround, STUDIO_PROJECT_BYTES, type StudioProject, type StudioStorage } from '../src/studio-project';
 import { syncStudioAgents, type StudioAgent } from '../src/studio-agents';
 import type { StoreEntry } from '../../../apps/web/lib/store-items';
 import { StudioSaveQueue, flushStudioClose } from '../src/studio-save';
@@ -264,7 +264,7 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose, star
   // Film settings › Film or Series also decides where the host lists this work.
   // The list also shows its look, length and episodes.
   const film = filming.studio.ready ? filming.studio.project : null, set = film ? filmSettings(film) : null;
-  const filmKind = set?.kind, filmLook = set?.look ?? '', filmSeconds = film ? Math.round(filming.studio.length) : 0, filmEpisodes = film?.episodes?.length ?? 0;
+  const filmKind = set?.kind, filmLook = set?.look ?? '', filmSeconds = film ? Math.round(toSeconds(workLength(film))) : 0, filmEpisodes = film && set?.kind === 'series' ? film.episodes?.length ?? 0 : 0;
   useEffect(() => {
     const now = project.current; if (!filmKind || !now.kind || now.kind === 'game') return;
     const filmInfo = { look: filmLook, seconds: filmSeconds, episodes: filmEpisodes };
@@ -569,6 +569,8 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose, star
 function App({ options, beforeClose }: { options: MountedOptions; beforeClose: BeforeClose }) {
   const [storage] = useState(() => options.storage ?? browserStudioStorage());
   const [project, setProject] = useState<StudioProject | null>(null), [recent, setRecent] = useState<Array<{ id: string; title: string }>>([]);
+  // An empty place opens on light squares; the object stays the same while this work is open.
+  const shown = useMemo(() => project && withEmptyGround(project), [project]);
   const [error, setError] = useState<string | null>(null), picker = useRef<HTMLInputElement>(null);
   const refresh = () => { void storage.list().then(setRecent).catch(error => setError(message(error))); };
   useEffect(() => { refresh(); const id=new URLSearchParams(window.location.search).get('project')??options.initialProjectId; if(id)void open(id); else if(options.openLab)void openMyLab().catch(error => setError(message(error))); }, []);
@@ -642,7 +644,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
     // Cancel opens the film without a lesson; the lesson can be planned later in Story.
     return <div className="min-h-dvh bg-paper text-ink"><NewLessonDialog look={lessonLook} busy={planning} error={error} onPlan={setup => void plan(setup)} onCancel={() => void plan()} /></div>;
   }
-  return project ? <Editor key={project.id} initial={project} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id || project.kind === 'film' || project.kind === 'series'} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
+  return project && shown ? <Editor key={project.id} initial={shown} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id || project.kind === 'film' || project.kind === 'series'} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
     openOther={async id => { if (id) { setProject(await storage.read(id)); return; } setProject(await makeLab()); }} /> : options.onHome && (!options.showCreateFlow || options.initialProjectId || options.openLab) ? <div className="min-h-dvh bg-paper text-ink">{error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}</div> : <div className="min-h-dvh bg-paper text-ink">
     <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-ink/10 bg-surface px-4 py-2">
       <strong>Genvr Studio</strong>
@@ -690,6 +692,7 @@ export function mountStudio(container: HTMLElement, options: StudioOptions = {})
   const chatStore = options.chat ? createChatStore(options.chat) : undefined;
   const mountedOptions: MountedOptions = { ...options, userLibrary: options.userLibrary ?? { scope: 'genvr-user-library' }, liveBridge: options.liveBridge ?? liveStudioOptions(), ...(chatStore ? { chatStore } : {}) };
   const restoreMotions = options.motionLibrary ? registerAvatarMotionLibrary(options.motionLibrary) : undefined;
+  keepMediaIn(options.recordings ?? null);
   const restore = setPlatformEnabled(false), root = createRoot(container);
   const beforeClose: BeforeClose = { current: async () => true };
   root.render(<App options={mountedOptions} beforeClose={beforeClose} />);
@@ -697,7 +700,7 @@ export function mountStudio(container: HTMLElement, options: StudioOptions = {})
     /** Board W1: what the host's chat shows now (its folder, who answers); needs the chat option. */
     chatBeside: true as const,
     setChat(info: unknown) { if (!chatStore) throw new Error('Mount the Studio with the chat option first.'); chatStore.set(info); },
-    async dispose() { if (!(await beforeClose.current())) return false; root.unmount(); restoreMotions?.(); restore(); mounted = false; return true; } };
+    async dispose() { if (!(await beforeClose.current())) return false; root.unmount(); keepMediaIn(null); restoreMotions?.(); restore(); mounted = false; return true; } };
 }
 
 

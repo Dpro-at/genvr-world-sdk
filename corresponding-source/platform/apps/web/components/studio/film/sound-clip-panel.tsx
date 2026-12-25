@@ -99,7 +99,7 @@ export function SoundClipPanel({ filming, clipId, onClose }: { filming: StudioFi
       <div className="grid grid-cols-3 gap-1">
         <DragNumber label="In" value={sourceIn} min={0} max={Math.max(0, sourceOut - 0.05)} step={0.01} width="w-full" disabled={off} commit={(v) => place({ sourceIn: v })} />
         <DragNumber label="Out" value={sourceOut} min={sourceIn + 0.05} max={mediaSeconds} step={0.01} width="w-full" disabled={off} commit={(v) => place({ sourceOut: v })} />
-        <DragNumber label="At" value={start} min={0} max={180} step={0.01} width="w-full" disabled={off} title="Starts at, on the timeline" commit={(v) => place({ start: v })} />
+        <DragNumber label="At" value={start} min={0} max={3600} step={0.01} width="w-full" disabled={off} title="Starts at, on the timeline" commit={(v) => place({ start: v })} />
       </div>
       <div className="flex items-center gap-1 text-[11px] text-ink/55">
         <span className="flex-1">Source {secs(mediaSeconds)} · used {secs(length)}</span>

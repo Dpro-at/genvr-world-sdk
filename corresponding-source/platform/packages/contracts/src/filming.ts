@@ -88,12 +88,12 @@ export const FilmStudioOperation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('command'), id: commandId, args: z.record(z.string(), z.unknown()).default({}) }).strict(),
   z.object({ kind: z.literal('batch'), steps: z.array(FilmStudioStep).min(1).max(100), label: z.string().max(80).optional(),
     atomic: z.boolean().default(true) }).strict(),
-  z.object({ kind: z.literal('frame'), at: z.number().finite().min(0).max(180),
+  z.object({ kind: z.literal('frame'), at: z.number().finite().min(0).max(3600),
     width: z.number().int().min(160).max(1920).default(1280), height: z.number().int().min(90).max(1920).default(720),
     /** One of the film's sizes at half its pixels, instead of `width` and `height`: check its framing before exporting. */
     size: VideoShape.optional() }).strict(),
   z.object({ kind: z.literal('trim'), shot_id: studioId, in: z.number().finite().min(0).max(180), out: z.number().finite().min(0).max(180) }).strict(),
-  z.object({ kind: z.literal('split'), shot_id: studioId, at: z.number().finite().min(0).max(180) }).strict(),
+  z.object({ kind: z.literal('split'), shot_id: studioId, at: z.number().finite().min(0).max(3600) }).strict(),
   z.object({ kind: z.literal('move'), shot_id: studioId, delta: z.number().int().min(-60).max(60) }).strict(),
   z.object({ kind: z.literal('remove'), shot_id: studioId }).strict(),
   z.object({ kind: z.literal('cues'), shot_id: studioId.optional(), cues: z.array(FilmSceneCue).max(30) }).strict(),
@@ -122,12 +122,13 @@ export const FilmStudioOperation = z.discriminatedUnion('kind', [
    * Export (FILM-A3): the whole film, one shot, or the marked In/Out range; up to 4K. `language` keeps only that
    * language's captions and voice track (one file per language: call once per language); `captions` none hides
    * every caption track. `size` makes one of the film's own sizes (settings `moreSizes`, framed from the main one)
-   * instead of `width` and `height`; `part` makes one numbered part of a film made as stories.
+   * instead of `width` and `height`; `part` makes one numbered part of a film made as stories. `episode` exports
+   * another episode or chapter than the open one (its id); it is not opened.
    */
   z.object({ kind: z.literal('export'), shot_id: studioId.optional(), range: z.enum(['film', 'marked']).optional(),
     width: z.number().int().min(320).max(3840).default(1280), height: z.number().int().min(240).max(VIDEO_SIDE.max).default(720),
     language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/).optional(), captions: z.enum(['picture', 'none']).default('picture'),
-    size: VideoShape.optional(), part: z.number().int().min(1).max(200).optional() }).strict(),
+    size: VideoShape.optional(), part: z.number().int().min(1).max(200).optional(), episode: studioId.optional() }).strict(),
   /**
    * Languages (FILM-B3): make what Film settings asks for but the film lacks — captions (from the film's voice) and,
    * for languages set to text + voice, the dubbed voice. `languages` limits it; absent: every language with a gap.

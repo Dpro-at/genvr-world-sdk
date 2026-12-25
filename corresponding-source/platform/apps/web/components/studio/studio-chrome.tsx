@@ -11,7 +11,7 @@ import { recipeLook } from '@genvr/contracts';
 import type { PlayDevice } from '@genvr/contracts';
 import type { GenvrRuntime, ToolStatus } from '@genvr/runtime';
 import { Share2, Mic, Camera, Users, Focus, Lightbulb, Circle, Globe, Play, Redo2, Square, Undo2, type LucideIcon, Settings2, Volume2, VolumeX } from 'lucide-react';
-import { useEffect, type ReactNode, type RefObject, useRef } from 'react';
+import { useEffect, type ReactNode, type RefObject, useRef, useSyncExternalStore } from 'react';
 import { toolsFor } from '../build-panel';
 import { ThemeToggle } from '../theme-toggle';
 import { ConsolePanel, type LogEntry } from './console-panel';
@@ -33,7 +33,7 @@ import { GenvrMark } from '../genvr-mark';
 import { FilmingPanel } from './filming-panel';
 import { RecordingBar, RecordingFrame } from './film/recording-bar';
 import { WorkflowView } from './film/workflow-view';
-import { useWorkflowOpen } from '../../lib/video-studio/scene-selection';
+import { sceneSelection, useWorkflowOpen } from '../../lib/video-studio/scene-selection';
 import { StoryPanel } from './story-panel';
 import type { StudioFilming } from '../../lib/use-studio-filming';
 import { VideoEditor, VideoSceneInspector } from './video-editor';
@@ -284,6 +284,12 @@ export function StudioChrome({
     return () => window.removeEventListener('keydown', onKey);
   }, [tab, testing, runtime, character]);
   const workflowOpen = useWorkflowOpen();
+  // A scene page asks for more details: show the Scene inspector tab, wherever it is docked.
+  const wantsDetails = useSyncExternalStore(sceneSelection.subscribe, sceneSelection.details, () => 0), seenDetails = useRef(wantsDetails);
+  useEffect(() => {
+    if (wantsDetails === seenDetails.current) return;
+    seenDetails.current = wantsDetails; onLayout(movePanel(layout, 'properties', layout.docks.properties));
+  }, [wantsDetails]);
   useEffect(()=>{onCharacter?.(character);},[character]);
   useEffect(() => host.characterBody?.(body => character.change(recipe => ({ ...recipe, body }))), [host.characterBody]);
   useEffect(() => { host.characterRecipe?.(character.recipe); }, [character.recipe, host.characterRecipe]);

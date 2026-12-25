@@ -22,9 +22,19 @@ export const StudioProject = z.object({
   /** The choices a film or series starts with; the Studio prepares the film from them once. */
   film: FilmStart.optional(),
   /** What a host's list shows of the film without reading it: its look, length and number of episodes. */
-  filmInfo: z.object({ look: z.string().max(40), seconds: z.number().int().min(0).max(3600), episodes: z.number().int().min(0).max(1000) }).strict().optional(),
+  filmInfo: z.object({ look: z.string().max(40), seconds: z.number().int().min(0).max(720_000), episodes: z.number().int().min(0).max(1000) }).strict().optional(),
 }).strict();
 export type StudioProject = z.infer<typeof StudioProject>;
+
+/**
+ * An empty place shows light squares, not a green field. Works made before that open with them
+ * too, as long as nobody built, painted or shaped anything there.
+ */
+export function withEmptyGround(project: StudioProject): StudioProject {
+  const { world } = project, ground = getGround('baseplate');
+  if (!ground || world.voxels || world.style.base === 'realistic' || world.instances.length || world.roads.length || world.environment.water.length || world.environment.rivers.length || world.terrain.world || Object.keys(world.terrain.materials ?? {}).length || project.terrainChunks.length) return project;
+  return { ...project, world: { ...world, terrain: { ...world.terrain, materials: { '0': groundRef(ground) } } } };
+}
 
 /** Local snapshots never enter the platform's format-1 command-journal import API. */
 export function readStudioProject(input: unknown): StudioProject {
@@ -87,7 +97,7 @@ export function createStudioProject(style: Style, kind: WorldSeed['kind'] | 'emp
   if (!supportsWorldStarter(style, kind)) throw new Error(`The ${kind} starter is not available for ${style}. Choose a supported world type.`);
   const seed = crypto.getRandomValues(new Uint32Array(1))[0]! & 0x7fffffff;
   const world = style === 'realistic' && kind !== 'empty' && kind !== 'small' ? { seed, kind, generator: WORLD_GENERATOR } : undefined;
-  const baseplate = style === 'realistic' && kind === 'empty', ground = getGround('baseplate');
+  const baseplate = style !== 'voxel' && kind === 'empty', ground = getGround('baseplate');
   const doc = WorldDocument.parse({ schemaVersion: 1, experienceId: `local-${crypto.randomUUID()}`, version: 0,
     style: baseplate ? { base: style, grass: { on: false, density: 1 }, snowLine: null, autoRock: false } : { base: style },
     sizeTier, access: { mode: 'private' }, environment: { sky: { preset: 'day' }, weather: { preset: 'clear' } },

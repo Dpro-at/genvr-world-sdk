@@ -1,15 +1,19 @@
 import { z } from 'zod';
-import { FilmCamera, FilmCueVoice, StoryPartSeconds, VIDEO_SIDE, VideoShape } from '@genvr/contracts';
+import { FilmCamera, FilmCueVoice, StoryPartSeconds, VIDEO_SIDE, VideoShape, WORK_LIMITS } from '@genvr/contracts';
 import { LookId } from './looks.js';
 import { FilmScreen, MediaScreen } from './screen.js';
 import { Lesson } from './lesson.js';
 
-/** Limits stay as in the first Studio Filming version until the owner raises them (FILM-02 plan, question 1). */
+/** Limits of one timeline (`filmSeconds`, tracks, clips) and of the whole work (`media`); `mediaBytes` is one recording or imported file. */
 export const LIMITS = {
-  filmSeconds: 180,
-  mediaBytes: 128 * 1024 * 1024,
-  media: 120,
-  clipsPerTrack: 200,
+  filmSeconds: WORK_LIMITS.partSeconds,
+  /** One recording (a take) and the cues inside it. */
+  takeSeconds: 180,
+  mediaBytes: 2 * 1024 * 1024 * 1024,
+  /** A project file is put together in memory; a longer work is kept in its folder instead. */
+  fileBytes: 1536 * 1024 * 1024,
+  media: 4000,
+  clipsPerTrack: 2000,
   tracksPerKind: 8,
   cues: 30,
   markers: 100,
@@ -50,6 +54,10 @@ export const Media = z.object({
   /** A screen recording from Girru (FL7): its device, pointer track and steps. */
   screen: MediaScreen.optional(),
   picture: MediaPicture.optional(),
+  /** Which take this is (absent: the first), and the other takes of the same shot; the one here is the one in use. */
+  take: z.number().int().min(1).max(999).optional(),
+  takes: z.array(z.object({ take: z.number().int().min(1).max(999), asset: id, duration: tick, camera: FilmCamera.nullable(),
+    cues: z.array(SceneCue).max(LIMITS.cues), hasSound: z.boolean().optional() }).strict()).max(9).optional(),
 }).strict();
 export type Media = z.infer<typeof Media>;
 
@@ -171,13 +179,15 @@ export const FilmSettings = z.object({
   caption: z.object({ size: z.enum(['small', 'medium', 'large']), place: z.enum(['bottom', 'top']), inExport: z.boolean() }).strict(),
   titles: z.object({ intro: z.boolean(), episodeCard: z.boolean(), credits: z.boolean(), creditsText: z.string().max(2000) }).strict(),
   /** How much the AI director decides alone. */
-  director: z.object({ autonomy: z.enum(['auto', 'end', 'each']) }).strict(),
+  director: z.object({ autonomy: z.enum(['auto', 'end', 'each', 'before_filming']) }).strict(),
   /** The film's look (see `FILM_LOOKS`): how its pictures, motion and voices are made. Absent or '': none chosen. */
   look: LookId.optional(),
   /** Sizes made beside the main one (`size`), one file each. */
   moreSizes: z.array(MoreSize).max(5).refine((rows) => new Set(rows.map((r) => r.shape)).size === rows.length, 'Each size only once.').optional(),
   /** Made as stories: the film is cut into parts of at most `seconds`; `cuts` are the cuts a person moved. */
   stories: z.object({ seconds: StoryPartSeconds, cuts: z.array(tick).max(200) }).strict().optional(),
+  /** The planned length of a film without chapters, in seconds. */
+  seconds: z.number().int().min(1).max(WORK_LIMITS.filmSeconds).optional(),
 }).strict();
 export type FilmSettings = z.infer<typeof FilmSettings>;
 export const DEFAULT_FILM_SETTINGS: FilmSettings = {
@@ -213,6 +223,8 @@ export type CastMember = z.infer<typeof CastMember>;
 /** One line of the script (FILM-B2): words per language, written by the owner or an agent, approved only by the owner. */
 export const ScriptLine = z.object({
   id, cast: id, episode: z.number().int().min(1).max(200).default(1),
+  /** The scene it is said in. Absent on older lines: they belong to their character and episode only. */
+  scene: id.optional(),
   text: z.record(LanguageTag, z.string().max(500)),
   status: z.enum(['draft', 'approved']), by: z.enum(['owner', 'agent']),
   /** Set by the owner's approval and never cleared by an agent: a once-approved line stays the owner's to delete. */
@@ -222,7 +234,7 @@ export const ScriptLine = z.object({
 }).strict();
 export type ScriptLine = z.infer<typeof ScriptLine>;
 
-export const CAST_LIMITS = { cast: 40, lines: 500 } as const;
+export const CAST_LIMITS = { cast: 40, lines: 10000 } as const;
 
 /** A named spot of a scene (FILM-C1): cues can start at or walk to it, so an agent can use exact places. */
 export const NamedSpot = z.object({ name: z.string().min(1).max(40), x: z.number().finite().min(-100000).max(100000), z: z.number().finite().min(-100000).max(100000) }).strict();
@@ -251,6 +263,8 @@ export const Scene = z.object({
   episode: z.number().int().min(1).max(200).default(1),
   /** Board FL4: the scene's planned shots in story order, before they are recorded or generated. */
   plan: z.array(PlannedShot).max(50).optional(),
+  /** Preparations this scene does not need, e.g. no people and no voices in a landscape. */
+  skip: z.array(z.enum(['text', 'cast', 'voices', 'place', 'camera'])).max(5).optional(),
 }).strict();
 export type Scene = z.infer<typeof Scene>;
 /**
@@ -265,7 +279,7 @@ export const ShotLink = z.object({
   look: z.enum(['cut', 'blur', 'fade', 'old_film']),
 }).strict();
 export type ShotLink = z.infer<typeof ShotLink>;
-export const SCENE_LIMITS = { scenes: 60, links: 200 } as const;
+export const SCENE_LIMITS = { /** In one episode or chapter. */ scenes: 60, /** In the whole work. */ all: 3000, links: 2000 } as const;
 
 /**
  * AI suggests / by hand (FILM-D1, boards 17–19): the owner asks for a suggestion on a shot; an agent answers with
@@ -288,7 +302,13 @@ export const REVIEW_LIMITS = { requests: 100, suggestions: 200, takes: 300 } as 
 /** An episode of a series (FILM-E1, board 12): its number is its place in the list; scenes say which episode they are in. */
 export const Episode = z.object({ id, title: z.string().min(1).max(80), outline: z.string().max(4000),
   /** Characters in this episode (empty = everyone in the cast). */
-  cast: z.array(id).max(40) }).strict();
+  cast: z.array(id).max(40),
+  /** Series: its season; absent: season 1. */
+  season: z.number().int().min(1).max(WORK_LIMITS.seasons).optional(),
+  /** The planned length of this episode or chapter, seconds. */
+  seconds: z.number().int().min(1).max(WORK_LIMITS.partSeconds).optional(),
+  /** Its timeline while another one is open; the open one's is the film's own. */
+  timeline: z.lazy(() => StoredTimeline).optional() }).strict();
 export type Episode = z.infer<typeof Episode>;
 /**
  * A run of the AI director (FILM-E3, boards 10 and 11c). An agent connected through MCP does the work with the
@@ -305,8 +325,11 @@ export const FILM_CATEGORIES = ['short', 'film', 'series', 'tutorial', 'explaine
 export const DIRECTOR_SKILLS = ['explainer', 'tutorial', 'story'] as const;
 export const DirectorRun = z.object({
   id, idea: z.string().min(1).max(2000), kind: z.enum(['film', 'series']),
-  episodes: z.number().int().min(1).max(50), minutes: z.number().int().min(1).max(60),
-  autonomy: z.enum(['auto', 'end', 'each']),
+  /** A series: seasons, and episodes in each season. `minutes` is the length of the film, or of one episode. */
+  seasons: z.number().int().min(1).max(WORK_LIMITS.seasons).optional(),
+  episodes: z.number().int().min(1).max(WORK_LIMITS.seasonEpisodes), minutes: z.number().int().min(1).max(WORK_LIMITS.filmSeconds / 60),
+  /** `before_filming`: the scenes are written first and nothing is filmed before the owner approves them. */
+  autonomy: z.enum(['auto', 'end', 'each', 'before_filming']),
   status: z.enum(['waiting_for_agent', 'running', 'paused', 'stopped', 'done']),
   by: z.string().max(80).optional(), steps: z.array(DirectorStep).max(100), started: z.number().int().min(0),
   /** FL3b: where the film is listed, whether it is made in the place or as an empty film (`none`: from pictures, text
@@ -315,6 +338,22 @@ export const DirectorRun = z.object({
   look: LookId.optional(), skill: z.enum(DIRECTOR_SKILLS).optional(),
 }).strict();
 export type DirectorRun = z.infer<typeof DirectorRun>;
+
+/** What belongs to one timeline: one episode or chapter. */
+export const Timeline = z.object({
+  tracks: z.array(Track).max(LIMITS.tracksPerKind * 4), markers: z.array(Marker).max(LIMITS.markers), draft: z.array(SceneCue).max(LIMITS.cues),
+  range: z.object({ in: tick, out: tick }).strict().optional(), screen: FilmScreen.optional(),
+  /** The story cuts a person moved (`settings.stories.cuts`). */
+  cuts: z.array(tick).max(200).optional(),
+}).strict();
+export type Timeline = z.infer<typeof Timeline>;
+/** Stored timelines never change in place, so each one is read through only once, however many parts a work has. */
+const read = new WeakSet<object>();
+export const StoredTimeline: z.ZodType<Timeline> = z.custom<Timeline>().superRefine((value, context) => {
+  if (value && typeof value === 'object' && read.has(value)) return;
+  const result = Timeline.safeParse(value);
+  if (result.success) read.add(value as object); else for (const issue of result.error.issues.slice(0, 5)) context.addIssue({ code: 'custom', path: issue.path, message: issue.message });
+});
 
 export const FilmProject = z.object({
   version: z.literal(2),
@@ -339,14 +378,16 @@ export const FilmProject = z.object({
   cast: z.array(CastMember).max(CAST_LIMITS.cast).optional(),
   lines: z.array(ScriptLine).max(CAST_LIMITS.lines).optional(),
   /** Scenes (FILM-C1) and timed links between shots (FILM-C2). */
-  scenes: z.array(Scene).max(SCENE_LIMITS.scenes).optional(),
+  scenes: z.array(Scene).max(SCENE_LIMITS.all).optional(),
   links: z.array(ShotLink).max(SCENE_LIMITS.links).optional(),
   /** AI suggestions waiting for the owner (FILM-D1) and a person's voice takes (FILM-D3). */
   requests: z.array(SuggestionRequest).max(REVIEW_LIMITS.requests).optional(),
   suggestions: z.array(Suggestion).max(REVIEW_LIMITS.suggestions).optional(),
   takes: z.array(VoiceTake).max(REVIEW_LIMITS.takes).optional(),
-  /** Episodes of a series (FILM-E1) and the AI director's run (FILM-E3). */
-  episodes: z.array(Episode).max(200).optional(),
+  /** Episodes of a series (FILM-E1) or chapters of a long film; `open` is the one on the timeline. */
+  episodes: z.array(Episode).max(WORK_LIMITS.episodes).optional(),
+  open: id.optional(),
+  /** The AI director's run (FILM-E3). */
   director: DirectorRun.optional(),
   /** Screen films (FL7b): zooms on the film's clock, the pointer look and the device frame. */
   screen: FilmScreen.optional(),

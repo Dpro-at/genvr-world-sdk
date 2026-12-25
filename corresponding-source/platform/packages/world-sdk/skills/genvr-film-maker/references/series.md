@@ -1,7 +1,7 @@
 # Episodes and series
 
-Studio's Scene inspector has a **Production mode: Film / series**. A series is made of episodes; an
-episode is a sequence of scenes; a scene is one or more shots (takes) on the timeline.
+A series is made of seasons and episodes, a long film of chapters. An
+episode or chapter is a sequence of scenes; a scene is one or more shots (takes) on the timeline.
 
 ## Plan before filming
 
@@ -17,11 +17,13 @@ episode is a sequence of scenes; a scene is one or more shots (takes) on the tim
 3. Next scene: add a marker, then use `dialogue_track` with `append:true` and the scene's start.
 4. Transitions between scenes: Transitions workspace (`transition.add`); they may trim clips to make
    handles — check timing after adding.
-5. Export each episode as the full film; export single shots for review.
+5. Export each episode with its `episode` ID; export single shots for review.
+
+See [Long films, seasons and episodes](tools.md#project-and-story-commands) for the plan, the limits and how to change the open episode.
 
 ## Honest limits
 
-- Each project holds one timeline; a long series is easier as one project per episode.
+- One chapter or episode is open at a time. Keep a whole series in one project: it shares cast, voices and recordings.
 - Several independent imported cast members in one shot are not guaranteed; the reliable path is
   one acting avatar per take (My avatar), plus scene actors directed by cues.
 - Lip sync needs facial controls on the character; check before casting an imported rig.

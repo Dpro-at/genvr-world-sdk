@@ -20,3 +20,4 @@ export * from './looks.js';
 export * from './screen.js';
 export * from './lesson.js';
 export * from './outputs.js';
+export * from './parts.js';

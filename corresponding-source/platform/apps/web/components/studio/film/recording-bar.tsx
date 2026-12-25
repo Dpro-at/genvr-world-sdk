@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Camera, Circle, CircleDot, Globe, Square, Video } from 'lucide-react';
+import { Camera, Circle, CircleDot, Globe, RotateCcw, Square, Video, X } from 'lucide-react';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { SUBTITLE_LANGUAGES } from '../../../lib/video-studio/subtitles';
+import { sceneSelection, useFilmAgain } from '../../../lib/video-studio/scene-selection';
 import { ToolbarMenu } from '../toolbar-menu';
 import { record } from './record';
 import { DragNumber } from './drag-number';
@@ -37,6 +38,7 @@ export function RecordingBar({ filming }: { filming: StudioFilming }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+  const chosenAgain = useFilmAgain(), again = !!chosenAgain && studio.project.tracks.some((t) => t.clips.some((c) => c.id === chosenAgain));
   const languages = studio.project.tracks.filter((t) => t.kind === 'caption' && t.lang);
   const shown = languages.find((t) => !t.hidden)?.lang ?? null;
   const name = (code: string) => SUBTITLE_LANGUAGES.find((l) => l.code === code)?.native ?? code.toUpperCase();
@@ -56,6 +58,7 @@ export function RecordingBar({ filming }: { filming: StudioFilming }) {
     <button type="button" aria-label="Stop" disabled={!live} title={live ? 'Stop (Space)' : shot ? 'The shot stops by itself at its length' : 'Stop (Space)'}
       className={`${icon} border ${busy ? 'border-red-500/60 text-red-500' : 'border-ink/10 opacity-40'}`} onClick={stop}><Square className="size-3.5 fill-current" /></button>
     <button type="button" aria-label="Photo" disabled={blocked || busy} title="Photo (P)" className={`${icon} border border-ink/10`} onClick={photo}><Camera className="size-4" /></button>
+    {again && !busy ? <button type="button" className="inline-flex h-7 items-center gap-1.5 rounded-md bg-ink/10 px-2 text-xs font-semibold" title="The next recording is a new take of this shot. Click to film a new shot instead" onClick={() => sceneSelection.setAgain(null)}><RotateCcw className="size-3.5" />Filming again<X className="size-3" /></button> : null}
     {busy ? null : <DragNumber label="Take" value={limit} min={1} max={30} step={1} unit="s" width="w-24" disabled={filming.busy} commit={(v) => filming.setOutput({ ...filming.output, seconds: v })} />}
     <span className="mx-1 h-5 w-px bg-ink/15" />
     <ToolbarMenu label={shown ? shown.toUpperCase() : 'Language'} icon={Globe} closeOnAction>

@@ -20,8 +20,8 @@ export function ContextMenu({ at, items, close, title }: { at: { x: number; y: n
     ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
   }, [close]);
-  const x = Math.min(at.x, window.innerWidth - 230), y = Math.min(at.y, window.innerHeight - 40 - items.length * 30);
-  return createPortal(<div ref={ref} role="menu" className="fixed z-[100] w-56 rounded-lg border border-ink/15 bg-surface p-1 text-ink shadow-2xl" style={{ left: Math.max(4, x), top: Math.max(4, y) }}>
+  const x = Math.min(at.x, window.innerWidth - 230), y = Math.min(at.y, window.innerHeight - 40 - Math.min(items.length * 30, window.innerHeight * 0.8));
+  return createPortal(<div ref={ref} role="menu" className="fixed z-[100] max-h-[80vh] w-56 overflow-y-auto rounded-lg border border-ink/15 bg-surface p-1 text-ink shadow-2xl" style={{ left: Math.max(4, x), top: Math.max(4, y) }}>
     {title ? <div className="px-2 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink/50">{title}</div> : null}
     {items.map((item, i) => item === 'divider' ? <hr key={i} className="my-1 border-ink/10" />
       : <button key={i} type="button" role="menuitem" disabled={item.disabled} title={item.disabled ? item.why : undefined}

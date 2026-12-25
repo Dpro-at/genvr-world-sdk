@@ -43,7 +43,7 @@ function summary(key: SectionKey, s: Settings, sizes: OutputSize[]) {
     case 'film': return `${s.kind === 'series' ? 'Series' : 'Film'}${s.name ? ` · ${s.name}` : ''}`;
     case 'languages': return s.languages.length ? s.languages.map((l) => l.lang.toUpperCase()).join(' · ') : 'none yet';
     case 'story': return s.story ? `${s.story.slice(0, 26)}${s.story.length > 26 ? '…' : ''}` : 'empty';
-    case 'director': return { auto: 'Fully automatic', end: 'Check at the end', each: 'Each step' }[s.director.autonomy];
+    case 'director': return { auto: 'Fully automatic', end: 'Check at the end', each: 'Each step', before_filming: 'Ask before filming' }[s.director.autonomy];
     case 'video': return `${sizes.map((x) => shapeName(x.shape)).join(', ')}${s.stories ? ` · stories ${s.stories.seconds} s` : ''}`;
     case 'sound': return `World ${s.worldSound ? 'on' : 'off'} · room ${s.roomVoices ? 'on' : 'off'}`;
     case 'caption': return `${s.caption.size} · ${s.caption.place}${s.caption.inExport ? ' · in export' : ''}`;
@@ -128,7 +128,7 @@ export function FilmSettings({ filming, close }: { filming: StudioFilming; close
     director: <div className="space-y-3 text-xs">
       <div className="flex items-center gap-2 rounded-md border border-ink/10 p-2"><Bot className="size-3.5" /><span className="flex-1">{studio.project.director ? <>Run: <b>{studio.project.director.status.replace(/_/g, ' ')}</b>{studio.project.director.by ? ` · directed by ${studio.project.director.by} via MCP` : ''}</> : 'No run yet'}</span>
         <button type="button" className={button} onClick={() => setDirector(true)}>Open AI director</button></div>
-      <Segment label="Decides alone" value={s.director.autonomy} disabled={disabled} options={[['auto', 'Fully automatic'], ['end', 'Check at the end'], ['each', 'Each step']]} onChange={(autonomy) => set({ director: { autonomy } })} />
+      <Segment label="Decides alone" value={s.director.autonomy} disabled={disabled} options={[['auto', 'Fully automatic'], ['before_filming', 'Ask before filming'], ['end', 'Check at the end'], ['each', 'Each step']]} onChange={(autonomy) => set({ director: { autonomy } })} />
       <p className="flex items-center gap-1.5 text-ink/60"><Lock className="size-3.5" />Never publishes or shares alone.</p>
     </div>,
     video: <VideoSection filming={filming} disabled={disabled} />,

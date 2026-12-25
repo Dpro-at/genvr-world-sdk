@@ -79,6 +79,33 @@ export function stripOf(id: string, blob: Blob, duration: number): Promise<Strip
   return job;
 }
 
+const stills = new Map<string, Promise<string | null>>();
+/** One clear picture of a recording for scene cards, kept in this browser like the strips. */
+export function stillOf(id: string, blob: Blob): Promise<string | null> {
+  let job = stills.get(id);
+  if (!job) {
+    job = (async () => {
+      const kept = await cacheGet<Blob>(`still:${id}`), image = kept ?? await makeStill(blob);
+      if (!image) return null;
+      if (!kept) void cachePut(`still:${id}`, image);
+      return URL.createObjectURL(image);
+    })().catch(() => { stills.delete(id); return null; });
+    stills.set(id, job);
+  }
+  return job;
+}
+async function makeStill(blob: Blob): Promise<Blob | null> {
+  const url = URL.createObjectURL(blob), video = document.createElement('video');
+  video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = url;
+  try {
+    await new Promise<void>((resolve, reject) => { video.onloadeddata = () => resolve(); video.onerror = () => reject(new Error('unreadable')); });
+    await new Promise<void>((resolve) => { const done = () => { clearTimeout(timer); resolve(); }; const timer = setTimeout(done, 1500); video.onseeked = done; video.currentTime = Number.isFinite(video.duration) ? Math.min(0.5, video.duration / 3) : 0.5; });
+    const canvas = document.createElement('canvas'), width = 480; canvas.width = width; canvas.height = Math.round(width * (video.videoHeight || 9) / (video.videoWidth || 16));
+    canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+  } finally { video.removeAttribute('src'); video.load(); URL.revokeObjectURL(url); }
+}
+
 async function makeStrip(blob: Blob, duration: number): Promise<(Omit<Strip, 'url'> & { image: Blob }) | null> {
   const url = URL.createObjectURL(blob), video = document.createElement('video');
   video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = url;
