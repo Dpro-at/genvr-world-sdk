@@ -59,6 +59,8 @@ Example films and custom covers are separate assets. Without an example, a look 
 
 ## What was new in 0.3.0-preview.18
 
+- **Change the building of a company.** World › Building (and the tool `change_building`) gives the company's building one of eight shapes. Rooms, desks and departments stay, with what the owner put into them; one undo brings the old shape back.
+- **See the place as an agent.** Test world fills the window; the You menu (and the live tool `view_agent`) shows it through an agent's eyes or from behind, and W A S D walks as that agent. A host passes `onAgentChat` to open an agent's chat from the place.
 - **Set how a place is played from MCP.** The live Studio tool `place_play` reads or sets the open place's view (free 3D or side 2D), its side moves, the phone screen and the devices it is made for, with the same rules as Place settings; it is saved with the place and listed in `get_studio_capabilities`.
 - **Builds again from a clean checkout.** The assistant build copies its shared display runtime files, so the package build finds them.
 

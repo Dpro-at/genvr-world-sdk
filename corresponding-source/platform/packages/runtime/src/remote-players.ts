@@ -69,6 +69,7 @@ interface Remote {
   avatar: GenvrAvatar;
   animator: AvatarAnimator;
   tag: Sprite;
+  tagWidth: number;
   target: RemotePlayerState;
   /** The look the avatar was last built with. */
   look: string;
@@ -306,6 +307,7 @@ export class RemotePlayers {
       avatar,
       animator,
       tag,
+      tagWidth: tag.scale.x,
       target: { ...state },
       look: state.look ?? '',
       shown: state.clip,
@@ -418,8 +420,8 @@ export class RemotePlayers {
     this.#players.delete(id);
   }
 
-  /** Call every frame with the local player's position (for level of detail). */
-  update(dt: number, viewer?: { x: number; z: number }): void {
+  /** Call every frame with the local player's position (for level of detail); `eye` is the camera, for the size of the names. */
+  update(dt: number, viewer?: { x: number; z: number }, eye?: { x: number; y: number; z: number }): void {
     const k = 1 - Math.exp(-FOLLOW * dt);
     const riders = this.riders;
     // First everyone's reported pose, eased; seat 1 of an item moves the item there.
@@ -467,6 +469,9 @@ export class RemotePlayers {
       }
       const distance = viewer ? Math.hypot(root.position.x - viewer.x, root.position.z - viewer.z) : 0;
       remote.tag.visible = this.showNames && t.name !== '' && distance < LOD.hideTag;
+      // A name close to the camera gets smaller, so it never covers the view.
+      const close = eye ? Math.min(1, Math.max(0.2, Math.hypot(root.position.x - eye.x, root.position.y + NAME_TAG.y - eye.y, root.position.z - eye.z) / 6)) : 1;
+      remote.tag.scale.set(remote.tagWidth * close, NAME_TAG.height * close, 1);
       remote.avatar.setDetail(distance > LOD.liteBody ? 'lite' : 'full');
       remote.pending += dt;
       remote.frame += 1;

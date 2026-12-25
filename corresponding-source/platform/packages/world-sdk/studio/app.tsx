@@ -10,6 +10,8 @@ import { AvatarSpeechPlayer, type AvatarSpeechPlayback } from './avatar-speech-p
 import { VoicePanel } from './voice-panel';
 import { AvatarCatalogQuery } from '../src/avatar-catalog-query';
 import { placePlay } from '../src/place-play';
+import { ViewAgentArgs, agentMeant } from '../src/view-agent';
+import { BuildingNotice, noteBuilding } from '../../../apps/web/components/studio/company-building';
 import { hostFor } from '../../../apps/web/components/studio/assistant-panel';
 import { setLibraryDetails } from '../../../apps/web/lib/library-details';
 import { CORE_ANIMATIONS, LIBRARY } from '@genvr/core-library';
@@ -54,7 +56,8 @@ import { useStudioFilming } from '../../../apps/web/lib/use-studio-filming';
 import { keepMediaIn, storage as saveFilm } from '../../../apps/web/lib/video-studio/storage';
 import { emptyFilm, filmSettings, migrate, readFilmFile, toSeconds, workLength, type FilmLook } from '@genvr/film';
 import { browserStudioStorage, createLabProject, myLabId, createStudioProject, importStudioProject, readStudioProject, withEmptyGround, STUDIO_PROJECT_BYTES, type StudioProject, type StudioStorage } from '../src/studio-project';
-import { syncStudioAgents, type StudioAgent } from '../src/studio-agents';
+import { AGENT_PLAYER, agentLookOf, syncStudioAgents, type StudioAgent } from '../src/studio-agents';
+import { AgentView } from '../../../apps/web/components/agent-view';
 import { animalKind, filmCast } from '../../../apps/web/lib/video-studio/film-cast';
 import { FilmCastArgs } from '../src/film-cast';
 import { filmCastHost } from './film-cast-host';
@@ -78,6 +81,8 @@ export interface StudioOptions { sharing?: StudioSharing; /** Board M14: publish
   openLab?: boolean;
   /** A desktop host: the full editor (tabs, panels, Lab) in any window with a mouse, also when it is narrow. */
   desktopLayout?: boolean;
+  /** Opens the host's chat with one of its agents (the menu of an agent while testing). */
+  onAgentChat?: (agentId: string) => void;
   /** Open with this market item ready to place: the Items tab shows it (Add to a place… from a host's market). */
   placeItem?: string;
   /** A16: a host with its own voice settings (with `liveBridge`): the Avatar Voice tab becomes a picker of the shared voice library and this opens the host's voice settings. */
@@ -379,6 +384,11 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     void refresh(); const timer = setInterval(() => void refresh(), 5000);
     return () => { stopped = true; clearInterval(timer); };
   }, [ready]);
+  // Boards V1–V4: testing shows the world alone. The people to look through, in the order of their departments.
+  const wholeWorld = ready && testing && !preview.model && tab !== 'filming', [seeing, setSeeing] = useState(false);
+  const viewRows = useMemo(() => !wholeWorld ? [] : [...agentRows.current].sort((a, b) => (a.department ?? '').localeCompare(b.department ?? '') || Number(b.lead ?? false) - Number(a.lead ?? false) || a.name.localeCompare(b.name)).map(row => ({
+    id: AGENT_PLAYER + row.id, name: row.name, look: agentLookOf(row, localLooks.current), working: row.working ?? false, ...(row.department ? { note: row.department.charAt(0).toUpperCase() + row.department.slice(1).replace(/-/g, ' ') } : {}),
+  })), [wholeWorld, presentationAgents]);
   useEffect(() => { runtime.current?.setSimulating(testing); runtime.current?.setControlsEnabled(!settings); }, [testing, settings, ready]);
   useEffect(() => { runtime.current?.setAudioVolumes({ effects: layout.worldSounds ? 1 : 0, ambience: layout.worldSounds ? 1 : 0 }); }, [layout.worldSounds, ready]);
   useEffect(() => { runtime.current?.setPaused(!!preview.model); }, [preview.model, ready]);
@@ -432,6 +442,16 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     }
     // How the open place is played (Place settings); saved with the project like a change on the page.
     if (tool === 'place_play') { const { play, changed: moved } = placePlay(project.current.play, raw); if (moved) updateMetadata({ ...project.current, play }); return { play, saved: moved }; }
+    // Boards V2–V4: the owner sees the place as one of the agents, like the You menu.
+    if (tool === 'view_agent') {
+      const { operation, agent, from } = ViewAgentArgs.parse(raw), live = runtime.current;
+      if (operation === 'list') return { agents: agentRows.current.map(({ id, name, department, working }) => ({ id, name, department, working: working ?? false })), testing, seeing: live.agentView() };
+      if (operation === 'edit') { setTesting(false); return { testing: false }; }
+      const row = operation === 'see' ? agentMeant(agentRows.current, agent) : null;
+      if (!testing) { if (tab === 'filming') setTab('build'); live.setTool(null); setTesting(true); live.setSimulating(true); }
+      if (!live.setAgentView(row ? { id: AGENT_PLAYER + row.id, from: from ?? 'eyes' } : null)) throw new Error('This agent cannot be seen in this place.');
+      return { testing: true, seeing: row ? { id: row.id, name: row.name, from: from ?? 'eyes' } : 'you' };
+    }
     // The worlds of the open film, like the world menu at the top of Filming.
     if (tool === 'film_worlds') return runFilmWorlds(raw);
     if (tool === 'get_film_cast') return runFilmCast(null);
@@ -470,6 +490,7 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
       if (tab !== 'build' && tab !== 'items') { setTab('build'); await new Promise(resolve => setTimeout(resolve, 0)); }
       const outcome = await runTool(tool, raw, hostFor(runtime.current, initial.id));
       if (!outcome.ok) throw new Error(outcome.result);
+      if (tool === 'change_building' && !outcome.result.includes('Nothing was changed')) noteBuilding(runtime.current);
       return outcome.result;
     }
     throw new Error('Unsupported live Studio tool.');
@@ -631,6 +652,7 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
       <main inert={presentationState.display.open||undefined} style={embedLayout?{display:'none'}:desktop ? studioGrid(layout, testing, tab === 'filming') : undefined} className="relative min-h-0 flex-1">
         <div className="relative min-h-0 min-w-0 overflow-hidden" style={desktop ? { gridArea: 'viewport', visibility: preview.model ? 'hidden' : undefined } : { height: '100%' }}>
           <div ref={container} className="h-full w-full" />
+          {ready && !testing ? <BuildingNotice runtime={runtime} /> : null}
 
           {ready && (tab !== 'avatar' || testing) && options.presentation?.enabled !== false ? <PresentationViewport controller={presentation} agents={presentationAgents} /> : null}
           {!ready ? <p className="absolute inset-x-0 top-1/2 text-center text-sm">{error ? 'Could not open the world' : 'Loading world'}</p> : null}
@@ -649,13 +671,14 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
           // Inside the 3D view (BUILD-B1): hints and the drawing bar never cover the docks.
           ? <div style={{ gridArea: 'viewport' }} className="pointer-events-none relative z-30 min-h-0 min-w-0"><BuildPanel runtime={runtime} status={status} studio contextMenu={tab === 'build' || tab === 'items'} placeId={initial.id} onTest={() => test(true)} /></div>
           : <BuildPanel runtime={runtime} status={status} studio={false} placeId={initial.id} onTest={() => test(true)} />) : null}
-        {!desktop && testing ? <button className="absolute right-3 top-3 rounded-lg bg-surface px-3 py-2 font-bold" onClick={() => setTesting(false)}>Stop test</button> : null}
+        {!desktop && testing && !wholeWorld ? <button className="absolute right-3 top-3 rounded-lg bg-surface px-3 py-2 font-bold" onClick={() => setTesting(false)}>Stop test</button> : null}
         {ready && !status.tool && (testing || (tab !== 'filming' && tab !== 'avatar' && tab !== 'lab')) && !preview.model ? <PlayControls runtime={runtime} raised={!desktop && !testing} forceTouch={!desktop} dash={testing && initial.play.view === 'side' && initial.play.moves.includes('dash')} /> : null}
         {ready && testing && !preview.model && !settings ? <TravelMenu runtime={runtime} /> : null}
-        {ready && testing && !preview.model ? <MoveKeys runtime={runtime} made={madeOnKeys} active /> : null}
+        {wholeWorld && !settings ? <AgentView runtime={runtime} rows={viewRows} onStop={() => setTesting(false)} onSeen={setSeeing} onChat={options.onAgentChat ? id => options.onAgentChat!(id.slice(AGENT_PLAYER.length)) : undefined} /> : null}
+        {ready && testing && !preview.model && !seeing ? <MoveKeys runtime={runtime} made={madeOnKeys} active /> : null}
         {!desktop && !testing && tab === 'filming' && ready ? <PhoneFilming filming={filming} onClose={() => setTab('build')} /> : null}
       </main>
-      {desktop && !embedLayout ? (
+      {desktop && !embedLayout && !wholeWorld ? (
         // ITEMS-I10: on the computer the top strip becomes a thin status bar at the bottom, like Dpro.
         <footer aria-label="Status bar" className="flex h-6 shrink-0 items-center gap-0.5 overflow-x-auto whitespace-nowrap border-t border-ink/10 bg-surface px-1.5 text-[11px] text-ink/60 [scrollbar-width:none] [&>*]:shrink-0">
           {options.liveBridge ? <span role="status" aria-label="Live MCP connection" className="inline-flex h-5 items-center gap-1.5 px-1.5"><span aria-hidden className={`size-1.5 rounded-full ${liveConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />{liveConnected ? 'MCP connected' : 'MCP connecting'}</span> : null}

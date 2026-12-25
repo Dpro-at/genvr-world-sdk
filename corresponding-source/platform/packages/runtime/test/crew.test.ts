@@ -56,4 +56,27 @@ describe('crew', () => {
     for (const id of ['a', 'b', 'c']) expect([...clips.get(id)!]).toEqual(['Type']);
     expect(jump).toBe(0);
   });
+  it('sits everybody at the moved desk when the building took another shape around them', () => {
+    const crew = new Crew(), at = new Map<string, { x: number; z: number }>(), run = (n: number) => { for (let i = 0; i < n; i++) crew.update(0.1, (id, s) => at.set(id, { x: s.x, z: s.z })); };
+    crew.setPlace(places, new WalkMap([], area, () => 0)); crew.setAgents([agent('a', { room: 'sales' }), agent('b', { room: 'sales' })]);
+    crew.letGo('a'); let walking = false;
+    for (let i = 0; i < 3000 && !walking; i++) { run(1); walking = [...at.values()].some((p) => p.x > -7 && p.x < 5); }
+    expect(walking).toBe(true);
+    crew.setPlace(places.map((p) => ({ ...p, x: p.x + 40 })), null); run(1);
+    for (const p of at.values()) expect([32, 46]).toContain(p.x);
+  });
+  it('goes where the person walks as them, and finds the way back to the desk', () => {
+    const crew = new Crew(); crew.setPlace(places, new WalkMap([], area, () => 0));
+    crew.setAgents([agent('a', { room: 'sales', working: true })]);
+    const at = { x: 0, z: 0, clip: '' }, step = (dt = 0.1) => crew.update(dt, (_, s) => Object.assign(at, s));
+    const floor = crew.floorAt('a')!; expect(Math.hypot(floor.x + 8, floor.z)).toBeLessThan(2.2); expect(crew.floorAt('nobody')).toBeNull();
+    expect(crew.lead('a', { x: 5, y: 0, z: 5, yaw: 1, clip: 'Run' })).toBe(true);
+    for (let i = 0; i < 300; i++) step();
+    expect(at).toMatchObject({ x: 5, z: 5, clip: 'Run' });
+    crew.letGo('a'); let jump = 0, walked = false;
+    for (let i = 0; i < 300; i++) { const { x, z } = at; step(); jump = Math.max(jump, Math.hypot(at.x - x, at.z - z)); walked ||= at.clip === 'Walk'; }
+    expect(walked).toBe(true); expect(jump).toBeLessThan(1.5); expect(at).toMatchObject({ x: -8, z: 0, clip: 'Type' });
+    crew.lead('a', { x: 90, y: 0, z: 90, yaw: 0, clip: 'Walk' }); crew.letGo('a'); for (let i = 0; i < 20; i++) step();
+    expect(at).toMatchObject({ x: -8, z: 0, clip: 'Type' });
+  });
 });

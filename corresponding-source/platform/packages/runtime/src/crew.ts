@@ -40,8 +40,13 @@ export function assignDesks(agents: readonly CrewAgent[], places: readonly CrewP
   return given;
 }
 
+/** Where a led agent is and what the body does. */
+export interface CrewStep extends WalkPoint { yaw: number; clip: string }
+
 interface Member {
   agent: CrewAgent; desk: CrewPlace | null; at: CrewPlace | null; going: CrewPlace | null;
+  /** Led by the person at this computer (walkAs), and after that on the way back to the desk. */
+  led?: CrewStep | undefined; lost?: boolean | undefined;
   path: WalkPoint[]; leg: number; wait: number; moodLeft: number; mood: string; pos: WalkPoint; yaw: number; random: () => number; speed: number;
 }
 
@@ -77,7 +82,10 @@ export class Crew {
       const m: Member = kept
         ? { ...old, agent, desk, at: old.at ? spots.get(old.at.id)! : null, going: old.going ? spots.get(old.going.id)! : null }
         : { agent, desk, at: desk, going: null, path: [], leg: 0, wait: random() * 45, moodLeft: random() * 4, mood: '', pos: { ...desk }, yaw: desk.yaw, random, speed: SPEED * (0.85 + random() * 0.3) };
-      if (!m.going && m.at) this.#settle(m, m.at);
+      // The building took another shape around them: who was on the way or led is at the desk again, not in the air.
+      const moved = kept && Math.hypot(old!.desk!.x - desk.x, old!.desk!.y - desk.y, old!.desk!.z - desk.z) > 0.5;
+      if (moved && !m.at && !m.led) { m.lost = false; this.#settle(m, desk); }
+      else if (!m.going && m.at) this.#settle(m, m.at);
       this.#members.set(agent.id, m);
     }
     // Free time has begun already when you come in: some are at the meeting places.
@@ -88,6 +96,35 @@ export class Crew {
     return this.ids();
   }
 
+  /** A free piece of floor beside an agent, to start walking as them; null when there is none. */
+  floorAt(id: string): WalkPoint | null {
+    const m = this.#members.get(id), n = m && this.#map ? this.#map.near(m.at?.spot.seat === undefined ? m.pos : m.at, 2.2) : -1;
+    return n < 0 ? null : this.#map!.at(n);
+  }
+  /** The person at this computer walks as this agent: it goes where they go, its work goes on as before. */
+  lead(id: string, step: CrewStep): boolean {
+    const m = this.#members.get(id);
+    if (!m) return false;
+    m.led = step; m.lost = false; m.at = null; m.going = null; m.path = [];
+    m.pos = { x: step.x, y: step.y, z: step.z }; m.yaw = step.yaw;
+    return true;
+  }
+  /** Back to their own day: the agent walks to its desk. */
+  letGo(id: string): void {
+    const m = this.#members.get(id);
+    if (m?.led) { m.led = undefined; m.lost = true; }
+  }
+  #home(m: Member): void {
+    const desk = m.desk!, key = 'home:' + desk.id, map = this.#map;
+    let field = map ? this.#fields.get(key) : undefined;
+    if (map && !field) { field = new WalkField(map, map.near(desk, 2.2)); this.#fields.set(key, field); }
+    if (field && !field.done) return;
+    m.lost = false; this.#fields.delete(key);
+    const way = field && map ? field.from(map.near(m.pos, 1.8)) : null;
+    // Off every walkable floor (out on the grass): there is no way to walk, so the agent is simply back.
+    if (!way) { this.#settle(m, desk); return; }
+    m.path = [...way, { x: desk.x, y: way.at(-1)!.y, z: desk.z }]; m.leg = 0; m.going = desk;
+  }
   #leisure() { return this.#places.filter((p) => p.spot.use === 'talk' || p.spot.use === 'play' || p.spot.use === 'rest'); }
   #freeSpot(m: Member): CrewPlace | null {
     const used = new Set<string>();
@@ -121,7 +158,8 @@ export class Crew {
   }
 
   #mood(m: Member, dt: number): string {
-    const at = m.at!;
+    const at = m.at;
+    if (!at) return 'Idle';
     if (at === m.desk && m.agent.working) { m.mood = ''; return at.spot.seat === undefined ? 'Think' : 'Type'; }
     if (at.spot.seat !== undefined) return 'Sit';
     if (at.spot.use === 'play' && this.#balls.length) return m.mood === 'Kick' && m.moodLeft > 0 ? ((m.moodLeft -= dt), 'Kick') : 'Idle';
@@ -140,8 +178,10 @@ export class Crew {
     let budget = NODES_PER_UPDATE;
     for (const field of this.#fields.values()) if (!field.done && budget > 0) { field.advance(budget); budget = 0; }
     for (const m of this.#members.values()) {
+      if (m.led) { show(m.agent.id, { name: m.agent.name, look: m.agent.look, ...m.pos, yaw: m.yaw, clip: m.led.clip }); continue; }
+      if (m.lost) this.#home(m);
       if (m.going) this.#walk(m, dt);
-      else {
+      else if (m.at) {
         m.wait -= dt;
         // Work came in while they were away: back to the desk now.
         if (m.agent.working && m.at !== m.desk) m.wait = Math.min(m.wait, 1);

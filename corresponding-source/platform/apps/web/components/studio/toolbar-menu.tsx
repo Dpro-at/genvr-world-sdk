@@ -11,6 +11,7 @@ export function ToolbarMenu({
   icon: Icon,
   closeOnAction = false,
   up = false,
+  tight = false,
 }: {
   label: string;
   icon?: LucideIcon;
@@ -19,6 +20,8 @@ export function ToolbarMenu({
   closeOnAction?: boolean;
   /** Opens above the button (for bars at the bottom of the screen, like the timeline). */
   up?: boolean;
+  /** Shows only its picture when the top bar is narrow. */
+  tight?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null), panel = useRef<HTMLDivElement>(null);
   // A menu that opens upwards leaves its bar: the panel around the bar scrolls and would cut the menu off.
@@ -57,7 +60,7 @@ export function ToolbarMenu({
           <Ellipsis aria-hidden className="size-4" />
         ) : (
           <>
-            {Icon ? <Icon aria-hidden className="size-4" /> : null}{label}
+            {Icon ? <Icon aria-hidden className={`size-4 ${tight ? '@min-[68rem]/top:hidden' : ''}`} /> : null}{tight ? <span className="@max-[68rem]/top:hidden">{label}</span> : label}
             <ChevronDown aria-hidden className="size-3" />
           </>
         )}

@@ -1,5 +1,5 @@
 // Genvr three.js runtime (player and editor core). Must not import React or Next.js.
-export { createRuntime, type GenvrRuntime, type RuntimeOptions } from './runtime.js';
+export { createRuntime, type AgentViewFrom, type GenvrRuntime, type RuntimeOptions } from './runtime.js';
 export { FilmRig, FILM_PRESETS, captureFilm, sampleFilmPath } from './filming.js';
 export {
   GamepadInput,
@@ -131,6 +131,8 @@ export { registerAvatarMotionLibrary, avatarMotionEntry as findAvatarMotion, ava
 export { MOTION_CATEGORIES, motionCategories, type MotionCategory } from './avatar-motion-categories.js';
 /** The wall looks the Wall tool offers (BUILD-B6), the same textures as the draw_wall material names. */
 export { WALL_SURFACES, type WallSurface } from '@genvr/world';
+/** The company's building and its shapes, for the World panel. */
+export { BUILDING_NAMES, BUILDING_SHAPES, buildingCommands, companyBuilding, type BuildingShape, type CompanyBuilding } from '@genvr/world';
 
 export * from './lab/index.js';
 export type { TravelPlace, TravelStation } from './travel.js';

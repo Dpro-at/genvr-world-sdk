@@ -300,6 +300,8 @@ export function StudioChrome({
   useEffect(() => { if (!character.subject) host.characterRecipe?.(character.recipe); }, [character.recipe, character.subject, host.characterRecipe]);
   useEffect(() => { if (!character.subject) host.characterLook?.(recipeLook(character.recipe)); }, [character.recipe, character.subject, host.characterLook]);
   useEffect(() => peopleItems.register(() => onTab('items')), [onTab]);
+  // Boards V1–V4: inside a host the world fills the window while testing; its own small bar lies over it (agent-view.tsx).
+  const wholeWorld = testing && !host.platform && !filmWorkspace && !preview.model;
   const characterWorkspace = tab === 'avatar' && !testing;
   // The Lab draws its own stage too (MOTION-LAB): the world rests meanwhile.
   const labWorkspace = tab === 'lab' && !testing;
@@ -440,7 +442,8 @@ export function StudioChrome({
           building, the studio has no chat or player menu, only the way back to the place page. */}
       <header
         style={{ gridArea: 'top' }}
-        className={`flex h-14 min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-ink/10 bg-surface pr-3 [scrollbar-width:none] [&>*]:shrink-0 ${testing ? 'pl-[8.5rem]' : 'pl-3'}`}
+        hidden={wholeWorld}
+        className={`${wholeWorld ? '!hidden' : ''} @container/top relative flex h-14 min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-ink/10 bg-surface pr-3 [scrollbar-width:none] [&>*]:shrink-0 ${testing ? 'pl-[8.5rem]' : 'pl-3'}`}
       >
         {testing ? null : (
           <a
@@ -557,7 +560,7 @@ export function StudioChrome({
               <CaptureButton runtime={runtime} placeId={placeId} />
             </ToolbarMenu>
           ) : null}
-          <ToolbarMenu label="Settings">
+          <ToolbarMenu label="Settings" icon={Settings2} tight>
             {host.platform ? <fieldset aria-label="MCP connection" className="space-y-2 rounded-lg border border-ink/10 p-2">
               <legend className="px-1 text-xs font-bold">MCP connection</legend>
               <p role="status" className="text-xs text-ink/60">
@@ -633,8 +636,8 @@ export function StudioChrome({
               Publish
             </a>
           ) : null}
-          {host.share ? <button type="button" onClick={host.share} className="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-bold"><Share2 className="size-4"/>Share</button> : null}
-          {host.avatarLive ? <button type="button" onClick={host.avatarLive} className="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-bold"><Users className="size-4"/>Avatar Live</button> : null}
+          {host.share ? <button type="button" onClick={host.share} title="Share" aria-label="Share" className="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-bold @max-[68rem]/top:px-2"><Share2 className="size-4"/><span className="@max-[68rem]/top:hidden">Share</span></button> : null}
+          {host.avatarLive ? <button type="button" onClick={host.avatarLive} title="Avatar Live" aria-label="Avatar Live" className="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-bold @max-[68rem]/top:px-2"><Users className="size-4"/><span className="@max-[68rem]/top:hidden">Avatar Live</span></button> : null}
           <button
             type="button"
             onClick={(event) => {
@@ -645,7 +648,8 @@ export function StudioChrome({
               onTesting(!testing);
               event.currentTarget.blur();
             }}
-            className="ml-1 inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-on-brand"
+            // Always in sight, also when the bar is longer than the window (board V1).
+            className="sticky right-0 z-10 ml-1 inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-on-brand"
           >
             {testing ? <Square className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
             {filmWorkspace ? (filming.studio.filmPlaying ? 'Pause film' : 'Play film') : labWorkspace && lab ? 'Run lab' : tab === 'avatar' && host.avatarLive ? 'Preview avatar' : testing ? 'Stop test' : 'Test world'}

@@ -5,6 +5,7 @@ import { CORE_SKIES, CORE_WEATHER, getCoreItem, getOceanResource } from '@genvr/
 import type { GenvrRuntime } from '@genvr/runtime';
 import {
   ChevronRight, Droplets, Flag, Lightbulb, MapPin, Mountain, Palette, Plus, Sun, SunMoon, Trash2, X, type LucideIcon,
+  Building2,
   CloudRain, Crosshair, Globe,
 } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
@@ -12,9 +13,11 @@ import { STYLE_NAMES } from '../../lib/library-details';
 import { DAY_LENGTHS, DEFAULT_WATER, ENVIRONMENT_ICONS, GroundRules, READY_STYLES, WaterRules } from '../environment-picker';
 import { OceanResourceControls } from './ocean-resource-controls';
 import { runStudioTool } from './assistant-panel';
+import { BUILDING_NAMES, companyBuilding } from '@genvr/runtime';
+import { BuildingPart } from './company-building';
 
 /** The parts of the whole place (WORLD-W1); the picked one opens on the right. */
-export type WorldPart = 'lighting' | 'sky' | 'weather' | 'water' | 'place';
+export type WorldPart = 'lighting' | 'sky' | 'weather' | 'water' | 'place' | 'building';
 let picked: WorldPart | null = null;
 const listeners = new Set<() => void>();
 export function setWorldPart(next: WorldPart | null): void {
@@ -42,7 +45,7 @@ function useWorldVersion(runtime: RefObject<GenvrRuntime | null>): number {
     const timer = window.setInterval(() => {
       const world = runtime.current?.world;
       const now = world
-        ? JSON.stringify([world.style, world.environment, world.spawn, Boolean(world.terrain.world), Boolean(world.voxels), world.instances.length, world.sizeTier])
+        ? JSON.stringify([world.style, world.environment, world.spawn, Boolean(world.terrain.world), Boolean(world.voxels), world.instances.length, world.sizeTier, companyBuilding(world)?.shape])
         : '';
       if (now !== seen) { seen = now; setVersion((n) => n + 1); }
     }, 500);
@@ -95,13 +98,15 @@ export function WorldPartsList({ runtime }: { runtime: RefObject<GenvrRuntime | 
   const sky = readSkySettings(world.environment.sky.params);
   const skyName = CORE_SKIES.find((s) => s.preset === world.environment.sky.preset)?.manifest.name ?? world.environment.sky.preset;
   const weatherName = CORE_WEATHER.find((w) => w.preset === world.environment.weather.preset)?.manifest.name ?? world.environment.weather.preset;
-  const lights = world.environment.lighting ?? [];
+  const lights = world.environment.lighting ?? [], building = companyBuilding(world);
   const rows: Array<{ id: WorldPart; Icon: LucideIcon; name: string; value: string }> = [
     { id: 'lighting', Icon: Lightbulb, name: 'Lighting', value: lights.length ? `${lights.filter((l) => l.enabled).length} of ${lights.length} on` : 'No lights' },
     { id: 'sky', Icon: Sun, name: 'Sky', value: `${skyName}${sky.cycle ? ' · day and night' : sky.timeOfDay !== undefined ? ` · ${hour(sky.timeOfDay)}` : ''}` },
     { id: 'weather', Icon: CloudRain, name: 'Weather and ground', value: weatherName },
     { id: 'water', Icon: Droplets, name: 'Water and sea', value: world.environment.sea ? `Sea at ${world.environment.sea.level} m` : world.environment.water.length ? `${world.environment.water.length} lakes` : 'No sea' },
     { id: 'place', Icon: Flag, name: 'Style and place', value: `${STYLE_NAMES[world.style.base] ?? world.style.base} · ${world.sizeTier}` },
+    // Only a place with a company building has this line (board B1).
+    ...(building ? [{ id: 'building' as const, Icon: Building2, name: 'Building', value: BUILDING_NAMES[building.shape] }] : []),
   ];
   return (
     <div className="flex flex-col gap-1 px-2 pb-2">
@@ -464,6 +469,9 @@ export function WorldSidePanel({ runtime, busy = false, actors = [], message = (
 }) {
   useWorldVersion(runtime);
   const part = useWorldPart();
+  const world = runtime.current?.world, building = part === 'building' && world ? companyBuilding(world) : null;
+  const rooms = new Set(world && building ? world.instances.map((i) => i.params.crewRoom).filter(Boolean) : []).size, agents = building ? runtime.current!.remotePlayerIds().filter((id) => id.startsWith('host-agent:')).length : 0;
+  const team = [agents ? `${agents} agent${agents === 1 ? '' : 's'}` : '', `${rooms} department${rooms === 1 ? '' : 's'}`, building ? `${building.floors} floor${building.floors === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
   return (
     <div className="flex flex-col gap-3 px-3 pb-3 text-ink">
       {part === 'lighting' ? <LightingPart runtime={runtime} busy={busy} actors={actors} message={message} />
@@ -471,7 +479,8 @@ export function WorldSidePanel({ runtime, busy = false, actors = [], message = (
           : part === 'weather' ? <WeatherPart runtime={runtime} />
             : part === 'water' ? <WaterPart runtime={runtime} />
               : part === 'place' ? <PlacePart runtime={runtime} onStyle={onStyle} placeId={placeId} />
-                : fallback ?? <WorldSummary runtime={runtime} />}
+                : part === 'building' && building ? <><Head Icon={Building2} title="Building" sub={team} /><BuildingPart runtime={runtime} busy={busy} /></>
+                  : fallback ?? <WorldSummary runtime={runtime} />}
     </div>
   );
 }

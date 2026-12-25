@@ -292,6 +292,9 @@ export interface RuntimeOptions {
 /** Side view (decision 93): how far the camera stands from the line players move on, and how high. */
 export const SIDE_CAMERA = { distance: 14, height: 2.5, minDistance: 8, maxDistance: 26 } as const;
 
+/** Through their eyes, or from behind them. */
+export type AgentViewFrom = 'eyes' | 'behind';
+
 export interface GenvrRuntime {
   /** Detached local save, including heightfield, voxel edits and loaded raster field pages. */
   snapshot(): { world: WorldDocument; terrainChunks: string[] };
@@ -468,6 +471,16 @@ export interface GenvrRuntime {
    * daily routine (crew.ts); `id` is a remote player's id. Returns the ids that have a desk here, the others are not shown.
    */
   setCrew(agents: readonly CrewAgent[]): Set<string>;
+  /**
+   * Shows the place as one of the agents (or another player) sees it, through their eyes or from behind them; null is
+   * the own figure again. While playing or testing only. A walking key then walks as an agent of the crew; a few
+   * seconds after the last key the agent goes back to its own day. False when that player is not shown here.
+   */
+  setAgentView(view: { id: string; from: AgentViewFrom } | null): boolean;
+  /** Who is seen now, and whether the person walks as them; null for the own figure. */
+  agentView(): { id: string; from: AgentViewFrom; walking: boolean } | null;
+  /** The agent or other player under a point of the screen, or null (walls hide them). */
+  playerAt(clientX: number, clientY: number): string | null;
   /**
    * In a shared room the room puts the player back (R key, falling out): `ask` sends the request and returns true;
    * null (or false) puts the player back on this device. A respawn done here alone was corrected back by the room.
@@ -1323,6 +1336,10 @@ export async function createRuntime({
   applyShadows();
   const neutralSwimPitch = 0.35;
   const orbit = { yaw: Math.PI, pitch: neutralSwimPitch, distance: 9 };
+  // Looking through an agent's eyes (setAgentView); `home` is where the own figure waits while the person walks as the agent.
+  let agentView: { id: string; from: AgentViewFrom; idle: number; home: { x: number; y: number; z: number; yaw: number } | null; head: Object3D | null; body: Object3D | null; look?: number; aside?: number } | null = null;
+  let hiddenAgent: Object3D | null = null;
+  const lowestPitch = () => (agentView?.from === 'eyes' ? -1.1 : -0.1);
   /** Seconds since the player last looked around (drag, pinch, right stick): the chase camera waits. */
   let lookIdle = 10;
 
@@ -1387,7 +1404,7 @@ export async function createRuntime({
       lookIdle = 0;
       orbit.pitch = Math.min(
         1.2,
-        Math.max(-0.1, orbit.pitch + (now.y - gesture.y) * 0.004 * view.sensitivity * pitchSign()),
+        Math.max(lowestPitch(), orbit.pitch + (now.y - gesture.y) * 0.004 * view.sensitivity * pitchSign()),
       );
       gesture = now;
       return;
@@ -1398,7 +1415,7 @@ export async function createRuntime({
     orbit.yaw -= (event.clientX - last.x) * 0.005 * view.sensitivity;
     orbit.pitch = Math.min(
       1.2,
-      Math.max(-0.1, orbit.pitch + (event.clientY - last.y) * 0.004 * view.sensitivity * pitchSign()),
+      Math.max(lowestPitch(), orbit.pitch + (event.clientY - last.y) * 0.004 * view.sensitivity * pitchSign()),
     );
     last = { x: event.clientX, y: event.clientY };
   };
@@ -2018,6 +2035,8 @@ export async function createRuntime({
     // Refresh below fills the scatter ring back in where this cleared it.
     regrowScatter(steps);
     refresh(steps.flatMap((step) => [...step.result.changedChunks]));
+    // A building changed as a whole (or back, by undo): the company's agents take their places in it at once.
+    if (crewReady && steps.length > 200) crewDirty = 0.05;
     for (const step of steps) {
       const id = newCommandId();
       if (collaborative) replica.track(id, step.applied, step.result.inverse);
@@ -2521,6 +2540,50 @@ export async function createRuntime({
     for (const { id, x, y, z } of balls) items.setLivePose(id, { x, y, z, yaw: 0 }, false);
     crewBalls = balls.map((b) => b.id);
   };
+  /** The own figure back where it stood; the agent goes on with its day. */
+  const stopWalkingAs = () => {
+    const home = agentView?.home;
+    if (!agentView || !home) return;
+    agentView.home = null;
+    crew.letGo(agentView.id);
+    character.teleport(home);
+    avatar.root.rotation.y = home.yaw;
+    swimMotion = createSwimMotion();
+    groundSpeed.reset();
+    terrainColliders.update(home.x, home.z);
+  };
+  const leaveAgentView = () => {
+    if (!agentView) return;
+    stopWalkingAs();
+    agentView = null;
+    if (hiddenAgent) hiddenAgent.visible = true;
+    hiddenAgent = null;
+    orbit.pitch = Math.max(-0.1, orbit.pitch);
+    post.resetHistory();
+  };
+  /** Before the player moves: a walking key while seeing through an agent starts walking as them. */
+  const agentIntent = (intent: { direction: { x: number; z: number }; speed: number; jump: boolean; dash?: boolean; interact?: boolean }, dt: number) => {
+    if (!agentView) return;
+    if (!simulating || rideNow || slideRide || !remotePlayers.avatarOf(agentView.id)) { leaveAgentView(); return; }
+    const walks = intent.speed > 0.1;
+    agentView.idle = walks ? 0 : agentView.idle + dt;
+    if (!agentView.home && walks) {
+      const at = crew.floorAt(agentView.id);
+      if (at) {
+        const { x, y, z } = character.feet;
+        agentView.home = { x, y: y + 0.05, z, yaw: avatar.root.rotation.y };
+        sitting = null;
+        emote = null;
+        character.teleport({ x: at.x, y: at.y + 0.05, z: at.z });
+        swimMotion = createSwimMotion();
+        groundSpeed.reset();
+        terrainColliders.update(at.x, at.z);
+      }
+    } else if (agentView.home && agentView.idle > 6) stopWalkingAs();
+    if (agentView.home) return;
+    intent.direction.x = intent.direction.z = intent.speed = 0;
+    intent.jump = intent.dash = intent.interact = false;
+  };
   let slideRide: { path: ReturnType<typeof travelPath>; seconds: number; to: string } | null = null;
   const arriveAt = (placeId: string): boolean => {
     const place = travelItems(state.doc).find((row) => row.id === placeId && row.travel.use === 'place');
@@ -2651,7 +2714,7 @@ export async function createRuntime({
       orbit.yaw -= stickValue(pad.axes[2]) * 2.4 * dt * view.sensitivity;
       orbit.pitch = Math.min(
         1.2,
-        Math.max(-0.1, orbit.pitch + stickValue(pad.axes[3]) * 1.6 * dt * view.sensitivity * pitchSign()),
+        Math.max(lowestPitch(), orbit.pitch + stickValue(pad.axes[3]) * 1.6 * dt * view.sensitivity * pitchSign()),
       );
       // While riding, B / Circle goes down instead (the ride input reads it).
       const sitPressed = Boolean(pad.buttons[1]?.pressed);
@@ -2659,6 +2722,7 @@ export async function createRuntime({
       padSitDown = sitPressed;
     }
     lookIdle += dt;
+    agentIntent(intent, dt);
     // Get on or off (E, Y): the page asks the room. Not in the side view, where E dashes.
     const interactPressed = Boolean(intent.interact) && !interactHeld;
     interactHeld = Boolean(intent.interact);
@@ -2668,7 +2732,7 @@ export async function createRuntime({
     // Other players first: an item someone else steers moves before a rider is put on it.
     steeredNow.clear();
     // Through a film camera the others are seen from there, not from the player.
-    remotePlayers.update(dt, filmCamera ? camera.position : avatar.root.position);
+    remotePlayers.update(dt, filmCamera ? camera.position : (agentView && remotePlayers.avatarOf(agentView.id)?.root.position) || avatar.root.position, camera.position);
     steered.clear();
     for (const id of steeredNow) steered.add(id);
     const riding = rideNow;
@@ -3023,7 +3087,9 @@ export async function createRuntime({
     // Riders sit, or stand for items set to `stand` (spec 7).
     const riderClip = riding ? (riding.ride.pose === 'sit' ? 'Sit' : 'Idle') : null;
     sceneAnimation.update(dt);
-    animator.play(sceneAnimation.resolve(emote ? emote.clip : pose.clip, riderClip));
+    const ownClip = sceneAnimation.resolve(emote ? emote.clip : pose.clip, riderClip);
+    animator.play(ownClip);
+    if (agentView?.home) crew.lead(agentView.id, { x: p.x, y: p.y, z: p.z, yaw: avatar.root.rotation.y, clip: ownClip });
     animator.speed = riderClip || sceneAnimation.active || emote ? 1 : pose.speed;
     animator.update(dt);
     avatar.updateSprings(dt);
@@ -3057,7 +3123,26 @@ export async function createRuntime({
     const tilt = swimming ? SWIM_TILT : 0;
     if (avatar.down === 0) avatarPose.rotation.x += (tilt - avatarPose.rotation.x) * Math.min(1, dt * 6);
 
-    if (side && lane !== null) {
+    const seen = agentView ? remotePlayers.avatarOf(agentView.id) : null;
+    if (hiddenAgent && (hiddenAgent !== seen?.root || agentView?.from !== 'eyes')) { hiddenAgent.visible = true; hiddenAgent = null; }
+    if (seen && agentView?.from === 'eyes') {
+      // Through their eyes: the head's own place, so sitting and walking are felt; the look turns with them until the person looks around.
+      if (!agentView.home) {
+        orbit.yaw = chaseCameraYaw(orbit.yaw, seen.root.rotation.y + Math.PI, dt, lookIdle);
+        if (lookIdle >= CHASE_CAMERA.lookBack) orbit.pitch += (0.12 - orbit.pitch) * (1 - Math.exp(-CHASE_CAMERA.rate * dt));
+      }
+      // The body can be made again (another look, another body): find its head then.
+      if (agentView.body !== seen.mesh || !agentView.head) { agentView.body = seen.mesh; agentView.head = null; seen.root.traverse((o) => { if (!agentView!.head && /head/i.test(o.name) && (o as { isBone?: boolean }).isBone) agentView!.head = o; }); }
+      cameraDirection.set(Math.sin(orbit.yaw) * Math.cos(orbit.pitch), Math.sin(orbit.pitch), Math.cos(orbit.yaw) * Math.cos(orbit.pitch));
+      if (agentView.head) agentView.head.getWorldPosition(camera.position); else camera.position.copy(seen.root.position).setY(seen.root.position.y + seen.headTop - 0.35);
+      camera.position.y += 0.12;
+      camera.position.addScaledVector(cameraDirection, -0.1);
+      lookTarget.copy(camera.position).sub(cameraDirection);
+      camera.lookAt(lookTarget);
+      seen.root.visible = false;
+      hiddenAgent = seen.root;
+      avatar.root.visible = !agentView.home;
+    } else if (side && lane !== null) {
       // Side view: the camera looks at the line from the front (+z), following the player.
       const distance = Math.min(
         SIDE_CAMERA.maxDistance,
@@ -3077,6 +3162,22 @@ export async function createRuntime({
         const lookY = riderAt.y + CHASE_CAMERA.lookHeight;
         chaseY = chaseY === null ? lookY : chaseY + (lookY - chaseY) * k;
         lookTarget.set(riderAt.x, chaseY, riderAt.z);
+      } else if (seen) {
+        lookTarget.set(seen.root.position.x, seen.root.position.y + 1.5, seen.root.position.z);
+        if (!agentView!.home) {
+          // With the back to a wall there is no room behind them: look from the side that has some.
+          const back = seen.root.rotation.y + Math.PI, view = agentView!;
+          if ((view.look = (view.look ?? 0) - dt) <= 0) {
+            view.look = 0.5;
+            let most = -1;
+            for (const aside of [view.aside ?? 0, 0, 0.6, -0.6, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2]) {
+              const room = physics.sweepSphere(lookTarget, { x: Math.sin(back + aside) * Math.cos(0.3), y: Math.sin(0.3), z: Math.cos(back + aside) * Math.cos(0.3) }, 3, FOLLOW_CAMERA.probeRadius, character, null);
+              if (room > most + 0.05) { most = room; view.aside = aside; }
+              if (room >= 2) break;
+            }
+          }
+          orbit.yaw = chaseCameraYaw(orbit.yaw, back + (view.aside ?? 0), dt, lookIdle);
+        }
       } else lookTarget.set(p.x, p.y + 1.5, p.z);
       cameraDirection.set(
         Math.sin(orbit.yaw) * Math.cos(orbit.pitch),
@@ -3101,7 +3202,7 @@ export async function createRuntime({
       camera.position.copy(lookTarget).addScaledVector(cameraDirection, cameraDistance);
       camera.lookAt(lookTarget);
       // Very close up (camera squeezed by a wall), hide the avatar so it does not fill the screen.
-      avatar.root.visible = cameraDistance >= FOLLOW_CAMERA.hideAvatarBelow;
+      avatar.root.visible = seen ? !agentView!.home : cameraDistance >= FOLLOW_CAMERA.hideAvatarBelow;
     }
 
     if (fixedCamera) {
@@ -3327,7 +3428,13 @@ export async function createRuntime({
     applyBatch: (commands) => {
       beginEditGroup();
       let error: string | null = null;
-      for (const command of commands) if (!applyCommand(command)) error ??= lastCommandError;
+      // A whole building at once (thousands of items at exact heights): nothing has to be rested, and it is drawn anew one time, not after every item.
+      const steps: AppliedStep[] | null = commands.length > 200 && commands.every((c) => c.type === 'remove_item' || c.type === 'set_item_params' || c.type === 'set_spawn' || ((c.type === 'place_item' || c.type === 'transform_item') && !c.params.rest)) ? [] : null;
+      for (const command of commands) {
+        if (!steps) { if (!applyCommand(command)) error ??= lastCommandError; continue; }
+        try { steps.push(history.execute(command)); } catch (e) { if (!(e instanceof CommandError)) throw e; error ??= e.message; }
+      }
+      if (steps) { restSurfaces = null; afterApply(steps); }
       error ??= endEditGroup();
       // Keep the first failure's reason for the caller.
       lastCommandError = error;
@@ -3651,6 +3758,56 @@ export async function createRuntime({
       crewShown = shown;
       return new Set(shown);
     },
+    setAgentView: (view) => {
+      if (!view) { leaveAgentView(); return true; }
+      const seen = simulating && !sideView() && !rideNow ? remotePlayers.avatarOf(view.id) : null;
+      if (!seen) return false;
+      if (agentView && agentView.id !== view.id) leaveAgentView();
+      const changed = agentView?.id !== view.id || agentView.from !== view.from;
+      agentView = { idle: 0, home: null, head: null, body: null, ...agentView, id: view.id, from: view.from };
+      if (changed) {
+        slideRide = null;
+        orbit.yaw = seen.root.rotation.y + Math.PI;
+        orbit.pitch = view.from === 'eyes' ? 0.12 : neutralSwimPitch;
+        if (view.from === 'behind') cameraDistance = orbit.distance = Math.min(orbit.distance, 5);
+        lookIdle = CHASE_CAMERA.lookBack;
+        post.resetHistory();
+      }
+      return true;
+    },
+    agentView: () => (agentView ? { id: agentView.id, from: agentView.from, walking: Boolean(agentView.home) } : null),
+    playerAt: (clientX, clientY) => {
+      const box = canvas.getBoundingClientRect();
+      const aim = new Vector3(((clientX - box.left) / box.width) * 2 - 1, 1 - ((clientY - box.top) / box.height) * 2, 0.5).unproject(camera).sub(camera.position).normalize();
+      let best: string | null = null, near = 60;
+      // People are seen, and clicked, through a window: the way goes on behind a glass part.
+      const panes = state?.doc.instances.filter((i) => i.params.material === 'glass').map(({ transform: { position: p, rotation: q, scale } }) => ({ at: new Vector3(p[0], p[1] + scale[1] / 2, p[2]), turn: new Quaternion(q[0], q[1], q[2], q[3]).invert(), half: new Vector3(scale[0] / 2 + 0.08, scale[1] / 2 + 0.08, scale[2] / 2 + 0.08) })) ?? [];
+      const inPane = (point: Vector3) => panes.some(({ at, turn, half }) => { const l = point.clone().sub(at).applyQuaternion(turn); return Math.abs(l.x) <= half.x && Math.abs(l.y) <= half.y && Math.abs(l.z) <= half.z; });
+      const clearTo = (reach: number) => {
+        let gone = 0;
+        for (let i = 0; i < 12 && gone < reach; i++) {
+          const from = camera.position.clone().addScaledVector(aim, gone);
+          gone += physics.sweepSphere(from, aim, reach - gone, 0.03, character, null);
+          if (gone >= reach || !inPane(from.copy(camera.position).addScaledVector(aim, gone + 0.04))) break;
+          gone += 0.25;
+        }
+        return gone;
+      };
+      for (const id of remotePlayers.ids()) {
+        const seen = remotePlayers.avatarOf(id);
+        if (!seen?.root.visible) continue;
+        const { x, y, z } = seen.root.position;
+        // A person is an upright line from the ankles to the head with 35 cm around it.
+        for (let h = 0.3; h <= Math.max(1.2, seen.headTop); h += 0.25) {
+          const dx = x - camera.position.x, dy = y + h - camera.position.y, dz = z - camera.position.z, along = dx * aim.x + dy * aim.y + dz * aim.z;
+          if (along <= 0.3 || along >= near || Math.hypot(dx - aim.x * along, dy - aim.y * along, dz - aim.z * along) > 0.35) continue;
+          if (clearTo(along) < along - 0.9) continue;
+          best = id;
+          near = along;
+        }
+      }
+      return best;
+    },
     travelPlaces: () => travelPlaces(travelNow()),
     travelStation: () => (simulating && !rideNow && !slideRide ? travelStationNear(travelNow(), character.feet) : null),
     travelTo: (placeId) => {
@@ -3682,6 +3839,7 @@ export async function createRuntime({
     setSimulating: (on) => {
       const enteringTest = on && !simulating && editable;
       if (!on && slideRide) { slideRide = null; sitting = null; }
+      if (!on) leaveAgentView();
       simulating = on || !editable;
       items.setSimulating(on, state.doc);
       items.setMarkersVisible(!simulating, state.doc);

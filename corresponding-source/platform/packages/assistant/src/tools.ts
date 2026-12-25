@@ -27,7 +27,7 @@ import {
   WeatherPreset,
   WorldSeed,
 } from '@genvr/contracts';
-import { WALL_SURFACES, type WallSurface } from '@genvr/world';
+import { BUILDING_SHAPES, WALL_SURFACES, type WallSurface } from '@genvr/world';
 import { z } from 'zod';
 import { AvatarPresentationEvent } from './presentation.js';
 
@@ -709,6 +709,12 @@ export const TOOL_ARGS = {
       seat: z.number().min(0).max(CREW_LIMITS.seat).nullable().optional().describe("Height of the seat above the item's base in metres; null or absent: they stand"),
     })).min(1).max(100),
   }),
+  /** The company's building: another shape around the same rooms, or a first building for the departments. */
+  change_building: z.object({
+    shape: z.enum(BUILDING_SHAPES).describe('round, rectangle, hexagon, pentagon, twins: two buildings with a bridge, corner: an L, tower: one narrow and high, mix: a round one joined to a long one'),
+    departments: z.record(z.string().trim().min(1).max(CREW_LIMITS.room), z.number().int().min(1).max(200)).optional()
+      .describe('Only for a place without a building: how many agents work in each department, by the name the agents carry, e.g. {"marketing": 19, "sales": 20}'),
+  }),
   /**
    * Any placed item can be ridden (movement modes): a movement model (the medium) and generic
    * numbers, stored as the item's params through one `set_item_params`.
@@ -955,6 +961,8 @@ const DESCRIPTIONS: Record<ToolName, string> = {
     'Let players choose where to go. Make placed items places (each with its own name, and an icon), and make others a board or a slide: a player who stands at one presses E, picks a place from the list and is taken there. Up to 100 items in one change. Works in Test world and in the desktop Studio; an online room does not carry it out yet.',
   set_agent_spots:
     "Give the company's agents a desk and places to meet. Make placed items desks (with the department they belong to) and others spots to talk, play or rest: an agent with work sits at its desk and types, an agent without work walks there, meets the others and comes back. Each item serves one agent, who faces the way the item faces. Up to 100 items in one change.",
+  change_building:
+    "Give the company's building another shape. The rooms, desks and departments stay, with everything the owner changed or put into them; floors, walls, stairs, slides and the yard are made new. It is one step, so one undo brings the old shape back. In a place without a building it makes one for the given departments. The answer names things of the owner that now stand inside the building.",
   set_ride:
     'Make a placed item a rideable item: players walk up to it, get on and move with it (model ground, water or air), change its numbers, or make it not rideable (model null). A new model starts from its starting numbers; give only what should change. tag names it for rules.',
   get_script_api:

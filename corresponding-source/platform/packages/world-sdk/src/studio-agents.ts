@@ -36,13 +36,16 @@ export function ownAgentLook(id: string): AvatarLook {
   const wear = ['genvr.core.clothing.boots', pick(['genvr.core.clothing.hoodie', 'genvr.core.clothing.jacket', ''], 'wear')].filter((item) => item && findWearable(item));
   return AvatarLook.parse({ ...DEFAULT_AVATAR_LOOK, body: 'classic', skin: pick(skins, 'skin'), hair: pick(hairs, 'hair'), shirt: pick(shirts, 'shirt'), pants: pick(pants, 'pants'), wear });
 }
-const prefix = 'host-agent:';
+/** An agent's player id in the runtime. */
+export const AGENT_PLAYER = 'host-agent:';
+const prefix = AGENT_PLAYER;
+export const agentLookOf = (row: StudioAgent, localLooks: ReadonlyMap<string, AvatarLook> = new Map()): AvatarLook => localLooks.get(row.id) ?? (row.chosen === false ? ownAgentLook(row.id) : studioAgentLook(row.avatar));
 type AgentRuntime = Pick<GenvrRuntime, 'upsertRemotePlayer' | 'removeRemotePlayer' | 'remotePlayerIds' | 'terrainHeightAt' | 'localPlayer'> & Partial<Pick<GenvrRuntime, 'setCrew'>>;
 /** Rendering changes no agent authority and never writes host identities into portable world files. */
 export function syncStudioAgents(runtime: AgentRuntime, input: unknown, localLooks: ReadonlyMap<string, AvatarLook> = new Map()): number {
   const rows = StudioAgents.parse(input).sort((a, b) => a.id.localeCompare(b.id));
   const wanted = new Set(rows.map(row => prefix + row.id));
-  const look = (row: StudioAgent) => JSON.stringify(localLooks.get(row.id) ?? (row.chosen === false ? ownAgentLook(row.id) : studioAgentLook(row.avatar)));
+  const look = (row: StudioAgent) => JSON.stringify(agentLookOf(row, localLooks));
   // In a company building everyone has a desk and a routine; whoever has none stands in front of the player as before.
   const seated = runtime.setCrew?.(rows.map(row => ({ id: prefix + row.id, name: row.name, look: look(row), ...(row.department ? { room: row.department } : {}), lead: row.lead ?? false, working: row.working ?? false }))) ?? new Set<string>();
   const placed = rows.filter(row => !seated.has(prefix + row.id)).map((row, index) => {

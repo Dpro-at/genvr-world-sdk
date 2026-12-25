@@ -13,6 +13,11 @@
 | world-side.webp | World: 2D side view | 07-world-2d-side.webp |
 | world-top.webp | World: 2D top-down | 08-world-2d-top.webp |
 
+## Building shapes (`building/`)
+
+One 600 x 494 WebP per shape of a company building, named by the shape id in `@genvr/world` `BUILDING_SHAPES`, shown in
+World › Building. They are pictures of the GenVR buildings themselves.
+
 To replace one, resize the new original to 512 px (WebP, quality about 80) and keep the file name.
 
 ## Film looks (`looks/`)

@@ -55,6 +55,9 @@ import {
   nearestWallPosition,
   openingError,
   type TerrainData,
+  BUILDING_NAMES,
+  buildingCommands,
+  companyBuilding,
 } from '@genvr/world';
 import type { ScriptRecording } from '@genvr/contracts';
 import type { ScriptLogLine } from '@genvr/script';
@@ -1760,6 +1763,15 @@ export function executeTool(
         commands.push({ type: 'set_item_params', params: { instanceId: instance.instanceId, params: crewToParams(row.use === null ? null : { use: row.use, ...(row.use === 'desk' && room ? { room } : {}), ...(seat === undefined ? {} : { seat }) }) } });
       }
       return done(host.apply(commands), `Agent spots set on ${a.items.length} item${a.items.length === 1 ? '' : 's'}; the place has ${desks.size} desk${desks.size === 1 ? '' : 's'}.`);
+    }
+    case 'change_building': {
+      const a = args as ToolArgs<'change_building'>;
+      const now = companyBuilding(world);
+      if (now?.shape === a.shape) return done(null, `The building is a ${BUILDING_NAMES[a.shape].toLowerCase()} already. Nothing was changed.`);
+      let made;
+      try { made = buildingCommands(world, a.shape, host.heightAt, a.departments); } catch (error) { return { ok: false, result: `Error: ${error instanceof Error ? error.message : 'the building could not change.'} Nothing was changed.` }; }
+      const kept = made.inside.length ? ` ${made.inside.length} of the owner's things now stand inside the building, outside every room: ${made.inside.slice(0, 10).join(', ')}. Tell the owner; do not move them without asking.` : '';
+      return done(host.apply(made.commands), `${now ? 'The building changed' : 'Made the building'}: ${BUILDING_NAMES[a.shape]}, ${made.floors} floor${made.floors === 1 ? '' : 's'}, ${(now ?? companyBuilding(host.world()))?.rooms.filter(Boolean).length ?? 0} rooms.${made.moved.length ? ` ${made.moved.length} things the owner put into rooms moved along.` : ''}${kept} One undo takes it back.`);
     }
     case 'set_ride': {
       const a = args as ToolArgs<'set_ride'>;
