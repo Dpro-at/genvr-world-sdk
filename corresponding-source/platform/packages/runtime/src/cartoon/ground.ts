@@ -1,5 +1,6 @@
 import { CatmullRomCurve3, type Vector3 } from 'three/webgpu';
 import type { GeneratedBuild, SolidShape } from '../generators.js';
+import type { StoneForm } from './stone.js';
 import { Drawing, GRASS, mix, paint, tone, TURN, V, type RockShape } from './drawing.js';
 import { dice } from './trees.js';
 
@@ -15,7 +16,18 @@ export interface GroundChoices { kind: GroundKind; fence: Fence; width: number; 
 
 const FLAT: RockShape = { foot: 0.6, cuts: [[-15, 84, 0.66], [130, 78, 0.7], [-70, 52, 0.92], [15, 56, 0.86], [70, 48, 0.96], [-20, 46, 0.9], [-30, 6, 0.82], [8, -4, 0.8], [38, 10, 0.9], [66, 2, 0.94], [98, 10, 0.96], [140, 6, 0.92], [185, 8, 0.9], [235, 8, 0.93], [-90, 12, 0.96], [-60, 4, 0.92], [0, -42, 1], [70, -42, 1.05], [180, -42, 1.02], [270, -42, 1.05]] };
 const SPLIT: RockShape = { foot: 0.7, cuts: [[-40, 62, 0.95], [70, 80, 0.88], [-62, 34, 0.84], [-28, 12, 0.76], [12, 24, 0.8], [40, 6, 0.86], [74, 18, 0.84], [110, 14, 0.86], [160, 22, 0.85], [215, 20, 0.86], [262, 16, 0.86], [28, 56, 0.95], [82, 50, 0.95], [0, -40, 0.96], [70, -40, 0.98], [150, -40, 1], [220, -40, 1], [290, -40, 0.98]] };
-const BOULDER: RockShape = { foot: 0.62, cuts: [[-25, 74, 0.92], [70, 66, 0.95], [-62, 48, 0.9], [-8, 40, 0.84], [38, 52, 0.94], [84, 40, 0.93], [140, 46, 0.94], [200, 46, 0.92], [262, 44, 0.93], [-46, 6, 0.88], [2, 14, 0.8], [30, 22, 0.86], [58, 4, 0.92], [100, 14, 0.96], [150, 14, 0.92], [205, 16, 0.9], [250, 12, 0.93], [-82, 16, 0.95], [-20, -34, 0.94], [30, -36, 0.98], [90, -38, 1.02], [160, -38, 1.02], [230, -38, 1.02], [-70, -36, 1]] };
+const BOULDER: StoneForm = { plan: 2.17, side: 1.21, top: 0.8, lean: [0.13, -0.035] };
+const PEBBLE: StoneForm = { plan: 2.3, side: 1, top: 0.75 };
+/** Colour patches of the boulder on its skin: where they sit, taken from our picture; the back follows the same light. */
+const BOULDER_PATCHES: readonly (readonly [number, number, string])[] = [
+  [-0.43, 0.34, '#e5ccc1'], [-0.31, 0.23, '#e6d2ca'], [-0.01, 0.02, '#fdebbc'], [0.05, 0.6, '#c0aab4'], [0.24, 0.53, '#bcaab2'], [-0.05, 0.72, '#bba5b1'], [0.47, 0.08, '#cfb6be'],
+  [0.52, 0.37, '#6c7193'], [0.65, -0.14, '#a8a6b1'], [0.71, 0.29, '#666a89'], [0.37, 0.62, '#666888'], [-0.74, 0.23, '#79758c'], [-0.47, 0.65, '#787791'], [-0.33, 0.59, '#8d829c'],
+  [-0.35, 0.85, '#58667d'], [-0.63, 0.69, '#6a6c8c'], [-0.12, 0.92, '#5b6283'], [0.18, 0.88, '#5a6081'], [0.3, 0.75, '#646786'], [-0.2, 0.76, '#a693a9'], [-0.64, -0.01, '#cdb9c0'],
+  [0.16, 0.7, '#b3a0af'], [0.03, 0.88, '#5f6585'], [0.6, 0.6, '#5c6182'], [0.73, -0.01, '#7a7593'], [-0.86, -0.12, '#74728f'], [0.88, -0.2, '#686b89'], [-0.42, -0.36, '#d2bfc5'],
+  [0.32, -0.42, '#bcacb8'], [-0.05, -0.5, '#cbb8c1'], [-0.62, -0.6, '#77758f'], [-0.18, -0.78, '#9a8ea6'], [0.3, -0.78, '#8a819c'], [0.66, -0.55, '#646786'], [-0.35, -0.92, '#596080'],
+  [0.1, -0.94, '#565e7e'], [0.9, 0.2, '#5c6182'],
+];
+const BOULDER_MOSS = [[-0.42, 0.05], [-0.35, 0.01], [-0.26, -0.13], [-0.15, -0.15], [-0.09, -0.05], [-0.14, 0.07], [-0.01, 0.17], [0.09, 0.13], [0.08, -0.03], [0.16, -0.21], [0.25, -0.21], [0.36, -0.22], [0.45, -0.04], [0.38, 0.14], [0.34, 0.25], [0.35, 0.32], [0.26, 0.37], [0.22, 0.42], [0.15, 0.39], [0.08, 0.42], [0.05, 0.49], [-0.01, 0.53], [-0.05, 0.55], [-0.15, 0.47], [-0.19, 0.44], [-0.15, 0.37], [-0.11, 0.32], [-0.23, 0.27], [-0.3, 0.26], [-0.35, 0.15]] as const;
 
 type Line = Vector3[];
 /** Points on a line at even steps. */
@@ -56,14 +68,14 @@ function lane(choices: GroundChoices): Lane {
 }
 
 function fence(d: Drawing, line: Line, step = 2.1): void {
-  const posts = along(line, step), tall = 1.42, thick = 0.18;
+  const posts = along(line, step), tall = 1.42, thick = 0.205;
   posts.forEach(({ at }, i) => {
     const lean = V((d.random() - 0.5) * 0.05, 0, (d.random() - 0.5) * 0.05), high = tall * (0.96 + d.random() * 0.1);
     d.log([at.clone(), at.clone().addScaledVector(lean, 0.5).add(V(0, high * 0.5)), at.clone().add(lean).add(V(0, high))], [thick * 1.1, thick, thick * 0.98], [false, true], 7);
     const next = posts[i + 1]; if (!next) return;
     for (const y of [0.46, 0.98]) {
       const a = at.clone().add(V(0, y + (d.random() - 0.5) * 0.05)), b = next.at.clone().add(V(0, y + (d.random() - 0.5) * 0.05)), m = a.clone().lerp(b, 0.5).add(V(0, -0.06));
-      d.log([a, a.clone().lerp(m, 0.5).add(V(0, -0.02)), m, m.clone().lerp(b, 0.5).add(V(0, -0.02)), b], [0.115, 0.1, 0.094, 0.102, 0.116], [false, false], 4);
+      d.log([a, a.clone().lerp(m, 0.5).add(V(0, -0.02)), m, m.clone().lerp(b, 0.5).add(V(0, -0.02)), b], [0.125, 0.112, 0.106, 0.113, 0.126], [false, false], 4);
     }
   });
 }
@@ -75,24 +87,23 @@ function drawLane(d: Drawing, choices: GroundChoices): void {
     const point = (i: number, s: number) => { const { at, dir } = rows[i]!; return V(at.x - dir.z * s * half * 1.06, y, at.z + dir.x * s * half * 1.06); };
     for (let i = 1; i < rows.length; i += 1) { d.quad(point(i - 1, -1), point(i - 1, 1), point(i, 1), point(i, -1), DIRT, DIRT, up); if (i === 1 || i === rows.length - 1) { const j = i === 1 ? 0 : i, o = rows[j]!.dir.clone().multiplyScalar(i === 1 ? -1 : 1), rim = (k: number) => point(j, k / 6).addScaledVector(o, (0.1 + 0.05 * Math.sin(k * 2.1 + i)) * Math.sqrt(Math.max(0, 1 - (k / 6) ** 6))); for (let k = -6; k < 6; k += 1) d.quad(point(j, k / 6), point(j, (k + 1) / 6), rim(k + 1), rim(k), DIRT, DIRT, up); } }
     if (d.level === 2) return;
-    // Trodden plates: irregular flat patches, darker at one side, and small stones between them.
-    const whole = along(line, 0.62);
+    // Trodden plates: broad flat scales across the lane, each with a darker lower edge, and a few small stones.
+    const whole = along(line, 0.44);
     whole.forEach(({ at, dir }, i) => {
-      for (let k = -1; k <= 1; k += 1) {
-        const s = (k * 0.62 + (d.random() - 0.5) * 0.35) * half, f = (d.random() - 0.5) * 0.5, o = V(at.x - dir.z * s + dir.x * f, y + 0.004 + (i % 3) * 0.0015 + (k + 1) * 0.0005, at.z + dir.x * s + dir.z * f), a0 = d.random() * TURN, n = 7, rx = (0.24 + d.random() * 0.2) * half * 0.9, rz = 0.14 + d.random() * 0.14, light = (i + k) % 2 === 0;
-        if (i === 0 || i === whole.length - 1) continue;
-        const ring = Array.from({ length: n }, (_, j) => { const a = a0 + (j / n) * TURN, r = 0.8 + d.random() * 0.35; const u = Math.cos(a) * rx * r, v = Math.sin(a) * rz * r; return V(o.x - dir.z * u + dir.x * v, o.y, o.z + dir.x * u + dir.z * v); });
-        ring.forEach((q, j) => { const c = light ? DIRT_LIGHT : mix(DIRT, DIRT_DARK, 0.55); d.tri(o, q, ring[(j + 1) % n]!, c, c, mix(c, DIRT, 0.3), up); });
-        if (d.level === 0 && d.random() < 0.3) d.anyRock(o.clone().add(V(0.1, 0, 0.12)), V(0.05, 0.035, 0.04), d.random() * 6);
-      }
+      if (i === 0 || i === whole.length - 1) return;
+      const s = ((i % 3) - 1 + (d.random() - 0.5) * 0.5) * 0.36 * half, n = d.level === 0 ? 18 : 9, rx = (0.5 + d.random() * 0.16) * half, rz = 0.2 + d.random() * 0.09, phase = d.random() * 6, high = y + 0.005 + (i % 4) * 0.006;
+      const ring = (grow: number, slide: number, lift: number) => Array.from({ length: n }, (_, j) => { const a = (j / n) * TURN, r = grow * (1 + 0.07 * Math.sin(a * 3 + phase) + 0.05 * Math.sin(a * 5 - phase)), u = Math.max(-half * 0.98, Math.min(half * 0.98, s + Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.8 * rx * r)), v = Math.sin(a) * rz * r + slide; return V(at.x - dir.z * u + dir.x * v, high + lift, at.z + dir.x * u + dir.z * v); });
+      const o = V(at.x - dir.z * s, high, at.z + dir.x * s), under = ring(1.02, -0.04, 0), over = ring(1, 0, 0.003), light = i % 4 === 1 ? mix(DIRT, DIRT_LIGHT, 0.45) : DIRT_LIGHT, low = mix(DIRT, DIRT_DARK, 0.7);
+      over.forEach((q, j) => { const k = (j + 1) % n; d.tri(o, under[j]!, under[k]!, low, low, low, up); d.tri(o.clone().setY(high + 0.003), q, over[k]!, light, light, light, up); });
+      if (d.level === 0 && i % 2 === 0) { const x = (d.random() < 0.7 ? Math.sign(d.random() - 0.5) * (0.72 + d.random() * 0.2) : d.random() - 0.5) * half, size = 0.035 + d.random() * 0.035; d.anyRock(V(at.x - dir.z * x, high, at.z + dir.x * x), V(size * 1.3, size, size), d.random() * 6); }
     });
   });
   if (crossing) for (const x of [-1, 1]) for (const z of choices.kind === 'crossroads' ? [-1, 1] : [1]) { const q = half + 0.62, o = V(x * half * 0.9, 0.028, z * half * 0.9); d.tri(o, V(x * q, 0.028, o.z), V(o.x, 0.028, z * q), DIRT, DIRT, DIRT, up); }
   for (const edge of plan.edges) {
-    const spots = along(edge, 0.84);
+    const spots = along(edge, 0.7);
     for (let i = 0; i < spots.length - 1; i += 1) {
       const a = spots[i]!.at, b = spots[i + 1]!.at, m = a.clone().lerp(b, 0.5), dir = b.clone().sub(a), long = dir.length(); if (long < 0.3) continue;
-      d.anyRock(m, V(long * 0.52, 0.33 + d.random() * 0.1, 0.24 + d.random() * 0.04), Math.atan2(-dir.z, dir.x) + (d.random() - 0.5) * 0.16, 1);
+      d.block(m, V(long * (0.43 + d.random() * 0.045), 0.3 + d.random() * 0.08, 0.2 + d.random() * 0.035), Math.atan2(-dir.z, dir.x) + (d.random() - 0.5) * 0.2);
     }
     // Grass outside the stones: a dark strip on the ground and thick tufts in two rows.
     const ground = along(edge, [0.35, 0.7, 1.4][d.level]!), dark = PLACE_ROOT, rim = tone(GRASS, 0.55);
@@ -101,12 +112,14 @@ function drawLane(d: Drawing, choices: GroundChoices): void {
       if (a.lengthSq() < 0.5 || b.lengthSq() < 0.5) continue;
       d.quad(p.clone().setY(0.012), q.clone().setY(0.012), q.clone().addScaledVector(b, w(i)).setY(0.012), p.clone().addScaledVector(a, w(i - 1)).setY(0.012), dark, rim, up);
     }
-    along(edge, [0.36, 0.6, 1][d.level]!).forEach(({ at }, i) => {
-      const out = plan.out(at), far = i % 2 ? 0.34 : 0.62, p = at.clone().addScaledVector(out, far + d.random() * 0.08);
-      d.tuft(p, (i % 2 ? 0.44 : 0.58) + d.random() * 0.14, i % 2 ? 6 : 8, out, 2);
-      if (d.level < 2 && i % 5 === 2) d.daisy(at.clone().addScaledVector(out, 0.5), 0.46, 0.12, V(0.1, 0.8, 0.6));
+    along(edge, [0.25, 0.5, 1][d.level]!).forEach(({ at }, i) => {
+      const out = plan.out(at), far = [0.34, 0.66, 0.48][i % 3]!, p = at.clone().addScaledVector(out, far + d.random() * 0.08);
+      d.tuft(p, [0.46, 0.56, 0.5][i % 3]! + d.random() * 0.12, 6, out, 2);
+      if (d.level < 2 && i % 10 === 3) d.daisy(at.clone().addScaledVector(out, 0.56), 0.5, 0.13, V(0.1, 0.8, 0.6));
     });
   }
+  // A bushy tuft closes both ends of every edge.
+  for (const edge of plan.edges) for (const p of [edge[0]!, edge[edge.length - 1]!]) { const out = plan.out(p); d.tuft(p.clone().addScaledVector(out, 0.5), 0.74, 11, out, 4); }
   plan.fences.forEach((line) => fence(d, line, crossing ? 1.75 : 2.1));
 }
 
@@ -124,9 +137,11 @@ const THINGS: Partial<Record<GroundKind, Maker>> = {
     d.tuft(V(-0.72, 0, 0.12), 0.46, 11, V(-0.8, 0, 0.2)); d.tuft(V(0.78, 0, 0.1), 0.42, 10, V(0.8, 0, 0.1)); d.tuft(V(-0.04, 0, 0.6), 0.15, 5); d.anyRock(V(0.62, 0, 0.5), V(0.1, 0.08, 0.07), 0.4);
   },
   'moss-boulder': (d) => {
-    const top = d.rock(V(-0.06, 0, -0.05), V(1.02, 1.12, 0.8), 0, BOULDER, undefined, 0.035); d.moss(top, V(0.02, 0, -0.04), 0.6, 0.52, 0.5);
-    d.anyRock(V(0.86, 0, 0.52), V(0.28, 0.27, 0.2), 0.3); d.anyRock(V(-0.84, 0, 0.56), V(0.12, 0.09, 0.09), 1); d.anyRock(V(0.5, 0, 0.84), V(0.12, 0.08, 0.08), 2);
-    for (const [x, z, h, n] of [[-1.04, 0.2, 0.62, 13], [-1.08, -0.15, 0.5, 9], [-0.74, -0.5, 0.86, 9], [-0.56, 0.7, 0.2, 6], [0.38, 0.68, 0.52, 13], [0.18, 0.76, 0.3, 8], [1.0, 0.12, 0.66, 13], [0.96, -0.24, 0.6, 9]] as const) d.tuft(V(x, 0, z), h, n, V(Math.sign(x) * 0.5, 0, 0.3));
+    const skin = d.stone(V(), V(0.935, 1.04, 0.86), 0, BOULDER, BOULDER_PATCHES, 0.016);
+    d.moss(skin, BOULDER_MOSS);
+    d.stone(V(0.84, 0, 0.5), V(0.25, 0.25, 0.2), 0.2, PEBBLE, [[-0.08, 0.02, '#f0dccf'], [-0.35, 0.55, '#d8c2c4'], [0.3, 0.6, '#c2adb7'], [0.7, 0.2, '#85809b'], [0.05, 0.9, '#6f7090'], [-0.75, 0.5, '#7c7994'], [0.6, 0.75, '#666a89'], [-0.7, -0.4, '#9a8fa6'], [0.5, -0.65, '#74738f'], [-0.1, -0.8, '#8c849e']]);
+    d.stone(V(-0.8, 0, 0.6), V(0.11, 0.085, 0.08), 0.4, PEBBLE); d.stone(V(0.5, 0, 0.95), V(0.125, 0.08, 0.08), 1, PEBBLE);
+    for (const [x, z, h, n] of [[-1.02, 0.22, 0.52, 9], [-0.94, 0.46, 0.34, 9], [-0.62, -0.5, 0.92, 9], [-0.52, 0.78, 0.18, 6], [0.26, 0.9, 0.28, 8], [0.56, 0.72, 0.5, 9], [1.02, 0.1, 0.56, 10], [0.5, -0.76, 0.42, 9], [-0.2, -0.86, 0.32, 8]] as const) d.tuft(V(x, 0, z), h, n, V(Math.sign(x) * 0.3, 0, 0.1));
   },
   'stone-edging': (d) => {
     for (const [x, z, w, h, k, r] of [[-1.02, 0.42, 0.42, 0.48, 0.32, 0.3], [-0.26, 0.08, 0.42, 0.5, 0.31, 0.35], [0.36, -0.16, 0.29, 0.4, 0.27, 0.1], [0.92, -0.42, 0.38, 0.52, 0.3, 0.4]] as const) d.anyRock(V(x, 0, z), V(w, h, k), r, 0.6);
@@ -136,9 +151,8 @@ const THINGS: Partial<Record<GroundKind, Maker>> = {
   'stone-wall': (d) => {
     // Every stone by hand, as in a real dry wall: x, foot, width, height, depth.
     const stones: [number, number, number, number, number][] = [[-1.1, 0, 0.36, 0.62, 0.34], [-0.48, 0, 0.28, 0.32, 0.32], [0.02, 0, 0.24, 0.46, 0.33], [0.46, 0, 0.22, 0.34, 0.32], [1.0, 0, 0.36, 0.42, 0.34], [-0.46, 0.3, 0.3, 0.32, 0.31], [0.44, 0.32, 0.2, 0.26, 0.31], [0.8, 0.4, 0.2, 0.26, 0.31], [1.2, 0.4, 0.22, 0.27, 0.31], [-1.02, 0.58, 0.46, 0.44, 0.35], [-0.02, 0.44, 0.24, 0.26, 0.3], [0.12, 0.6, 0.5, 0.36, 0.33], [1.02, 0.64, 0.42, 0.38, 0.33]];
-    let top = (_x: number, _z: number) => 0;
-    stones.forEach(([x, y, w, h, k], i) => { const t = d.anyRock(V(x, y, (d.random() - 0.5) * 0.05), V(w, h, k), (d.random() - 0.5) * 0.12, 0.6); if (i === 11) top = t; });
-    d.moss(top, V(-0.1, 0, 0.04), 0.3, 0.3, 0.72);
+    stones.forEach(([x, y, w, h, k]) => { d.anyRock(V(x, y, (d.random() - 0.5) * 0.05), V(w, h, k), (d.random() - 0.5) * 0.12, 0.6); });
+    d.moss((u, w, lift = 0) => V(-0.12 + u * 0.36, 0.955 + lift - 0.16 * Math.max(0, w - 0.55) * 2, 0.02 + Math.min(0.33 + lift, w * 0.45)), [[-0.7, 0], [-0.4, -0.5], [0.3, -0.5], [0.7, 0], [0.6, 0.5], [0.4, 0.9], [0.1, 0.8], [-0.1, 1.1], [-0.4, 0.8], [-0.6, 0.6]], 0.07);
     for (const [x, z, h, n] of [[-1.42, 0.22, 0.46, 12], [-1.2, 0.42, 0.26, 8], [-0.1, 0.42, 0.22, 8], [0.6, 0.4, 0.2, 7], [1.38, 0.2, 0.5, 13], [1.2, -0.3, 0.42, 8], [-0.9, -0.38, 0.4, 9], [0.3, -0.4, 0.34, 9]] as const) d.tuft(V(x, 0, z), h, n, V(Math.sign(x) * 0.4, 0, Math.sign(z) * 0.5));
     d.anyRock(V(-0.74, 0, 0.5), V(0.12, 0.09, 0.08), 0.6);
   },

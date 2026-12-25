@@ -1,5 +1,6 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three/webgpu';
+import { BufferGeometry, Color, Float32BufferAttribute, ShapeUtils, Vector2, Vector3 } from 'three/webgpu';
 import type { GeneratedMesh } from '../generators.js';
+import { cells, light, patch, skin, type StoneForm } from './stone.js';
 
 /**
  * Drawing tools for small Simple things: rocks with few big planes and light edges, wood, grass, leaves and flowers.
@@ -20,10 +21,10 @@ export const tone = (colors: Ramp, t: number): Color => {
 
 /** Picked from the pictures: cool lilac in the shade, warm white where the sun falls. */
 export const STONE = ramp('#4a486c', '#615e86', '#827da0', '#aca1b8', '#dacbd0', '#fdeedd');
-export const WOOD = ramp('#5e2a1c', '#80402a', '#a55c38', '#c57c4a', '#dfa066');
+export const WOOD = ramp('#52302a', '#7d3f28', '#a85a34', '#cc8147', '#eeb070');
 const CUT = paint('#f6cf92'), CUT_RING = paint('#c98a4e'), INK = paint('#3a2c46'), WOOD_INK = paint('#3c1a16');
-export const GRASS = ramp('#2f6b1d', '#4f9422', '#7cbf26', '#a9dc33', '#d6f25a');
-export const MOSS = ramp('#4d7a16', '#78a81a', '#a2cc22', '#cbe63c');
+export const GRASS = ramp('#2f6a1a', '#528b1e', '#78a81a', '#a9cc1c', '#d3e636');
+export const MOSS = ramp('#4f7012', '#7f9c0e', '#a9c010', '#cfdc22');
 
 class Buffers {
   readonly p: number[] = []; readonly n: number[] = []; readonly c: number[] = [];
@@ -142,46 +143,90 @@ export class Drawing {
     }
   }
 
-  /** Moss that lies on a rock: overlapping leafy lobes that follow its surface and hang over the edge. */
-  moss(top: (x: number, z: number) => number, at: Vector3, wide: number, deep: number, low: number): void {
-    const r = this.random, lobes: [number, number, number][] = [[0, 0, 0.62]];
-    for (let i = 0; i < 7; i += 1) { const a = (i / 7) * TURN + r() * 0.5, far = 0.45 + r() * 0.3; lobes.push([Math.cos(a) * far, Math.sin(a) * far, 0.27 + r() * 0.16]); }
-    const around = [26, 12, 7][this.level]!, up = V(-0.15, 0.95, 0.2).normalize();
-    lobes.forEach(([u, v, big], k) => {
-      const lift = 0.02 + k * 0.004, spin = r() * TURN;
-      const point = (i: number, f: number) => { const j = i % around, a = spin + (j / around) * TURN, leaf = f < 1 || this.level ? 1 : j % 2 ? 0.8 : 1.08 + 0.1 * Math.sin(j * 2.7 + k), x = at.x + (u + Math.cos(a) * big * f * leaf) * wide, z = at.z + (v + Math.sin(a) * big * f * leaf) * deep; return V(x, Math.max(low, top(x, z)) + lift + (f < 1 ? 0.03 : -0.008), z); };
-      const rings = this.level ? [0, 1] : [0, 0.42, 0.74, 1];
-      for (let j = 1; j < rings.length; j += 1) for (let i = 0; i < around; i += 1) {
-        const a = point(i, rings[j - 1]!), b = point(i + 1, rings[j - 1]!), c = point(i + 1, rings[j]!), d = point(i, rings[j]!), patch = Math.sin(i * 1.3 + j * 2.3 + k * 4), rim = j === rings.length - 1 ? 0.22 + 0.16 * patch : 0.62 + patch * 0.3;
-        const inside = tone(MOSS, 0.78 + patch * 0.22), edge = tone(MOSS, rim);
-        this.tri(a, b, c, inside, inside, edge, up); this.tri(a, c, d, inside, edge, edge, up);
-      }
+  /**
+   * A painted stone: a rounded block with colour patches on its skin. A patch next to a darker one gets a light edge.
+   * Returns where a place of its skin is, for moss.
+   */
+  stone(at: Vector3, size: Vector3, turn: number, form: StoneForm, seeds?: readonly (readonly [number, number, string])[], wave = 0.012, line = 1): (u: number, w: number, lift?: number) => Vector3 {
+    const cos = Math.cos(turn), sin = Math.sin(turn), up = V(0, 1, 0);
+    const place = (u: number, w: number, lift = 0) => { const q = skin(form, u, w); q.set(q.x * (size.x + lift), q.y * (size.y + lift), q.z * (size.z + lift)); return V(at.x + q.x * cos + q.z * sin, at.y + q.y, at.z - q.x * sin + q.z * cos); };
+    const slope = (u: number, w: number) => { const e = 0.03, r = Math.hypot(u, w) > 0.95 ? 0.95 / Math.hypot(u, w) : 1, x = u * r, z = w * r, n = place(x + e, z).sub(place(x - e, z)).cross(place(x, z + e).sub(place(x, z - e))).negate(); if (n.dot(place(x, z).sub(at).setY(size.y * 0.3)) < 0) n.negate(); return n.normalize(); };
+    const list = seeds?.map(([u, w, hex]) => ({ u, w, color: paint(hex) })) ?? this.#seeds(slope), all = cells(list.map(({ u, w }) => [u, w] as const), this.level > 0 ? 1 : seeds && seeds.length > 5 ? 4 : 2, this.level === 0 ? wave : 0, seeds && seeds.length > 5 ? 28 : 16), reach = Math.min(size.x, size.y, size.z);
+    all.forEach(({ points, next }, i) => {
+      if (points.length < 3) return;
+      const { u, w, color } = list[i]!, middle = points.reduce((sum, q) => sum.add(q), new Vector2()).multiplyScalar(1 / points.length), ring = points.map((q) => place(q.x, q.y)), heart = place(middle.x, middle.y).lerp(ring.reduce((sum, q) => sum.add(q), V()).multiplyScalar(1 / ring.length), 0.6);
+      // The picture already holds the light, so the planes answer to the sun only a little.
+      const n = slope(u, w).lerp(up, 0.45).normalize();
+      points.forEach((_, j) => {
+        const k = (j + 1) % points.length, a = ring[j]!, b = ring[k]!, side = next[j]!, other = side < 0 ? null : list[side]!.color, step = other ? light(color) - light(other) : 0;
+        if (this.level > 0) { this.tri(heart, a, b, color, color, color, n); return; }
+        // The light edge sits on the lighter patch; it is strongest where light meets dark.
+        const glow = step > 0.07 ? Math.min(1, 0.3 + step * 2.2) : 0, broad = (0.035 + 0.02 * Math.sin(points[j]!.x * 23 + points[j]!.y * 31)) * (glow ? 1 : 0.5), far = Math.max(0.05, a.distanceTo(heart)), c = a.clone().lerp(heart, Math.min(0.4, (broad * (0.6 + reach * 0.5)) / far)), d = b.clone().lerp(heart, Math.min(0.4, (broad * (0.6 + reach * 0.5)) / Math.max(0.05, b.distanceTo(heart))));
+        const rim = glow ? mix(color, paint('#fbe3d2'), glow * 0.8) : side < 0 ? mix(color, paint('#4c4f70'), 0.45) : mix(color, paint('#5a5878'), 0.12), soft = mix(color, rim, 0.16);
+        this.quad(a, b, d, c, rim, rim, n); this.tri(heart, c, d, color, soft, soft, n);
+        // The drawn line where the stone meets the ground.
+        if (side < 0) { const o = 0.012 + reach * 0.02, x = (q: Vector2) => place(q.x, q.y, o * line).setY(at.y + 0.004); this.quad(b, a, x(points[j]!), x(points[k]!), INK, INK, up); }
+        const thick = (0.006 + reach * 0.012) * line, push = (q: Vector2) => place(q.x, q.y, thick); this.#shell(push(middle), push(points[j]!), push(points[k]!), slope(middle.x, middle.y), INK);
+      });
     });
+    return place;
   }
 
-  /** One bent blade: a light and a dark half, so it reads as a fold. */
-  blade(foot: Vector3, out: Vector3, long: number, wide: number, bend: number, light: number, near = 4): void {
+  /** A hewn edging stone: a block with round corners, a light flat top and cool sides. */
+  block(at: Vector3, size: Vector3, turn: number): void {
+    const r = this.random, side = (x: number, z: number): readonly [number, number, string] => { const lit = V(x * Math.cos(turn) + z * Math.sin(turn), 0.1, z * Math.cos(turn) - x * Math.sin(turn)).normalize().dot(LIGHT); return [x * 1.12, z * 1.12, `#${tone(STONE, 0.24 + 0.4 * Math.max(0, lit) + r() * 0.06).getHexString()}`]; };
+    const top = `#${mix(paint('#d3c3cb'), paint('#e4d0cd'), r()).getHexString()}`;
+    this.stone(at, size, turn, { plan: 4.2, side: 0.46, top: 0.34, lean: [(r() - 0.5) * 0.12, (r() - 0.5) * 0.12] }, [[(r() - 0.5) * 0.1, (r() - 0.5) * 0.1, top], side(1, 0), side(-1, 0), side(0, 1), side(0, -1)], 0.02, 1.7);
+  }
+
+  /** Patches of a small stone: a light top, darker sides, a cool foot. */
+  #seeds(slope: (u: number, w: number) => Vector3): { u: number; w: number; color: Color }[] {
+    const r = this.random, out: { u: number; w: number; color: Color }[] = [], first = r() * TURN, sides = this.level === 0 ? 6 : 5;
+    const add = (u: number, w: number, k = 0) => { const lit = slope(u, w).dot(LIGHT); out.push({ u, w, color: tone(STONE, 0.22 + 0.62 * Math.max(0, lit) + k + (r() - 0.5) * 0.08) }); };
+    add((r() - 0.5) * 0.12, (r() - 0.5) * 0.12, 0.16);
+    for (let i = 0; i < sides; i += 1) { const a = first + ((i + (r() - 0.5) * 0.35) / sides) * TURN, t = 0.8 + r() * 0.08; add(Math.sin(a) * t, Math.cos(a) * t); if (this.level === 0 && i % 2) add(Math.sin(a + 0.4) * 0.97, Math.cos(a + 0.4) * 0.97, -0.12); }
+    return out;
+  }
+
+  /** Moss on a stone: an outline on its skin with small leaves at the edge, thick enough to throw a dark rim. */
+  moss(place: (u: number, w: number, lift?: number) => Vector3, outline: readonly (readonly [number, number])[], leaf = 0.03): void {
+    const way = ShapeUtils.area(outline.map(([u, w]) => new Vector2(u, w))) < 0 ? 1 : -1, edge: Vector2[] = [], up = V(-0.1, 0.96, 0.2).normalize();
+    outline.forEach(([u, w], i) => {
+      const [a, b] = outline[(i + 1) % outline.length]!, long = Math.hypot(a - u, b - w), lobes = this.level === 0 ? Math.max(1, Math.round(long / 0.05)) : 1, parts = this.level === 0 ? 4 : 1, nx = (-(b - w) / long) * way, nz = ((a - u) / long) * way;
+      for (let l = 0; l < lobes; l += 1) {
+        const size = leaf * (0.6 + 0.7 * this.random());
+        for (let k = 0; k < parts; k += 1) { const f = (l + k / parts) / lobes, out = this.level === 0 ? size * (Math.sin((k / parts) * Math.PI) ** 0.7 - 0.25) : 0; edge.push(new Vector2(u + (a - u) * f + nx * out, w + (b - w) * f + nz * out)); }
+      }
+    });
+    const clump = (q: Vector2) => Math.sin(q.x * 21 + 2 * Math.sin(q.y * 13)) * Math.cos(q.y * 19 - 1.5 * Math.sin(q.x * 11)), shade = (q: Vector2) => { const v = clump(q); return tone(MOSS, 0.74 + (v > 0.35 ? 0.2 : v < -0.3 ? -0.3 : 0.08 * v) + 0.05 * Math.sin(q.x * 61 - q.y * 47)); }, high = (q: Vector2) => place(q.x, q.y, 0.03 + 0.016 * clump(q));
+    for (const [a, b, c] of patch(edge, this.level === 0 ? 2 : 0)) this.tri(high(a), high(b), high(c), shade(a), shade(b), shade(c), up);
+    if (this.level > 0) return;
+    const dark = tone(MOSS, 0), low = tone(MOSS, 0.22);
+    edge.forEach((q, i) => { const r = edge[(i + 1) % edge.length]!; this.quad(high(q), high(r), place(r.x, r.y, 0.002), place(q.x, q.y, 0.002), low, dark, up); });
+  }
+
+  /** One broad arched blade with a round-pointed tip: a light and a dark half, dark at the foot. */
+  blade(foot: Vector3, out: Vector3, long: number, wide: number, bend: number, light: number, near = 5): void {
     const steps = [near, 2, 1][this.level]!, side = V(-out.z, 0, out.x), up = V(0, 1, 0).addScaledVector(out, 0.35).normalize();
     let last: [Vector3, Vector3, Vector3, number] | null = null;
     for (let i = 0; i <= steps; i += 1) {
-      const t = i / steps, w = wide * Math.sin(Math.PI * (0.22 + 0.78 * t)) ** 0.8 * (i === steps ? 0 : 1), m = foot.clone().addScaledVector(out, long * bend * t ** 1.8 * 0.85); m.y += long * (t - bend * 0.42 * t ** 2.6);
-      const l = m.clone().addScaledVector(side, w), r = m.clone().addScaledVector(side, -w); m.addScaledVector(out, -w * 0.35);
+      const t = i / steps, w = wide * (i === steps ? 0 : 0.5 + 1.9 * t * (1 - t) - 0.18 * t), m = foot.clone().addScaledVector(out, long * bend * (0.25 * t + 0.75 * t * t)); m.y += long * (t * (1.08 - 0.12 * bend) - bend * 0.62 * t ** 3);
+      const l = m.clone().addScaledVector(side, w), r = m.clone().addScaledVector(side, -w); m.addScaledVector(out, -w * 0.3);
       if (last) {
-        const [a, b, c, s] = last, k = (v: number, half: number) => tone(GRASS, v * light + half);
-        this.quad(a, b, m, l, k(s, 0.16), k(t, 0.16), up); this.quad(b, c, r, m, k(s, -0.1), k(t, -0.1), up);
+        const [a, b, c, s] = last, k = (v: number, half: number) => tone(GRASS, (0.02 + 1.12 * v ** 0.8) * light + half);
+        this.quad(a, b, m, l, k(s, 0.12), k(t, 0.12), up); this.quad(b, c, r, m, k(s, -0.16), k(t, -0.14), up);
       }
       last = [l, m, r, t];
     }
   }
 
   /** A bushy tuft: long bent blades around, upright ones in the middle. `away` pushes the blades to one side. */
-  tuft(at: Vector3, tall: number, blades = 11, away?: Vector3, near = 4): void {
-    tall *= 1.12;
-    const r = this.random, count = Math.max(3, Math.round(blades * 1.2 * [1, 0.6, 0.35][this.level]!)), first = r() * TURN;
+  tuft(at: Vector3, tall: number, blades = 11, away?: Vector3, near = 5): void {
+    const r = this.random, count = Math.max(3, Math.round(blades * 1.15 * [1, 0.65, 0.4][this.level]!)), first = r() * TURN;
     for (let i = 0; i < count; i += 1) {
-      const a = first + i * 2.4 + (r() - 0.5) * 0.5, out = V(Math.cos(a), 0, Math.sin(a)); if (away) out.addScaledVector(away, 0.7).normalize();
-      const middle = i % 4 === 0, long = tall * (middle ? 0.92 + r() * 0.16 : 0.62 + r() * 0.32);
-      this.blade(at.clone().addScaledVector(out, tall * 0.07 * (1 + r())), out, long, tall * (0.088 + r() * 0.03) * [1, 1.5, 2.4][this.level]!, middle ? 0.2 + r() * 0.25 : 0.6 + r() * 0.5, 0.82 + r() * 0.24, near);
+      const a = first + i * 2.4 + (r() - 0.5) * 0.4, out = V(Math.cos(a), 0, Math.sin(a)); if (away) out.addScaledVector(away, 0.6).normalize();
+      const middle = i % 3 === 0, long = tall * (middle ? 0.98 + r() * 0.14 : 0.68 + r() * 0.28);
+      this.blade(at.clone().addScaledVector(out, tall * 0.05 * (1 + r())), out, long, tall * (0.074 + r() * 0.02) * [1, 1.4, 2.2][this.level]! * (near < 4 ? 1.55 : 1), middle ? 0.16 + r() * 0.2 : 0.5 + r() * 0.34, 0.84 + r() * 0.2, near);
     }
   }
 
@@ -203,7 +248,7 @@ export class Drawing {
       const dir = points[Math.min(points.length - 1, i + 1)]!.clone().sub(points[Math.max(0, i - 1)]!).normalize(), u = (Math.abs(dir.y) > 0.8 ? V(1, 0, 0) : V(0, 1, 0)).cross(dir).normalize(), v = dir.clone().cross(u), r = thick[i]!;
       return { p, r, dir, at: (a: number, f = 1) => { const wave = 1 + 0.05 * Math.sin(a * 2 + i) + 0.035 * Math.cos(a * 3 - i * 1.7); return p.clone().addScaledVector(u, Math.cos(a) * r * f * wave).addScaledVector(v, Math.sin(a) * r * f * wave); } };
     });
-    const color = (out: Vector3, k: number) => tone(WOOD, 0.44 + 0.46 * out.dot(LIGHT) + k);
+    const color = (out: Vector3, k: number) => { const lit = out.dot(LIGHT); return tone(WOOD, 0.42 + 0.44 * lit + (out.y > 0.6 ? 0.22 : 0) + k); };
     for (let i = 1; i < rows.length; i += 1) for (let j = 0; j < n; j += 1) {
       const a = (j / n) * TURN, b = ((j + 1) / n) * TURN, p = rows[i - 1]!, q = rows[i]!, out = p.at((a + b) / 2).sub(p.p).normalize(), k = color(out, Math.sin(j * 5.1) * 0.11);
       this.quad(p.at(a), p.at(b), q.at(b), q.at(a), k, k, undefined, out);
