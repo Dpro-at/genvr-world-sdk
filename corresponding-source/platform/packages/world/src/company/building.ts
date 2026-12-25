@@ -69,10 +69,13 @@ function roomOf(id: string): { room: number; look: number } | null {
   return found && room < ROOMS_LIMIT && look >= 1 && look <= LOOKS ? { room, look } : null;
 }
 
-/** Tells whether a point is inside the place's building, under its roof; null when there is none. */
-export function buildingInside(doc: Pick<WorldDocument, 'instances'>): ((x: number, y: number, z: number) => boolean) | null {
+/** The inside of a place's building: everything between its outer walls and under its roof. */
+export interface BuildingInside { contains: (x: number, y: number, z: number) => boolean; size: { minX: number; maxX: number; minZ: number; maxZ: number; bottom: number; top: number } }
+export function buildingInside(doc: Pick<WorldDocument, 'instances'>): BuildingInside | null {
   const now = companyBuilding(doc);
-  return now ? standing(now.shape, now.rooms, spotOf(doc) ?? { x: 0, y: 0, front: 8 }).contains : null;
+  if (!now) return null;
+  const spot = spotOf(doc) ?? { x: 0, y: 0, front: 8 }, { contains, outer, floors } = standing(now.shape, now.rooms, spot), x = outer.flat().map((q) => q[0]), z = outer.flat().map((q) => q[1]);
+  return { contains, size: { minX: Math.min(...x), maxX: Math.max(...x), minZ: Math.min(...z), maxZ: Math.max(...z), bottom: spot.y - 0.5, top: spot.y + floors * FLOOR } };
 }
 /** Where the building was put, as its first part tells. */
 function spotOf(doc: Pick<WorldDocument, 'instances'>): Spot | null {

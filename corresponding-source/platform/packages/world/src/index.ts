@@ -34,4 +34,4 @@ export * from './terrain-field-sampler.js';
 export * from './terrain-fields-state.js';
 export * from './spawn-place.js';
 
-export { BUILDING_NAMES, BUILDING_SHAPES, buildingCommands, buildingInside, companyBuilding, type BuildingChange, type BuildingShape, type CompanyBuilding, type DepartmentCounts } from './company/building.js';
+export { BUILDING_NAMES, BUILDING_SHAPES, buildingCommands, buildingInside, companyBuilding, type BuildingChange, type BuildingInside, type BuildingShape, type CompanyBuilding, type DepartmentCounts } from './company/building.js';

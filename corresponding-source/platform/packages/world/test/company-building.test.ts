@@ -62,10 +62,11 @@ describe('company building', () => {
     change('round', { sales: 12 });
     for (const shape of ['round', 'tower'] as const) {
       change(shape);
-      const inside = buildingInside(state.doc)!, [x, y, z] = state.doc.instances.find((i) => i.params.travelUse === 'place' || i.params.travelName)!.transform.position;
+      const { contains: inside, size } = buildingInside(state.doc)!, [x, y, z] = state.doc.instances.find((i) => i.params.travelUse === 'place' || i.params.travelName)!.transform.position;
       expect(inside(x, y + 1, z)).toBe(true);
       expect(inside(...state.doc.spawn.position)).toBe(false);
       expect(inside(x, y + 200, z)).toBe(false);
+      expect(x > size.minX && x < size.maxX && z > size.minZ && z < size.maxZ && y >= size.bottom && y < size.top).toBe(true);
     }
   });
   it('is not led astray by made-up ids in a file from somebody else', () => {

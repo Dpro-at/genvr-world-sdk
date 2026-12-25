@@ -55,10 +55,6 @@ const CLOUDS = { count: 34, field: 900, height: 118, cube: 13, speed: 2.5 } as c
 /** The drawn sun: a square facing the player just inside the sky dome, with a soft glow. */
 const SUN_SIZE = 240;
 const MOON_SIZE = 180;
-/** The soft light in a room of a building, and the light its floor and walls give back. */
-const INDOOR_LIGHT = 3;
-const INDOOR_SKY = new Color(0xfff6ea);
-const INDOOR_GROUND = new Color(0xc9c4bb);
 /** Styles lit by the sky keep a little of the hemisphere light under the environment map (P2-36). */
 const SKY_LIT_HEMISPHERE = 0.15;
 /** ...and more of it at night, when the sky gives almost no light. */
@@ -132,10 +128,6 @@ export class EnvironmentView {
   #offsets = new Float32Array(0);
   #baseLight = { hemisphere: 1, sun: 1 };
   #lightning = { next: 6, flash: 0 };
-  /** 0 outside to 1 inside a building, moving slowly like eyes getting used to a room. */
-  #indoor = 0;
-  readonly #skyLightColor = new Color();
-  readonly #groundLight = new Color();
   /** Called at each lightning flash (the audio system plays thunder a moment later). */
   onLightning: (() => void) | null = null;
   readonly #dummy = new Object3D();
@@ -400,10 +392,8 @@ export class EnvironmentView {
     // Light: the style brightens toon looks, the weather dims storms; the sun by day, the moon
     // by night.
     const light = weather.light * this.style.light;
-    this.#skyLightColor.set(sky.ambient.sky);
-    this.hemisphere.color.copy(this.#skyLightColor);
-    this.#groundLight.set(sky.ambient.ground);
-    this.hemisphere.groundColor.copy(this.#groundLight);
+    this.hemisphere.color.set(sky.ambient.sky);
+    this.hemisphere.groundColor.set(sky.ambient.ground);
     this.hemisphere.intensity = sky.ambient.intensity * light;
     this.sun.color.set(sky.sun.color);
     this.sun.intensity = sky.sun.intensity * light * state.lightShare;
@@ -555,7 +545,7 @@ export class EnvironmentView {
   }
 
   /** Call every frame with the player's and the camera's positions. */
-  update(dt: number, center: Vector3, time: number, eye?: Vector3, camera?: Camera, inside = false): void {
+  update(dt: number, center: Vector3, time: number, eye?: Vector3, camera?: Camera): void {
     this.#dome.position.copy(center);
     this.#stars.position.copy(center);
     this.#physical?.update(eye ?? center);
@@ -622,13 +612,6 @@ export class EnvironmentView {
         this.hemisphere.intensity = this.#baseLight.hemisphere * (on ? 4 : 1);
         this.sun.intensity = this.#baseLight.sun * (on ? 2.5 : 1);
       }
-    }
-    this.#indoor += ((inside ? 1 : 0) - this.#indoor) * Math.min(1, dt * 4);
-    if (this.#lightning.flash <= 0) {
-      // Rooms have their lights on: the sun does not reach them, so the soft light grows, by night more than by day.
-      this.hemisphere.intensity = this.#baseLight.hemisphere + (INDOOR_LIGHT - Math.min(INDOOR_LIGHT, this.#baseLight.hemisphere)) * this.#indoor;
-      this.hemisphere.color.copy(this.#skyLightColor).lerp(INDOOR_SKY, this.#indoor);
-      this.hemisphere.groundColor.copy(this.#groundLight).lerp(INDOOR_GROUND, this.#indoor);
     }
     this.#cloudSunColor.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
     if (this.#tidewater) {

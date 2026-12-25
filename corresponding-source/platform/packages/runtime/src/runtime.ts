@@ -185,8 +185,8 @@ import {
   SOILS,
   TerrainFieldSampler,
   type Soil,
-  buildingInside,
 } from '@genvr/world';
+import { RoomLight } from './room-light.js';
 import { TerrainColliders } from './terrain-physics.js';
 import { TerrainView } from './terrain-view.js';
 import { hydrateTerrainFieldSet, type TerrainFieldPageLoader } from './terrain-field-loader.js';
@@ -1897,6 +1897,10 @@ export async function createRuntime({
   const nightLights = new NightLights();
   nightLights.sync(state.doc);
   scene.add(nightLights.group);
+  const roomLight = new RoomLight();
+  roomLight.sync(state.doc);
+  scene.add(roomLight.light);
+  let roomsDirty = false;
   const previews = new PreviewRenderer(renderer, items, structures.roadMaterials, packages);
 
   const history = new CommandHistory(state);
@@ -1935,10 +1939,9 @@ export async function createRuntime({
   /** Rebuilds what commands changed and reports them (e.g. to the save queue). */
   /** Rebuilds everything a change touched (terrain chunks and their neighbors, structures...). */
   let crewReady = false, crewDirty = 0;
-  let indoors = buildingInside(state.doc), indoorsDirty = false;
   const refresh = (changed: Iterable<string>) => {
     if (crewReady) crewDirty = 1.5;
-    indoorsDirty = true;
+    roomsDirty = true;
     // Ride settings and seats of items may have changed (movement modes).
     rideSeats.clear();
     // Shared border vertices: also rebuild the neighbors of every changed chunk. Block edits
@@ -3281,8 +3284,8 @@ export async function createRuntime({
     for (const [id, pose] of travelled) if (!sceneMotions.has(id)) items.setLivePose(id, pose, false);
     // Keep the shadow area around the player.
     const profileEnvironment = profileFrames ? performance.now() : 0;
-    if (indoorsDirty) { indoors = buildingInside(state.doc); indoorsDirty = false; }
-    environment.update(dt, p, time / 1000, camera.position, camera, indoors?.(camera.position.x, camera.position.y, camera.position.z) ?? false);
+    environment.update(dt, p, time / 1000, camera.position, camera);
+    if (roomsDirty) { roomLight.sync(state.doc); roomsDirty = false; }
     nightLights.update(camera.position, environment.night);
     if (environment.skyPhase !== audioSky) {
       audioSky = environment.skyPhase;
@@ -4097,6 +4100,7 @@ export async function createRuntime({
       markers.dispose();
       items.dispose();
       nightLights.dispose();
+      roomLight.dispose();
       palmBindings?.dispose();
       viewCube?.dispose();
       packages?.dispose();
