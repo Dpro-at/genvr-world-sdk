@@ -25,11 +25,23 @@ export interface GeneratedMesh {
   material: string;
 }
 
+/**
+ * The real surface of a big item people walk on (a mountain): triangles in the item's own space, and boxes for
+ * thin things on it (tree trunks). Used instead of one box around everything.
+ */
+export interface SolidShape {
+  positions: Float32Array;
+  indices: Uint32Array;
+  boxes: ReadonlyArray<{ center: readonly number[]; half: readonly number[]; yaw?: number }>;
+}
+
 export interface GeneratedBuild {
   /** Meshes per level of detail, nearest first. */
   levels: ReadonlyArray<ReadonlyArray<GeneratedMesh>>;
   /** What a player bumps into, where much smaller than the whole (a trunk); absent: the whole box. */
   blocks?: ItemBounds;
+  /** People walk on its surface instead of bumping into a box. */
+  solid?: SolidShape;
 }
 
 export interface Generator {
@@ -45,6 +57,7 @@ export interface GeneratedModel {
   lods: PackageMesh[][];
   bounds: ItemBounds;
   blocks?: ItemBounds;
+  solid?: SolidShape;
 }
 
 const generators = new Map<string, Generator>();
@@ -118,6 +131,7 @@ export function buildGenerated(
       max: [box.max.x, box.max.y, box.max.z],
     },
     ...(built.blocks ? { blocks: built.blocks } : {}),
+    ...(built.solid ? { solid: built.solid } : {}),
   };
   builds.set(key, model);
   return model;

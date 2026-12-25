@@ -97,6 +97,7 @@ import { coreModelPackage, cutoutLeaves, ItemPackages, type PackageFetcher } fro
 import {
   CLIMB_OVER,
   itemColliderBox,
+  itemSolid,
   itemGeometry,
   ItemsView,
   resolveItem,
@@ -1471,6 +1472,11 @@ export async function createRuntime({
       const [ix, , iz] = instance.transform.position;
       if (Math.abs(ix - x) > 30 || Math.abs(iz - z) > 30) continue;
       const model = view.model(instance.itemId, instance.params);
+      // A mountain is ground to stand on, not a box to be stuck in; only its trees are in the way.
+      if (model.solid) {
+        boxes.push(...itemSolid(model.solid, instance).boxes);
+        continue;
+      }
       if (model.collider === 'none') continue;
       boxes.push(itemColliderBox(model, instance));
     }

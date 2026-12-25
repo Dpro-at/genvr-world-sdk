@@ -23,7 +23,7 @@ import {
 import { getCoreItem } from '@genvr/core-library';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ItemPackages, type PackageFetcher } from './item-packages.js';
-import { itemGeometry, resolveItem } from './items.js';
+import { generatedObject, itemGeometry, resolveItem } from './items.js';
 import { FACE_DIRECTIONS, ViewCube, type ViewFace } from './view-cube.js';
 
 export interface ItemViewerOptions {
@@ -120,6 +120,9 @@ export async function createItemViewer({
   let ownedMaterial: MeshStandardMaterial | null = null;
   if (loaded) {
     object = loaded.scene;
+  } else if (model.meshes) {
+    // Drawn by a generator (cartoon trees, sea life): its own shared shapes and materials.
+    object = generatedObject(model.meshes);
   } else if (missing) {
     // Nothing to draw: no placeholder box (the page says there is no model).
     object = new Group();

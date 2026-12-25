@@ -54,7 +54,7 @@ import {
   type PackageMesh,
 } from './item-packages.js';
 import type { PhysicsWorld } from './physics.js';
-import { buildGenerated, generatedParams } from './generators.js';
+import { buildGenerated, generatedParams, type SolidShape } from './generators.js';
 
 /**
  * Where an item is drawn while it moves away from where it was placed (movement modes): ridden, or
@@ -105,6 +105,8 @@ export interface ItemModel {
   animation?: { scene: Object3D; clips: readonly AnimationClip[] };
   /** Sound name to file link (package `audio`). */
   sounds?: Readonly<Record<string, string>>;
+  /** The surface people walk on, for a big item such as a mountain; absent: its box. */
+  solid?: SolidShape;
   /** Players climb it (manifest `physics.climbable`, P2-23). */
   climbable?: boolean;
   /** Made to hang in the air (manifest `physics.floats`); copies may say otherwise. */
@@ -190,6 +192,17 @@ const MISSING: Omit<ItemModel, 'id'> = {
   resizable: false,
 };
 
+/** One object with the meshes of a model, for pictures and the item viewer. The shapes and materials stay shared. */
+export function generatedObject(meshes: readonly PackageMesh[]): Group {
+  const group = new Group();
+  for (const part of meshes) {
+    const mesh = new Mesh(part.geometry, part.material);
+    mesh.applyMatrix4(part.matrix);
+    group.add(mesh);
+  }
+  return group;
+}
+
 /**
  * Resolves an item id to its model: a Core Library item (in its look for the place's style, P2-26),
  * or a loaded glTF package (P2-16); the placeholder while a package loads or when there is none.
@@ -221,6 +234,7 @@ export function resolveItem(
         parts: [],
         bounds: built.bounds,
         ...(built.blocks ? { blocks: built.blocks } : {}),
+        ...(built.solid ? { solid: built.solid } : {}),
         collider,
         snug: false,
         grid: null,
@@ -463,6 +477,20 @@ export const yawQuaternion = (yaw: number): [number, number, number, number] => 
   0,
   Math.cos(yaw / 2),
 ];
+
+/** The walkable surface of one placed item, in world space: its triangles and the boxes on it. */
+export function itemSolid(solid: SolidShape, instance: Pick<ItemInstance, 'transform'>) {
+  const { position, rotation, scale } = instance.transform;
+  const matrix = new Matrix4().compose(new Vector3(...position), new Quaternion(...rotation), new Vector3(...scale));
+  const at = new Vector3(), positions = new Float32Array(solid.positions.length), yaw = yawOf(rotation);
+  for (let i = 0; i < positions.length; i += 3) at.fromArray(solid.positions, i).applyMatrix4(matrix).toArray(positions, i);
+  const boxes = solid.boxes.map(({ center, half, yaw: turn = 0 }) => ({
+    center: at.fromArray(center as number[]).applyMatrix4(matrix).toArray(),
+    half: half.map((v, i) => v * scale[i]!),
+    yaw: yaw + turn,
+  }));
+  return { boxes, meshes: positions.length ? [{ positions, indices: solid.indices }] : [] };
+}
 
 /** Collider box of one placed item, in world space. */
 export function itemColliderBox(model: ItemModel, instance: Pick<ItemInstance, 'transform'>) {
@@ -802,7 +830,7 @@ export class ItemsView {
     const loose = new Set<string>();
     for (const instance of doc.instances) {
       const model = this.model(instance.itemId, instance.params);
-      if (model.collider === 'none') continue;
+      if (model.collider === 'none' && !model.solid?.boxes.length) continue;
       // A live item's box moves with it (or is the rider's own); the placed one goes.
       if (this.#live.has(instance.instanceId)) continue;
       if (this.#simulating && instance.anchored === false) {
@@ -818,6 +846,12 @@ export class ItemsView {
         instance.floats,
       ]);
       if (this.#colliders.get(key) === signature) continue;
+      if (model.solid) {
+        const { boxes, meshes } = itemSolid(model.solid, instance);
+        this.physics.setStructure(key, boxes, meshes);
+        this.#colliders.set(key, signature);
+        continue;
+      }
       // Thin items that hang in the air are platforms players jump up through in the side view.
       const box = itemColliderBox(model, instance);
       const oneWay = (instance.floats ?? model.floats ?? false) && box.half[1]! * 2 <= ONE_WAY_THICKNESS;

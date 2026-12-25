@@ -114,6 +114,8 @@ export { hasGenerator, registerGenerator, registerGeneratorMaterial, type Genera
 /** Sea life of the Tidewater seabed and shore (SEALIFE-01): starfish, giant clams and shells, registered here. */
 import { registerSeaLife } from './sealife/index.js';
 registerSeaLife();
+import { registerCartoonNature } from './cartoon/register.js';
+registerCartoonNature();
 export {
   CLAM_GENERATOR,
   SHELL_GENERATOR,

@@ -35,11 +35,13 @@ const itemLooks = (entry: LibraryEntry): readonly Style[] => {
   // The default parts are the blocky look; Realistic-only models (P2-38) have none.
   return [...(parts?.length ? (['blocky'] as Style[]) : []), ...(Object.keys(looks ?? {}) as Style[])];
 };
-/** Realistic-only models (P2-38) are not made for the other styles. */
-const realisticOnly = (entry: LibraryEntry): readonly Style[] =>
-  entry.manifest.styles.length === 1 && entry.manifest.styles[0] === 'realistic'
-    ? ALL_STYLES_ORDER.filter((style) => style !== 'realistic')
-    : [];
+/** Realistic-only models (P2-38), and models drawn only by the generator of one style, are not made for the others. */
+const oneStyleOnly = (entry: LibraryEntry): readonly Style[] => {
+  const [only, ...more] = entry.manifest.styles;
+  const drawn = (entry as { looks?: Partial<Record<Style, unknown>>; parts?: readonly unknown[] });
+  const own = only === 'realistic' || (drawn.parts?.length === 0 && only !== undefined && drawn.looks?.[only]);
+  return own && more.length === 0 ? ALL_STYLES_ORDER.filter((style) => style !== only) : [];
+};
 const listed = (entry: LibraryEntry): readonly Style[] => entry.manifest.styles;
 const exceptVoxel: readonly Style[] = ALL_STYLES_ORDER.filter((style) => style !== 'voxel');
 
@@ -48,17 +50,17 @@ const KIND_RULES: Readonly<Record<string, KindRule>> = {
   '3d-models/nature': {
     reason: 'Each model has its own look per style (decision 101); real models only in Realistic (P2-38).',
     own: itemLooks,
-    notNeeded: realisticOnly,
+    notNeeded: oneStyleOnly,
   },
   '3d-models/props-and-decor': {
     reason: 'Each model has its own look per style (decision 101); real models only in Realistic (P2-38).',
     own: itemLooks,
-    notNeeded: realisticOnly,
+    notNeeded: oneStyleOnly,
   },
   '3d-models/structures': {
     reason: 'Each model has its own look per style (decision 101); real models only in Realistic (P2-38).',
     own: itemLooks,
-    notNeeded: realisticOnly,
+    notNeeded: oneStyleOnly,
   },
   '3d-models/parts': {
     reason: 'Plain shapes the builder sizes and colors: one look in every style.',
@@ -93,7 +95,7 @@ const KIND_RULES: Readonly<Record<string, KindRule>> = {
     reason:
       'Pond tools share their listed styles; the ocean resource is Realistic-only with capability fallback.',
     shared: 'listed',
-    notNeeded: realisticOnly,
+    notNeeded: oneStyleOnly,
   },
   'environment/surfaces': { reason: 'One look in every style until P2-32.', shared: 'listed' },
   'environment/ground': {

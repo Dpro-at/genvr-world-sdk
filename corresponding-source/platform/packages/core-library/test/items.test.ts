@@ -60,10 +60,12 @@ describe('core items', () => {
       expect(ids.has(item.manifest.id)).toBe(false);
       ids.add(item.manifest.id);
       // Realistic-only items (P2-38) are a real model or a generated look (the palm, the sea life) with no blocky parts.
-      if (item.manifest.styles.includes('blocky')) expect(item.parts.length).toBeGreaterThan(0);
+      // The trees of the Simple style are generated too.
+      const style = item.manifest.styles[0]!;
+      if (style === 'blocky' && !itemGeneratedLook(item, style)) expect(item.parts.length).toBeGreaterThan(0);
       else
         expect(
-          itemModelLook(item, 'realistic') ?? itemGeneratedLook(item, 'realistic'),
+          itemModelLook(item, style) ?? itemGeneratedLook(item, style),
           item.manifest.id,
         ).not.toBeNull();
     }
@@ -75,7 +77,7 @@ describe('core items', () => {
       const { min } = item.parts.length
         ? itemBounds(item.parts)
         : (itemModelLook(item, 'realistic')?.model.bounds ??
-          itemGeneratedLook(item, 'realistic')!.generated.bounds);
+          itemGeneratedLook(item, item.manifest.styles[0])!.generated.bounds);
       const sink = item.manifest.placement?.rest?.sink ?? 0;
       if (min[1] < 0 && sink > 0) expect(min[1], item.manifest.id).toBeGreaterThanOrEqual(-sink - .05);
       else expect(Math.abs(min[1]), item.manifest.id).toBeLessThan(0.01);

@@ -1,4 +1,8 @@
 import { readdirSync, statSync } from 'node:fs';
+import { CARTOON_GROUND } from '../src/3d-models/cartoon/_ground.js';
+import { CARTOON_LAND } from '../src/3d-models/cartoon/_land.js';
+import { CARTOON_PLANTS } from '../src/3d-models/cartoon/_plants.js';
+import { CARTOON_TREES } from '../src/3d-models/cartoon/_trees.js';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DEFAULT_AVATAR_LOOK, DEFAULT_PLACE_AVATAR, GenvrManifest } from '@genvr/contracts';
@@ -69,7 +73,10 @@ describe('core library layout', () => {
       expect(slugOf(item.manifest.id), where).toBe((segments.length === 4 ? 'tidewater-' : '') + basename(file, '.ts'));
       expect(getLibraryItem(item.manifest.id), `${where} is not in the registry`).toBe(item);
     }
-    expect(LIBRARY.length).toBe(files.length);
+    // The trees and plants of the Simple style are tables of kinds (3d-models/cartoon), not a file each.
+    const tables = [...CARTOON_TREES, ...CARTOON_PLANTS, ...CARTOON_LAND, ...CARTOON_GROUND];
+    for (const entry of tables) expect(getLibraryItem(entry.manifest.id)).toBe(entry);
+    expect(LIBRARY.length).toBe(files.length + tables.length);
   });
 
   it('has a climbable ladder that does not block players (P2-23)', () => {

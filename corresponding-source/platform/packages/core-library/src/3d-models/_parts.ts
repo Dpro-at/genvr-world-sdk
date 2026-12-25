@@ -389,9 +389,10 @@ export function defineRealisticModel(recipe: {
 }
 
 /**
- * A Core model drawn by a runtime generator (Tidewater world, decision 130): Realistic only, marked experimental
- * and with its world, so it stays out of the catalogs until opened. The file lives at
- * `3d-models/tidewater/<subcategory>/<slug>.ts` with the id `genvr.core.tidewater.<slug>`.
+ * A Core model drawn by a runtime generator (decision 130), made for one style. Realistic ones belong to the
+ * Tidewater world: marked experimental and with their world, so they stay out of the catalogs until opened
+ * (`3d-models/tidewater/<subcategory>/<slug>.ts`, id `genvr.core.tidewater.<slug>`). Ones for another `style`
+ * are open to every place of that style.
  */
 export function defineGeneratedModel(recipe: {
   id: string;
@@ -399,10 +400,13 @@ export function defineGeneratedModel(recipe: {
   subcategory: 'nature' | 'props-and-decor' | 'structures';
   look: GeneratedLook;
   collider?: 'none' | 'box';
+  /** The one style it is made for (default: realistic, Tidewater world). */
+  style?: Style;
   /** Triangles of the nearest level at the default parameters (the item budget). */
   triangles: number;
   placement?: PlacementRules;
 }): CoreItem {
+  const style = recipe.style ?? 'realistic';
   const { params, limits } = recipe.look.generated;
   if (Object.keys(params).length > GENERATED_PARAMS_MAX)
     throw new Error(`${recipe.id}: at most ${GENERATED_PARAMS_MAX} generator parameters`);
@@ -417,15 +421,14 @@ export function defineGeneratedModel(recipe: {
       type: 'model',
       category: '3d-models',
       subcategory: recipe.subcategory,
-      styles: ['realistic'],
+      styles: [style],
       collider: recipe.collider ?? 'box',
       triangles: recipe.triangles,
       ...(placement ? { placement } : {}),
     }),
     group: GROUPS[recipe.subcategory]!,
     parts: [],
-    looks: { realistic: recipe.look },
-    experimental: true,
-    world: 'tidewater',
+    looks: { [style]: recipe.look },
+    ...(style === 'realistic' ? { experimental: true as const, world: 'tidewater' as const } : {}),
   };
 }

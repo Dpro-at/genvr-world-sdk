@@ -14,7 +14,7 @@ import {
   type Object3D,
 } from 'three/webgpu';
 import { ItemPackages, type PackageFetcher } from './item-packages.js';
-import { itemGeometry, resolveItem } from './items.js';
+import { generatedObject, itemGeometry, resolveItem } from './items.js';
 import { pixelsToDataUrl } from './previews.js';
 
 /** The six pictures of item analysis (P4-06, docs/ITEM-ANALYSIS.md). */
@@ -72,8 +72,8 @@ export async function renderItemPictures(
   scene.add(sun);
   const material = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8 });
   // Core items: their parts as in worlds; packages: the glTF scene with its own materials.
-  const geometry: BufferGeometry | null = loaded ? null : itemGeometry(model.parts);
-  const mesh: Object3D = loaded ? loaded.scene : new Mesh(geometry!, material);
+  const geometry: BufferGeometry | null = loaded || model.meshes ? null : itemGeometry(model.parts);
+  const mesh: Object3D = loaded ? loaded.scene : model.meshes ? generatedObject(model.meshes) : new Mesh(geometry!, material);
   scene.add(mesh);
   try {
     const box = new Box3().setFromObject(mesh);

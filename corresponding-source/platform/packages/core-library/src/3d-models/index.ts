@@ -2,6 +2,10 @@ import partBox from './parts/box.js';
 import partBall from './parts/ball.js';
 import partCylinder from './parts/cylinder.js';
 import partWedge from './parts/wedge.js';
+import { CARTOON_GROUND } from './cartoon/_ground.js';
+import { CARTOON_LAND } from './cartoon/_land.js';
+import { CARTOON_PLANTS } from './cartoon/_plants.js';
+import { CARTOON_TREES } from './cartoon/_trees.js';
 import treeRound from './nature/tree-round.js';
 import treePine from './nature/tree-pine.js';
 import bush from './nature/bush.js';
@@ -72,6 +76,11 @@ export const CORE_ITEMS: readonly CoreItem[] = [
   tidewaterPalm,
   // Sea life (SEALIFE-01), opened to every place (ITEMS-close-01).
   ...SEALIFE_ITEMS,
+  // Simple style only: cartoon, anime, low poly, tropical, winter and holiday trees.
+  ...CARTOON_TREES,
+  ...CARTOON_PLANTS,
+  ...CARTOON_LAND,
+  ...CARTOON_GROUND,
 ];
 
 /**
