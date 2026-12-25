@@ -1,7 +1,7 @@
 import { VIDEO_SHAPES, VideoQuality, VideoShape, videoSize, type FilmStart } from '@genvr/contracts';
 import { filmLength } from './invariants.js';
 import { startPlan } from './parts.js';
-import { filmSettings, type FilmProject, type Framing } from './model.js';
+import { filmSettings, type FilmProject, type Framing, type CastMember } from './model.js';
 import { end, floorFrame, fromSeconds, type Tick } from './time.js';
 
 export { VIDEO_SHAPES, VideoQuality, VideoShape, videoSize };
@@ -96,6 +96,11 @@ export function startFilm(film: FilmProject, start: FilmStart, name: string, kin
     ...(film.episodes ? { episodes: film.episodes.map((e) => ({ ...e })) } : {}),
   };
   startPlan(made, start, id);
+  // The characters asked for at the start wait without a look; the first one is the lead. Extras wait for looks and a place.
+  const { main: people, extras } = start.cast ?? { main: 0, extras: 0 };
+  if (people) made.cast = [...(film.cast ?? []), ...Array.from({ length: people }, (_, i): CastMember => { const own = id();
+    return { id: own, name: `Character ${i + 1}`, actor: own, voices: {}, linesBy: { kind: 'owner' }, role: i ? 'support' : 'lead', personality: '', arc: '' }; })];
+  if (extras) made.groups = [...(film.groups ?? []), { id: id(), kind: 'people', name: 'Extras', count: extras, looks: [], act: 'walk', radius: 8, seed: 101 }];
   return made;
 }
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FilmCamera, FilmCueVoice, StoryPartSeconds, VIDEO_SIDE, VideoShape, WORK_LIMITS } from '@genvr/contracts';
+import { CharacterRecipe, FilmCamera, FilmCueVoice, StoryPartSeconds, VIDEO_SIDE, VideoShape, WORK_LIMITS } from '@genvr/contracts';
 import { LookId } from './looks.js';
 import { FilmScreen, MediaScreen } from './screen.js';
 import { Lesson } from './lesson.js';
@@ -219,8 +219,38 @@ export const CastMember = z.object({
   linesBy: z.discriminatedUnion('kind', [z.object({ kind: z.literal('owner') }).strict(), z.object({ kind: z.literal('agent'), name: z.string().min(1).max(80) }).strict()]),
   role: z.enum(['lead', 'support', 'extra']),
   personality: z.string().max(1000), arc: z.string().max(1000),
+  /** How the character looks (its body, shape and colours), the same in every scene. Absent: no look chosen yet. */
+  look: CharacterRecipe.optional(),
 }).strict();
 export type CastMember = z.infer<typeof CastMember>;
+
+/** What a group in the background does, and whom it suits. */
+export const GROUP_ACTS = {
+  people: [{ id: 'walk', name: 'Walk around' }, { id: 'talk', name: 'Stand and talk' }, { id: 'sit', name: 'Sit' }, { id: 'watch', name: 'Watch' }],
+  animals: [{ id: 'fly', name: 'Fly and land' }, { id: 'rest', name: 'Rest' }, { id: 'wander', name: 'Wander' }, { id: 'follow', name: 'Follow someone' }],
+} as const;
+export const GROUP_LIMITS = { groups: 40, /** Members of one group. */ count: 60, /** Members of all groups of one world. */ world: 80, looks: 40, minRadius: 1, maxRadius: 60 } as const;
+/**
+ * Extras or animals: a group that moves by itself in one world, without names and lines. Its members, their looks and
+ * their places follow from `seed`, so a shot filmed again shows the same people in the same places.
+ */
+export const GroupFields = z.object({
+  kind: z.enum(['people', 'animals']), name: z.string().trim().min(1).max(60),
+  count: z.number().int().min(1).max(GROUP_LIMITS.count),
+  /** Character ids of the library, mixed so neighbours differ. Empty: the group waits for its looks. */
+  looks: z.array(z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/)).max(GROUP_LIMITS.looks),
+  act: z.enum(['walk', 'talk', 'sit', 'watch', 'fly', 'rest', 'wander', 'follow']),
+  /** Where they stay: the middle of a ring on the ground. Absent: not placed yet. */
+  at: z.object({ x: z.number().finite().min(-100000).max(100000), z: z.number().finite().min(-100000).max(100000) }).strict().optional(),
+  radius: z.number().finite().min(GROUP_LIMITS.minRadius).max(GROUP_LIMITS.maxRadius),
+  /** The film's world it was placed in; absent: the first one. */
+  world: z.string().min(1).max(64).optional(),
+  /** `follow`: the character they follow; absent: my avatar. */
+  follow: id.optional(),
+  seed: z.number().int().min(0).max(65535),
+}).strict();
+export const CastGroup = GroupFields.extend({ id }).strict().refine((g) => GROUP_ACTS[g.kind].some((a) => a.id === g.act), 'This group cannot do that.');
+export type CastGroup = z.infer<typeof CastGroup>;
 
 /** One line of the script (FILM-B2): words per language, written by the owner or an agent, approved only by the owner. */
 export const ScriptLine = z.object({
@@ -258,6 +288,8 @@ export const Scene = z.object({
   id, name: z.string().min(1).max(60), place: z.string().max(120), when: z.string().max(60),
   instructions: z.string().max(2000),
   who: z.array(z.object({ cast: id, job: z.string().max(200) }).strict()).max(20),
+  /** The groups behind them. Absent: every group of the scene's world; empty: nobody. */
+  groups: z.array(z.object({ group: id, job: z.string().max(200) }).strict()).max(GROUP_LIMITS.groups).optional(),
   /** Recordings (media ids) that belong to this scene, in story order. */
   shots: z.array(id).max(50),
   spots: z.array(NamedSpot).max(20),
@@ -381,6 +413,8 @@ export const FilmProject = z.object({
   /** Characters (FILM-B1) and the script (FILM-B2). */
   cast: z.array(CastMember).max(CAST_LIMITS.cast).optional(),
   lines: z.array(ScriptLine).max(CAST_LIMITS.lines).optional(),
+  /** Extras and animals, each group in one of the film's worlds. */
+  groups: z.array(CastGroup).max(GROUP_LIMITS.groups).optional(),
   /** Scenes (FILM-C1) and timed links between shots (FILM-C2). */
   scenes: z.array(Scene).max(SCENE_LIMITS.all).optional(),
   links: z.array(ShotLink).max(SCENE_LIMITS.links).optional(),

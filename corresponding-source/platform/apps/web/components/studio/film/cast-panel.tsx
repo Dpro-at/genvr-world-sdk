@@ -5,7 +5,9 @@ import { ArrowRight, BookOpen, Bot, Check, Clapperboard, Copy, Info, Mic, MoreHo
 import { filmSettings, type CastMember, type CastVoice, type ScriptLine } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { sceneSelection } from '../../../lib/video-studio/scene-selection';
+import { filmCast } from '../../../lib/video-studio/film-cast';
 import { castSelection, useCastSelection } from './cast-selection';
+import { chooseLook } from './people-list';
 import { ContextMenu, type MenuItem } from './context-menu';
 import { VoiceTakes } from './voice-takes';
 
@@ -53,7 +55,7 @@ export const copyName = (name: string, taken: string[]) => {
 };
 
 /** Board 30 · right-click a character: most used first, Remove last in red. */
-function castMenuItems(filming: StudioFilming, member: CastMember): MenuItem[] {
+export function castMenuItems(filming: StudioFilming, member: CastMember): MenuItem[] {
   const studio = filming.studio, off = filming.busy || studio.rendering, cast = studio.project.cast ?? [];
   const lines = (studio.project.lines ?? []).filter((l) => l.cast === member.id), scene = (studio.project.scenes ?? []).find((s) => s.who.some((w) => w.cast === member.id));
   return [
@@ -82,7 +84,7 @@ function removeCharacter(filming: StudioFilming, member: CastMember) {
   if (!result.ok) studio.setMessage(result.reason); else if (castSelection.get() === member.id) castSelection.set(null);
 }
 /** F2 = rename, ⌘D = duplicate, Delete = remove, on a focused cast row (the keys the menu shows). */
-function castRowKeys(e: ReactKeyboardEvent, filming: StudioFilming, member: CastMember) {
+export function castRowKeys(e: ReactKeyboardEvent, filming: StudioFilming, member: CastMember) {
   const key = e.key.toLowerCase(), mod = e.metaKey || e.ctrlKey, off = filming.busy || filming.studio.rendering;
   const act = key === 'f2' ? () => openCharacter(member.id, { tab: 'details', focus: 'name' })
     : mod && key === 'd' && !off ? () => duplicateCharacter(filming, member)
@@ -156,12 +158,10 @@ export function CastInspector({ filming }: { filming: StudioFilming }) {
     // Not cleared on re-render: the request is consumed at once, so the next render already sees none.
     window.setTimeout(() => { const el = root.current?.querySelector<HTMLInputElement>(selector); el?.scrollIntoView({ block: 'nearest' }); el?.focus(); if (asked.focus === 'name') el?.select(); }, 0);
   }, [asked, memberId]);
-  const [voices, setVoices] = useState<SavedVoice[]>([]);
-  useEffect(() => { if (filming.voiceAvailable) void filming.voiceLibrary().then((v) => setVoices(v.voices)).catch(() => setVoices([])); }, [filming.voiceAvailable, studio.identity]);
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement | null)?.closest('input,textarea,select')) castSelection.set(null); };
     window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc); }, []);
   if (!member) return null;
-  const settings = filmSettings(studio.project), lines = (studio.project.lines ?? []).filter((l) => l.cast === member.id);
+  const lines = (studio.project.lines ?? []).filter((l) => l.cast === member.id);
   const set = (patch: Record<string, unknown>) => attempt(filming, 'cast.set', { cast: member.id, ...patch });
   return <div ref={root} className="text-ink" aria-label={`Character ${member.name}`} onContextMenu={(e) => { if (!(e.target as HTMLElement).closest('input,textarea,select,[data-line]')) setMenu({ at: atPointer(e), title: member.name, items: castMenuItems(filming, member) }); }}>
     <div className="flex items-center gap-2 border-b border-ink/10 px-3 py-2">
@@ -181,12 +181,11 @@ export function CastInspector({ filming }: { filming: StudioFilming }) {
     {tab === 'details' ? <div className="divide-y divide-ink/10">
       <section className="space-y-1 px-3 py-3"><h3 className="flex items-center gap-2 text-xs font-bold"><UserRound className="size-3.5" />Played by<Help text="The actor in the scene who plays this character. My avatar's look is chosen in the Cast tab." /></h3>
         <select aria-label="Played by" className={input} value={member.actor} disabled={off} onChange={(e) => set({ actor: e.target.value })}>
-          {filming.sceneActors().map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-        </select></section>
+          <option value={member.id}>Its own look</option>{filming.sceneActors().filter((a) => a.id !== member.id).map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+        </select>
+        {member.actor === member.id && filmCast.get()?.choose ? <button type="button" className={`${button} mt-1.5 w-full`} disabled={off} onClick={() => void chooseLook(filming, member)}><UserRound className="size-3.5" />{member.look ? 'Change its look…' : 'Choose its look…'}</button> : null}</section>
       <section data-focus="voice" className="space-y-1.5 px-3 py-3"><h3 className="flex items-center gap-2 text-xs font-bold"><Mic className="size-3.5" />Voice per language<Help text="An AI voice from the voice library, or a person who records it. Languages come from Film settings." /></h3>
-        {settings.languages.length ? settings.languages.map((l) => <VoiceRow key={l.lang} lang={l.lang} level={l.level} voice={member.voices[l.lang]} voices={voices} disabled={off}
-          change={(voice) => attempt(filming, 'cast.voice', { cast: member.id, lang: l.lang, voice })} />)
-          : <p className="text-xs text-ink/60">Add the film's languages in Film settings first.</p>}
+        <CastVoices filming={filming} member={member} />
       </section>
       <section className="space-y-1 px-3 py-3"><h3 className="flex items-center gap-2 text-xs font-bold"><Bot className="size-3.5" />Lines written by<Help text="An agent may write this character's lines; you approve each line before it is used." /></h3>
         <div className="flex gap-1.5">
@@ -198,6 +197,14 @@ export function CastInspector({ filming }: { filming: StudioFilming }) {
       <section className="px-3 py-3 text-xs text-ink/60">In this film: {lines.length} line{lines.length === 1 ? '' : 's'} · {lines.filter((l) => l.status === 'approved').length} approved</section>
     </div> : <StoryTab filming={filming} member={member} lines={lines} />}
   </div>;
+}
+
+/** A character's voice for each language of the film; the same rows in the Avatar tab and in Filming. */
+export function CastVoices({ filming, member }: { filming: StudioFilming; member: CastMember }) {
+  const studio = filming.studio, languages = filmSettings(studio.project).languages, [voices, setVoices] = useState<SavedVoice[]>([]);
+  useEffect(() => { if (filming.voiceAvailable) void filming.voiceLibrary().then((v) => setVoices(v.voices)).catch(() => setVoices([])); }, [filming.voiceAvailable, studio.identity]);
+  return languages.length ? <div className="space-y-1.5">{languages.map((l) => <VoiceRow key={l.lang} lang={l.lang} level={l.level} voice={member.voices[l.lang]} voices={voices} disabled={filming.busy || studio.rendering}
+    change={(voice) => attempt(filming, 'cast.voice', { cast: member.id, lang: l.lang, voice })} />)}</div> : <p className="text-xs text-ink/60">Add the film's languages in Film settings first.</p>;
 }
 
 function VoiceRow({ lang, level, voice, voices, change, disabled }: { lang: string; level: 'text' | 'text_voice'; voice?: CastVoice | undefined; voices: SavedVoice[]; change: (v: CastVoice | null) => void; disabled: boolean }) {

@@ -7,7 +7,7 @@ At the start of a live Studio session, resolve these names together if the clien
 ```text
 get_studio_capabilities list_studio_sessions select_studio_session inspect_studio
 studio_action get_capture list_capture_sessions
-film_worlds user_avatar_library list_avatar_motions present_avatar avatar_voice
+film_worlds film_cast user_avatar_library list_avatar_motions present_avatar avatar_voice
 get_camera set_camera reset_camera capture_photo record_video
 get_design_guide get_avatar_guide
 ```
@@ -37,6 +37,30 @@ The matching film registry marks these commands as host-only (`lesson.check` onl
 ## Calling the editor
 
 All `studio_action` calls use `{place_id, session_id, operation:{kind:..., ...}}`. Poll `get_capture {place_id, job_id}` in the same client for a returned job until `done` or `failed`. For an editor command use `operation: {kind:"command", id:"scene.add", args:{name:"Hang time"}}`. For a supported batch use `operation: {kind:"batch", steps:[{id,args}], atomic:true}`. Check each ID and argument schema against the cached list. Use `inspect` to confirm the result and read generated IDs.
+
+## Cast of a film
+
+A film has main characters, extras and animals. Plan them before the first scene.
+
+- **Main characters** have a name, a look, a voice and lines. They belong to the film, go into every world and keep the same look in every scene.
+- **Extras** and **animals** are groups. They belong to the world they were placed in, move by themselves, have no lines and never look into the camera. A shot filmed again shows them in the same places.
+
+Call the live tool `film_cast { operation, ... }` (the Avatar tab and Items › People and Animals):
+
+| Operation | What it does |
+|---|---|
+| `characters` | the main characters, the groups, and the owner's library: id, name, set, `person` or the kind of animal |
+| `look { cast, character }` | gives a main character one of the library's characters. It then plays itself: use its cast id as `actor` in cues (`at`, `to`, action, `face:…`, voice) |
+| `place { kind, characters, x, z, count?, act?, radius?, name? }` | puts a new group in the open world. People `walk`, `talk`, `sit`, `watch`; animals `fly`, `rest`, `wander`, `follow` |
+| `place { group, ...what changes }` | fills or changes a group, also one planned on the start page |
+
+1. `characters` first. The start page may already have made "Character 1…" and "Extras" that wait for looks: use them, do not add new ones.
+2. Name the main characters with `cast.set`, then `look`. An animal that talks is a main character too.
+3. Open the world, build it, then `place` its extras and animals. Up to 60 in a group and 80 in a world; about six different characters are enough, each one more makes the world slower to open.
+4. Say in each scene who is in it (`who`) and who is behind them (`groups`).
+5. When the library has no fitting character or animal, say so and name the Store's downloads. Do not use a person as an animal.
+
+Birds hop and land with a character's own moves; wings that beat are not there yet.
 
 ## Worlds of a film
 
@@ -164,15 +188,17 @@ exporting, and move the framing when a face or a caption is cut off. Then export
 per `part` as well. Report the files one by one.
 
 Cast and script (`command`; read `film.cast`, `film.lines`, `film.languageStatus` with `inspect`):
-- `cast.add { name, actor ('self' = my avatar, or a scene actor id), linesBy?: { kind: 'agent', name } | { kind: 'owner' }, role?, personality?, arc? }` → character id.
+- `cast.add { name, actor? (without it the character plays itself; 'self' = my avatar, or a scene actor id), linesBy?: { kind: 'agent', name } | { kind: 'owner' }, role?, personality?, arc? }` → character id.
 - `cast.set { cast, ...same fields }`, `cast.voice { cast, lang, voice: { kind: 'ai', voiceId, name } | { kind: 'person', name } | null }`,
   `cast.remove { cast, confirm: true }` (confirm is needed when it has lines; its lines go too).
+- `group.add { kind: 'people'|'animals', name, count?, looks?, act?, at?: { x, z }, radius?, world? }`, `group.set { group, ...any of those }`, `group.remove { group }`,
+  `group.promote { group, name, look? }` makes one of a group a main character with the same look → character id. Looks come from [`film_cast`](#cast-of-a-film).
 - `line.write { cast, text: { ar: '…', en: '…' }, episode? }` and `line.set { line, text?, episode? }`: an agent may write **only**
   for characters whose `linesBy` is an agent; every agent write is a draft. `line.approve` is owner-only (MCP refuses it).
 - `line.place { line, lang, start?, seconds? }`: an **approved** line becomes a draft cue of the next take (then `dialogue_voice`, `record`).
 
 Scenes and links (`command`; read `film.scenes`, `film.links` with `inspect`):
-- `scene.add { name, world?, place?, when?, instructions?, who?: [{ cast, job }], spots?: [{ name, x, z }], sound?: { mode: 'world'|'own', ambience 0–100, steps 0–100 }, episode? }` → scene id;
+- `scene.add { name, world?, place?, when?, instructions?, who?: [{ cast, job }], groups?: [{ group, job }] (behind them; without it every group of the scene's world), spots?: [{ name, x, z }], sound?: { mode: 'world'|'own', ambience 0–100, steps 0–100 }, episode? }` → scene id;
   `world` is an id from [`film_worlds`](#worlds-of-a-film). `scene.set { scene, ...any of those }` (sound merges), `scene.move { scene, index }`, `scene.remove { scene, confirm }`.
 - For new footage, [write and review the plan](#planned-shots) before recording. Use `scene.shot { scene, media, remove?, index? }` for actual scene membership. A video belongs to one scene. A new recording with `scene_id` joins it automatically.
 - Write exact cues with the scene's named spots: put `at` / `to` on the spot's x/z so the sheet shows the spot name.

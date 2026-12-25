@@ -54,6 +54,9 @@ import { keepMediaIn, storage as saveFilm } from '../../../apps/web/lib/video-st
 import { emptyFilm, filmSettings, migrate, readFilmFile, toSeconds, workLength, type FilmLook } from '@genvr/film';
 import { browserStudioStorage, createLabProject, myLabId, createStudioProject, importStudioProject, readStudioProject, withEmptyGround, STUDIO_PROJECT_BYTES, type StudioProject, type StudioStorage } from '../src/studio-project';
 import { syncStudioAgents, type StudioAgent } from '../src/studio-agents';
+import { animalKind, filmCast } from '../../../apps/web/lib/video-studio/film-cast';
+import { FilmCastArgs } from '../src/film-cast';
+import { filmCastHost } from './film-cast-host';
 import type { StoreEntry } from '../../../apps/web/lib/store-items';
 import { StudioSaveQueue, flushStudioClose } from '../src/studio-save';
 import { FilmWorldsArgs, addFilmWorlds, filmWorlds as worldsIn, newFilmWorld, openFilmWorld, removeFilmWorld, renameFilmWorld } from '../src/film-worlds';
@@ -430,6 +433,7 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     if (tool === 'place_play') { const { play, changed: moved } = placePlay(project.current.play, raw); if (moved) updateMetadata({ ...project.current, play }); return { play, saved: moved }; }
     // The worlds of the open film, like the world menu at the top of Filming.
     if (tool === 'film_worlds') return runFilmWorlds(raw);
+    if (tool === 'film_cast') return runFilmCast(raw);
     if(tool==='share_studio')return shareStudio(TOOL_ARGS.share_studio.parse(raw));
     if (tool === 'inspect_studio') return { availableWorlds:await storage.list(), projectId: initial.id, ...(project.current.kind === 'film' || project.current.kind === 'series' ? { filmWorlds: worldsIn(project.current) } : {}), world: { style: runtime.current.world.style.base, kind: runtime.current.world.terrain.world?.kind ?? 'empty', seed: runtime.current.world.terrain.world?.seed, spawn: runtime.current.world.spawn, itemCount: runtime.current.world.instances.length }, ...(args.include_checks === true ? { checks: runtime.current.checkWorld() } : {}), workspace: tab, lighting: runtime.current.world.environment.lighting ?? [], speech:speechPlayback.current?.snapshot(), avatar: liveStage.current?.info ?? presentationStage.current?.info ?? runtime.current.avatarState, camera: latestFilm.current.camera, spot: latestFilm.current.avatarSpot(), actorPosition: runtime.current.localPlayer, expressionSupported: liveStage.current?.info.expressionSupported ?? runtime.current.supportsAvatarExpression('self'), plan: latestFilm.current.studio.plan, avatarLive: presentation.snapshot().display, presentation: presentation.snapshot().lastAction };
     if (tool === 'present_avatar') { const { event } = TOOL_ARGS.present_avatar.parse(raw); if(event.kind==='display'&&event.worldId&&event.worldId!==initial.id)await storage.read(event.worldId); const error = presentation.execute(event); if (error) throw new Error(error); return { executed: true, event: event.kind }; }
@@ -517,6 +521,12 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     filmWorlds.set({ list: JSON.parse(worldList), limit: FILM_WORLD_LIMIT, open: (id, then) => now().open(id, then), create: input => now().create(input), mine: () => now().mine(), addMine: ids => now().addMine(ids), rename: (id, title) => now().rename(id, title), remove: id => now().remove(id) });
     return () => filmWorlds.set(null);
   }, [ready, worldList]);
+  // The cast of a film (G24–G29): its characters, extras and animals come from the same library as My avatar.
+  useEffect(() => {
+    if (!ready || !isFilm || !library || !userAvatars) return;
+    filmCast.set(filmCastHost(library, id => userAvatars.look(id)));
+    return () => filmCast.set(null);
+  }, [ready, isFilm]);
   useEffect(() => {
     if (!ready || !filming.studio.ready || !worldList || !afterWorld) return;
     const then = afterWorld; afterWorld = null; if (then.project !== initial.id) return;
@@ -539,6 +549,35 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     // The answer leaves first: opening the other world connects this window again.
     setTimeout(() => void openWorld(args.world).catch(error => setError(message(error))), 250);
     return answer({ opening: args.world });
+  };
+  const runFilmCast = async (raw: unknown) => {
+    const args = FilmCastArgs.parse(raw), host = filmCast.get();
+    if (project.current.kind !== 'film' && project.current.kind !== 'series') throw new Error('Open a film or a series first.');
+    if (!host) throw new Error('This Studio has no character library.');
+    const studio = () => latestFilm.current.studio, people = await host.people(), known = (body?: string) => people.find(p => p.body === body)?.name ?? body;
+    const body = async (id: string) => {
+      const person = people.find(p => p.id === id || p.body === id); if (!person) throw new Error(`There is no character “${id}” in the library. See film_cast characters.`);
+      const ready = person.body ?? await host.body(person.id); await host.load(ready); return ready;
+    };
+    const now = () => ({ main_characters: (studio().snapshot().project.cast ?? []).map(c => ({ cast: c.id, name: c.name, role: c.role, actor: c.actor, look: c.look ? known(c.look.body) : null })),
+      groups: (studio().snapshot().project.groups ?? []).map(g => ({ ...g, looks: g.looks.map(known) })) });
+    if (args.operation === 'characters') return { ...now(), library: people.map(p => ({ id: p.id, name: p.name, ...(p.set ? { set: p.set.name } : {}), kind: animalKind(p) ?? 'person' })) };
+    if (latestFilm.current.isBusy() || studio().isRendering()) throw new Error('Wait for the studio to finish first.');
+    if (args.operation === 'look') {
+      const member = studio().snapshot().project.cast?.find(c => c.id === args.cast); if (!member) throw new Error('There is no main character with this id. See film_cast characters.');
+      const look = readCharacterRecipe({ ...(member.look ?? DEFAULT_CHARACTER_RECIPE), name: member.name, body: await body(args.character) });
+      studio().must('cast.set', { cast: member.id, look, actor: member.id }); return now();
+    }
+    const { operation: _operation, group, characters, x, z, kind, ...rest } = args;
+    if ((x === undefined) !== (z === undefined)) throw new Error('Send x and z together.');
+    if (!group && (!kind || !characters || x === undefined)) throw new Error('A new group needs kind, characters, x and z.');
+    const looks: string[] = []; for (const id of characters ?? []) looks.push(await body(id));
+    const world = worldsIn(project.current).find(w => w.current)?.id;
+    const fields = { ...rest, ...(looks.length ? { looks: [...new Set(looks)] } : {}), ...(x !== undefined && z !== undefined ? { at: { x, z }, ...(world ? { world } : {}) } : {}) };
+    if (group) { studio().must('group.set', { group, ...fields }); return { group, ...now() }; }
+    const { follow, ...fresh } = fields;
+    const made = studio().must('group.add', { name: kind === 'people' ? 'Extras' : 'Animals', ...fresh, kind, ...(follow ? { follow } : {}) });
+    return { group: made, ...now() };
   };
   /** Steps an agent sends name real worlds, and a scene is recorded in its own world. */
   const checkFilmWorld = (operation: FilmStudioOperation) => {

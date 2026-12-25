@@ -1,4 +1,6 @@
 'use client';
+import { useFilmCast } from '../../lib/video-studio/film-cast';
+import { PeopleList } from './film/people-list';
 import { LightingPanel } from './lighting-panel';
 
 
@@ -47,6 +49,7 @@ function Section({ icon: Icon, title, children, value, help }: { icon: LucideIco
 export function FilmingPanel({ filming }: { filming: StudioFilming }) {
   const host = useStudioHost();
   const shooting = filming.studio.workspace === 'shoot';
+  const film = useFilmCast();
   const [tab, setTab] = useState<LeftTab>(shooting ? 'camera' : 'shots');
   useEffect(() => { setTab(shooting ? 'camera' : 'shots'); }, [shooting]);
   return <div className="text-ink">
@@ -58,7 +61,7 @@ export function FilmingPanel({ filming }: { filming: StudioFilming }) {
     <div role="tabpanel" aria-label={TABS.find(t => t.id === tab)!.label}>
       {tab === 'camera' ? <CameraPanel filming={filming} /> : null}
       {tab === 'cast' ? <div>
-        <CastList filming={filming} />
+        {film ? <PeopleList filming={filming} /> : <CastList filming={filming} />}
         <Section icon={Users} title="My avatar's look" help="Choose the character for My avatar. Direct its movement and face on the right.">
           {host.userAvatarControls ? host.userAvatarControls('characters') : <p className="text-xs text-ink/60">Characters come from the host's character library: choose one from Characters above the scene.</p>}
         </Section>

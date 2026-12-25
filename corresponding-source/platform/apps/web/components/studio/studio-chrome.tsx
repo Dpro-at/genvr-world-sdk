@@ -22,6 +22,8 @@ import { useFilmWorlds } from '../../lib/video-studio/film-worlds';
 import { OpenWorld } from './film/world-menu';
 import { ToolbarMenu } from './toolbar-menu';
 import { LibraryPanel } from './library-panel';
+import { GroupOverlay } from './film/group-overlay';
+import { peopleItems } from '../../lib/video-studio/film-cast';
 import { AssistantPanel } from './assistant-panel';
 import { CaptureButton } from './capture-button';
 import { ExplorerPanel } from './explorer-panel';
@@ -294,9 +296,10 @@ export function StudioChrome({
     seenDetails.current = wantsDetails; onLayout(movePanel(layout, 'properties', layout.docks.properties));
   }, [wantsDetails]);
   useEffect(()=>{onCharacter?.(character);},[character]);
-  useEffect(() => host.characterBody?.(body => character.change(recipe => ({ ...recipe, body }))), [host.characterBody]);
-  useEffect(() => { host.characterRecipe?.(character.recipe); }, [character.recipe, host.characterRecipe]);
-  useEffect(() => { host.characterLook?.(recipeLook(character.recipe)); }, [character.recipe, host.characterLook]);
+  useEffect(() => host.characterBody?.(body => character.changeMine(recipe => ({ ...recipe, body }))), [host.characterBody]);
+  useEffect(() => { if (!character.subject) host.characterRecipe?.(character.recipe); }, [character.recipe, character.subject, host.characterRecipe]);
+  useEffect(() => { if (!character.subject) host.characterLook?.(recipeLook(character.recipe)); }, [character.recipe, character.subject, host.characterLook]);
+  useEffect(() => peopleItems.register(() => onTab('items')), [onTab]);
   const characterWorkspace = tab === 'avatar' && !testing;
   // The Lab draws its own stage too (MOTION-LAB): the world rests meanwhile.
   const labWorkspace = tab === 'lab' && !testing;
@@ -395,10 +398,10 @@ export function StudioChrome({
     if (tab === 'items')
       return (
         <div className="flex min-h-0 flex-1 flex-col px-2 pb-2">
-          <LibraryPanel runtime={runtime} status={status} style={style} />
+          <LibraryPanel runtime={runtime} status={status} style={style} filming={filming} />
         </div>
       );
-    if (tab === 'avatar') return <CharacterTabs editor={character} />;
+    if (tab === 'avatar') return <CharacterTabs editor={character} filming={filming} />;
     const available = toolsFor(rt()).filter((entry) => !NOT_IN_DOCK.has(entry.tool));
     return (
       <div className="flex flex-col gap-1 px-2 pb-2">
@@ -668,6 +671,9 @@ export function StudioChrome({
         {host.userAvatarControls ? null : <ToolbarMenu label="Characters" icon={Users}><p className="text-xs font-semibold">Choose the live character</p><BodySection editor={character}/></ToolbarMenu>}
         <RecordingBar filming={filming}/>
       </div></div> : null}
+
+      {/* The chosen group's card (boards G26 and G27), over the world while building or filming. */}
+      {!testing && !filming.busy && (tab === 'items' || tab === 'build' || (filmWorkspace && filming.studio.workspace === 'shoot' && !filming.studio.previewing && !workflowOpen)) ? <GroupOverlay filming={filming} /> : null}
 
       {labWorkspace && lab ? (
         <div style={{ gridArea: 'viewport' }} className="relative z-20 flex min-h-0 min-w-0 flex-col bg-surface">

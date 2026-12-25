@@ -121,6 +121,7 @@ import {
   RemotePlayers,
   type RemotePlayerState,
 } from './remote-players.js';
+import { GroundRing } from './ground-ring.js';
 import { DamageNumbers } from './damage-numbers.js';
 import type { BrushSettings } from './terrain-tools.js';
 import type { BlockToolSettings } from './block-tools.js';
@@ -215,7 +216,7 @@ export interface RuntimeOptions {
     camera: PerspectiveCamera,
     dt: number,
     player: { x: number; y: number; z: number },
-  ) => boolean | { cut: boolean; actorVisible: boolean } | void;
+  ) => boolean | { cut: boolean; actorVisible: boolean; /** The player's own avatar plays nobody in this film: it is not drawn. */ actorHidden?: boolean } | void;
   /** Called immediately after drawing, while the canvas framebuffer is readable. */
   onRendered?: () => void;
   container: HTMLElement;
@@ -435,6 +436,8 @@ export interface GenvrRuntime {
    * so it turns, climbs slopes and plays its walk; null stops it. The player's own keys pause meanwhile.
    */
   sceneWalk(to: { x: number; z: number } | null, run?: boolean): void;
+  /** A ring on the ground while building: where a chosen group stays; null hides it. */
+  setGroundRing(ring: { x: number; z: number; radius: number } | null): void;
   /** Filming (FILM-10): the ground spot under a screen point (page pixels); null off the ground or outside the editor. */
   groundAt(clientX: number, clientY: number): { x: number; z: number } | null;
   /**
@@ -1279,6 +1282,7 @@ export async function createRuntime({
   scene.add(avatar.root);
   // Other players in the same realtime room.
   const remotePlayers = new RemotePlayers({ cubes: style.avatar === 'cubes' });
+  let filmCamera = false;
   remotePlayers.setMadeMoves(firstMadeMoves);
   scene.add(remotePlayers.group);
   // A game's hits (P9-12): damage numbers over the one hit, and strikes heard where they happen.
@@ -1485,6 +1489,7 @@ export async function createRuntime({
 
   // Roads, walls, and room floors (meshes and colliders), rebuilt when they or their ground change.
   const heightAt = groundHeight;
+  const groundRing = new GroundRing(scene, heightAt);
   const structures = new StructuresView(terrain, physics);
   // Roads and walls on block ground are blocks, not meshes.
   const structureDoc = () => (voxels ? { ...state.doc, roads: [], walls: [] } : state.doc);
@@ -2600,7 +2605,8 @@ export async function createRuntime({
     if (interactPressed && simulating && !side) onInteract?.();
     // Other players first: an item someone else steers moves before a rider is put on it.
     steeredNow.clear();
-    remotePlayers.update(dt, avatar.root.position);
+    // Through a film camera the others are seen from there, not from the player.
+    remotePlayers.update(dt, filmCamera ? camera.position : avatar.root.position);
     steered.clear();
     for (const id of steeredNow) steered.add(id);
     const riding = rideNow;
@@ -3044,7 +3050,8 @@ export async function createRuntime({
       camera.lookAt(lookTarget);
     }
     const filmFrame = onFilmFrame?.(camera, dt, feet);
-    if (typeof filmFrame === 'object') { if (filmFrame.actorVisible) avatar.root.visible = true; if (filmFrame.cut) post.resetHistory(); }
+    filmCamera = typeof filmFrame === 'object' && filmFrame.actorVisible;
+    if (typeof filmFrame === 'object') { if (filmFrame.actorHidden) avatar.root.visible = false; else if (filmFrame.actorVisible) avatar.root.visible = true; if (filmFrame.cut) post.resetHistory(); }
     else if (filmFrame) post.resetHistory();
     if (viewOnly) {
       avatar.root.visible = false;
@@ -3559,6 +3566,7 @@ export async function createRuntime({
     sceneWalk: (to, run = false) => {
       sceneWalkTo = to ? { x: to.x, z: to.z, run } : null;
     },
+    setGroundRing: (ring) => groundRing.set(ring),
     groundAt: (clientX, clientY) => tools?.groundAt(clientX, clientY) ?? null,
     respawn: () => {
       // A rider gets off through the room first.
@@ -3820,6 +3828,7 @@ export async function createRuntime({
       window.removeEventListener('keydown', onSitKey);
       animator.dispose();
       avatar.dispose();
+      groundRing.dispose();
       remotePlayers.dispose();
       tools?.dispose();
       canvas.removeEventListener('pointerdown', onPressStart);

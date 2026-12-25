@@ -3,6 +3,11 @@
 import { useEffect, useState } from 'react';
 import { AlignLeft, ArrowDown, ArrowUp, Bot, Camera, Check, CircleDot, Copy, Film, ListChecks, MapPin, MessageSquare, Music, PenLine, Plus, Trash2, Users, X, type LucideIcon } from 'lucide-react';
 import { SceneWorld } from './world-menu';
+import { PawPrint } from 'lucide-react';
+import { useFilmPeople } from '../../../lib/video-studio/film-cast';
+import { filmWorlds } from '../../../lib/video-studio/film-worlds';
+import { ACT_ICONS, actName, freeName } from './group-card';
+import { Portrait } from './portrait';
 import { partLabel, sceneLines, scenePreparation, sceneSeconds, sceneState, toSeconds, type PlannedShot, type Scene } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { DragNumber } from './drag-number';
@@ -17,6 +22,25 @@ function Part({ icon: Icon, title, children, action }: { icon: LucideIcon; title
   return <section aria-label={title} className="flex gap-2 px-3 py-2"><Icon className="mt-1 size-3.5 shrink-0 text-ink/50" /><div className="min-w-0 flex-1"><div className="flex min-h-6 items-center text-[11px] text-ink/60"><span className="flex-1">{title}</span>{action}</div>{children}</div></section>;
 }
 
+/** Board G28: the extras and animals of the scene's world. All of them, until the scene chooses. */
+function BehindThem({ filming, scene, off }: { filming: StudioFilming; scene: Scene; off: boolean }) {
+  const studio = filming.studio, people = useFilmPeople() ?? [], first = filmWorlds.get()?.list[0]?.id, world = scene.world ?? first;
+  const here = (studio.project.groups ?? []).filter((g) => (g.world ?? first) === world), behind = scene.groups ?? here.map((g) => ({ group: g.id, job: '' })), free = here.filter((g) => !behind.some((b) => b.group === g.id));
+  const run = (id: string, args: object) => { const result = studio.run(id, args); if (!result.ok) studio.setMessage(result.reason); return result.ok ? result.result : undefined; };
+  const set = (groups: typeof behind) => run('scene.set', { scene: scene.id, groups });
+  if (!here.length) return null;
+  // One of them becomes a main character of this scene and keeps its look.
+  const up = (id: string) => { const made = run('group.promote', { group: id, name: freeName(filming, 'Character') }); if (typeof made === 'string') run('scene.set', { scene: scene.id, who: [...scene.who, { cast: made, job: '' }] }); };
+  return <Part icon={PawPrint} title="Behind them" action={free.length ? <span className="relative inline-flex" title="Add a group"><Plus className="pointer-events-none absolute left-1.5 top-1.5 size-3.5" /><select aria-label="Add a group" className="size-7 cursor-pointer appearance-none rounded-md bg-transparent text-transparent hover:bg-ink/10" disabled={off} value="" onChange={(e) => { if (e.target.value) set([...behind, { group: e.target.value, job: '' }]); }}>
+    <option value="" />{free.map((g) => <option key={g.id} value={g.id} className="text-black">{g.name}</option>)}</select></span> : null}>
+    {behind.map((b, i) => { const g = here.find((x) => x.id === b.group); if (!g) return null; const Act = ACT_ICONS[g.act]; return <div key={g.id} className="group flex items-center gap-2 py-0.5"><Portrait people={people} body={g.looks[0]} kind={g.kind} size={22} /><b className="max-w-24 truncate text-xs">{g.name}</b><Act className="size-3 shrink-0 text-ink/50" aria-label={actName(g)} />
+      <input aria-label="What they do" dir="auto" maxLength={200} placeholder={actName(g).toLowerCase()} className={`${field} min-w-0 flex-1`} defaultValue={b.job} key={scene.id + g.id + b.job} disabled={off} onBlur={(e) => { if (e.target.value !== b.job) set(behind.map((x, j) => j === i ? { ...x, job: e.target.value } : x)); }} />
+      <span className="rounded-full bg-ink/10 px-1.5 text-[10.5px] font-bold">{g.count}</span>
+      <button type="button" className={`${icon} opacity-0 focus:opacity-100 group-hover:opacity-100`} aria-label="Move up: make one a main character" title="Move up: make one a main character" disabled={off || !g.looks.length} onClick={() => up(g.id)}><ArrowUp className="size-3.5" /></button>
+      <button type="button" className={`${icon} opacity-0 focus:opacity-100 group-hover:opacity-100`} aria-label="Take out of scene" title="Take out of scene" disabled={off} onClick={() => set(behind.filter((_, j) => j !== i))}><X className="size-3.5" /></button></div>; })}
+    {!behind.length ? <p className="text-xs text-ink/50">Nobody behind them.</p> : null}</Part>;
+}
+
 /** The scene's shots, one after another. */
 function ScenePlayer({ filming, shots, at, setAt }: { filming: StudioFilming; shots: string[]; at: number; setAt: (n: number) => void }) {
   const media = filming.studio.project.media.find((m) => m.id === shots[at]), url = useBlobUrl(blobOf(filming, media?.asset)), [play, setPlay] = useState(false);
@@ -26,6 +50,7 @@ function ScenePlayer({ filming, shots, at, setAt }: { filming: StudioFilming; sh
 
 /** Board W3: a scene opened beside the board. Before filming its text and plan; after filming the video on top and everything written stays. */
 export function ScenePage({ filming, scene, improve, details, close }: { filming: StudioFilming; scene: Scene; /** Ask an agent to prepare this scene. */ improve: () => void; details: () => void; close: () => void }) {
+  const people = useFilmPeople() ?? [];
   const studio = filming.studio, project = studio.project, off = filming.busy || studio.rendering, cast = project.cast ?? [], lang = mainLanguage(project);
   const state = sceneState(project, scene), prepared = scenePreparation(project, scene), lines = sceneLines(project, scene), length = sceneSeconds(project, scene), plan = scene.plan ?? [];
   const [at, setAt] = useState(0), [say, setSay] = useState<{ cast: string; text: string } | null>(null), [open, setOpen] = useState<string | null>(null);
@@ -72,10 +97,11 @@ export function ScenePage({ filming, scene, improve, details, close }: { filming
             onKeyDown={(e) => { if (e.key === 'Enter') addLine(); if (e.key === 'Escape') { e.stopPropagation(); setSay(null); } }} /><button type="button" className={icon} aria-label="Save line" title="Save (Enter)" disabled={off || !say.text.trim()} onClick={addLine}><Check className="size-4" /></button></div> : null}</Part>
       <Part icon={Users} title="Who is in it" action={free.length ? <span className="relative inline-flex" title="Add a character"><Plus className="pointer-events-none absolute left-1.5 top-1.5 size-3.5" /><select aria-label="Add a character" className="size-7 cursor-pointer appearance-none rounded-md bg-transparent text-transparent hover:bg-ink/10" disabled={off} value="" onChange={(e) => { if (e.target.value) set({ who: [...scene.who, { cast: e.target.value, job: '' }] }); }}>
         <option value="" />{free.map((c) => <option key={c.id} value={c.id} className="text-black">{c.name}</option>)}</select></span> : null}>
-        {scene.who.map((w, i) => <div key={w.cast} className="group flex items-center gap-2 py-0.5"><Face cast={cast} id={w.cast} size={22} /><b className="text-xs">{cast.find((c) => c.id === w.cast)?.name}</b>
+        {scene.who.map((w, i) => <div key={w.cast} className="group flex items-center gap-2 py-0.5">{cast.find((c) => c.id === w.cast)?.look ? <Portrait people={people} body={cast.find((c) => c.id === w.cast)!.look!.body} size={22} /> : <Face cast={cast} id={w.cast} size={22} />}<b className="text-xs">{cast.find((c) => c.id === w.cast)?.name}</b>
           <input aria-label="What they do" dir="auto" maxLength={200} placeholder="what they do" className={`${field} min-w-0 flex-1`} defaultValue={w.job} key={scene.id + w.cast + w.job} disabled={off} onBlur={(e) => { if (e.target.value !== w.job) set({ who: scene.who.map((x, j) => j === i ? { ...x, job: e.target.value } : x) }); }} />
           <button type="button" className={`${icon} opacity-0 focus:opacity-100 group-hover:opacity-100`} aria-label="Take out of scene" title="Take out of scene" disabled={off} onClick={() => set({ who: scene.who.filter((_, j) => j !== i) })}><X className="size-3.5" /></button></div>)}
         {!scene.who.length ? <p className="text-xs text-ink/50">Nobody yet.</p> : null}</Part>
+      <BehindThem filming={filming} scene={scene} off={off} />
       <div className="grid grid-cols-2">
         <Part icon={MapPin} title="Place"><SceneWorld filming={filming} scene={scene} className="mb-1" /><input aria-label="Place" dir="auto" maxLength={120} placeholder="Where?" className={`${field} -ml-1.5`} defaultValue={scene.place} key={scene.id + 'p' + scene.place} disabled={off} onBlur={(e) => { if (e.target.value !== scene.place) set({ place: e.target.value }); }} />
           <input aria-label="When" dir="auto" maxLength={60} placeholder="night, light rain" className={`${field} -ml-1.5`} defaultValue={scene.when} key={scene.id + 'w' + scene.when} disabled={off} onBlur={(e) => { if (e.target.value !== scene.when) set({ when: e.target.value }); }} /></Part>

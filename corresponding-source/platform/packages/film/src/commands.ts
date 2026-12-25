@@ -4,14 +4,14 @@ import { EditError, findClip, transact, type EditContext } from './edits.js';
 import { History } from './history.js';
 import { languageStatus } from './cast.js';
 import { filmLength } from './invariants.js';
-import { CAST_LIMITS, DirectorRun, DirectorStep, Episode, REVIEW_LIMITS, Suggestion, SuggestionKind, VoiceTake, CastMember, CastVoice, DEFAULT_SCENE_SOUND, DEFAULT_SUBTITLE_STYLE, NamedSpot, Framing, PlannedShot, SCENE_LIMITS, Scene, SceneSound, ShotLink, FilmSettings, LIMITS, ScriptLine, LanguageTag, Media, SceneCue, SubtitleStyle, TrackKind, filmSettings, FilmProject } from './model.js';
+import { CAST_LIMITS, CastGroup, GROUP_ACTS, GROUP_LIMITS, GroupFields, DirectorRun, DirectorStep, Episode, REVIEW_LIMITS, Suggestion, SuggestionKind, VoiceTake, CastMember, CastVoice, DEFAULT_SCENE_SOUND, DEFAULT_SUBTITLE_STYLE, NamedSpot, Framing, PlannedShot, SCENE_LIMITS, Scene, SceneSound, ShotLink, FilmSettings, LIMITS, ScriptLine, LanguageTag, Media, SceneCue, SubtitleStyle, TrackKind, filmSettings, FilmProject } from './model.js';
 import { BLEND_MODES, EFFECTS, EFFECT_IDS, LOOKS, isEffect, type EffectId } from './effects.js';
 import { EASE_PRESETS } from './animate.js';
 import { SELECTOR_SHAPES, TITLE_PRESET_IDS } from './titles.js';
 import { TRANSITIONS, TRANSITION_KINDS, type TransitionKind } from './transitions.js';
 import { end, frame, fromSeconds, secondsOnFrame, toSeconds, type Tick } from './time.js';
 import { LESSON_LIMITS, LESSON_PART_KINDS, LOOK_PARTS, DEFAULT_LESSON_PARTS, Lesson, LessonLicence, LessonPart, LessonQuiz, PART_NAMES, SchoolTypeId, SubjectIdSchema, subjectName, type LessonPartKind } from './lesson.js';
-import { StoryPartSeconds, VideoQuality, VideoShape, WORK_LIMITS } from '@genvr/contracts';
+import { DEFAULT_CHARACTER_RECIPE, StoryPartSeconds, VideoQuality, readCharacterRecipe, VideoShape, WORK_LIMITS } from '@genvr/contracts';
 import { MIN_STORY_PART, fillFrame, framingOf, outputSizes, qualityOf, shapeOf, storyParts, videoSize } from './outputs.js';
 import { dropPart, everyOtherPart, insertPart, isSeries, movePart, openPart, openPartOf, openTimeline, partLabel, partView, planWork, plannedSeconds, scenePreparation, sceneState,
   seasonEnd, timelineLength, timelineOf, timelines, workLength } from './parts.js';
@@ -104,7 +104,7 @@ export function describe(whole: FilmProject, options: { episode?: string | undef
     subtitleStyle: { ...DEFAULT_SUBTITLE_STYLE, ...project.subtitleStyle },
     settings: filmSettings(project),
     sizes: outputSizes(project), storyParts: storyParts(project).map((p) => ({ part: p.number, start: s(p.start), end: s(p.end), moved: p.moved })),
-    cast: project.cast ?? [], lines: here?.lines ?? project.lines ?? [], languageStatus: languageStatus(project),
+    cast: project.cast ?? [], groups: project.groups ?? [], lines: here?.lines ?? project.lines ?? [], languageStatus: languageStatus(project),
     ...(here ? { only: `Scenes, lines and recordings of ${partLabel(project, number)}. Inspect with another episode id to read that one.` } : {}),
     // The state of a scene follows from what it holds: idea, preparing, ready, filming, filmed.
     scenes: scenes.map((x) => ({ ...x, state: sceneState(project, x), preparation: scenePreparation(project, x) })), links: project.links ?? [],
@@ -153,8 +153,21 @@ const SUGGESTION_STEPS = new Set(['transition.add', 'transition.set', 'transitio
 function checkSceneRefs(d: FilmProject, scene: z.infer<typeof Scene>) {
   for (const w of scene.who) if (!d.cast?.some((c) => c.id === w.cast)) throw new EditError('Add the character to the cast first.');
   for (const m of scene.shots) if (!d.media.some((x) => x.id === m)) throw new EditError('That recording is not in this film.');
+  for (const g of scene.groups ?? []) if (!d.groups?.some((x) => x.id === g.group)) throw new EditError('That group is not in this film.');
+  if (new Set((scene.groups ?? []).map((g) => g.group)).size !== (scene.groups ?? []).length) throw new EditError('Each group only once in a scene.');
   if (new Set(scene.spots.map((s) => s.name.toLowerCase())).size !== scene.spots.length) throw new EditError('Each spot of a scene needs its own name.');
   NamedSpot.array().parse(scene.spots);
+}
+/** Takes a group out of the film and out of every scene. */
+function dropGroup(d: FilmProject, id: string) {
+  d.groups = (d.groups ?? []).filter((g) => g.id !== id);
+  for (const scene of d.scenes ?? []) if (scene.groups) scene.groups = scene.groups.filter((g) => g.group !== id);
+}
+/** A changed or new group must fit its world, and what it follows must be in the cast. */
+function checkGroup(d: FilmProject, group: CastGroup) {
+  if (group.follow && !d.cast?.some((c) => c.id === group.follow)) throw new EditError('Add the character to the cast first.');
+  const others = (d.groups ?? []).filter((g) => g.id !== group.id && g.at && (g.world ?? '') === (group.world ?? ''));
+  if (group.at && others.reduce((n, g) => n + g.count, group.count) > GROUP_LIMITS.world) throw new EditError(`One world has at most ${GROUP_LIMITS.world} extras and animals together.`);
 }
 /** A planned shot of a scene; its recording, when set, must be a video of this film. */
 function plannedShot(d: FilmProject, sceneId: string, planId: string) {
@@ -564,10 +577,11 @@ export const COMMANDS: CommandSpec[] = [
   // line (line.approve is host-only, so MCP refuses it), and an agent's change sends a line back to draft.
   {
     id: 'cast.add', label: (a: { name?: string }) => `Add ${a.name ?? 'character'}`, group: 'Project', journal: true,
-    args: CastMember.omit({ id: true }).partial({ voices: true, linesBy: true, role: true, personality: true, arc: true }).strict(),
+    args: CastMember.omit({ id: true }).partial({ actor: true, voices: true, linesBy: true, role: true, personality: true, arc: true }).strict(),
     enabled: (st) => (st.project.cast?.length ?? 0) >= CAST_LIMITS.cast ? `A film has at most ${CAST_LIMITS.cast} characters.` : null,
     run: (d, a, x) => {
-      const member = CastMember.parse({ voices: {}, linesBy: { kind: 'owner' }, role: 'support', personality: '', arc: '', ...a, id: x.id() });
+      // Without an actor the character plays itself: it stands in the world with its own look.
+      const id = x.id(), member = CastMember.parse({ actor: id, voices: {}, linesBy: { kind: 'owner' }, role: 'support', personality: '', arc: '', ...a, id });
       if (d.cast?.some((c) => c.name.toLowerCase() === member.name.toLowerCase())) throw new EditError(`There is already a character called ${member.name}.`);
       d.cast = [...(d.cast ?? []), member]; return member.id;
     },
@@ -604,6 +618,52 @@ export const COMMANDS: CommandSpec[] = [
       if (a.by === 'agent' && (member.linesBy.kind !== 'agent' || d.lines?.some((l) => l.cast === a.cast && (l.status === 'approved' || l.approvedOnce))))
         throw new EditError(`Only the owner can remove ${member.name}.`);
       d.cast = d.cast!.filter((c) => c.id !== a.cast); d.lines = (d.lines ?? []).filter((l) => l.cast !== a.cast);
+      for (const scene of d.scenes ?? []) scene.who = scene.who.filter((w) => w.cast !== a.cast);
+      for (const episode of d.episodes ?? []) episode.cast = episode.cast.filter((c) => c !== a.cast);
+      for (const group of d.groups ?? []) if (group.follow === a.cast) delete group.follow;
+    },
+  },
+  // Extras and animals: groups that move by themselves in one world.
+  {
+    id: 'group.add', label: (a: { name?: string }) => `Add ${a.name ?? 'group'}`, group: 'Project', journal: true,
+    args: GroupFields.partial({ count: true, looks: true, act: true, radius: true, seed: true }).strict(),
+    enabled: (st) => (st.project.groups?.length ?? 0) >= GROUP_LIMITS.groups ? `A film has at most ${GROUP_LIMITS.groups} groups.` : null,
+    run: (d, a, x) => {
+      const group = CastGroup.parse({ count: a.kind === 'people' ? 12 : 6, looks: [], act: GROUP_ACTS[a.kind as CastGroup['kind']][0].id, radius: 8, seed: ((d.groups?.length ?? 0) * 7919 + 101) % 65536, ...a, id: x.id() });
+      checkGroup(d, group); d.groups = [...(d.groups ?? []), group]; return group.id;
+    },
+  },
+  {
+    id: 'group.set', label: (a: { name?: string }) => a.name ? `Rename to ${a.name}` : 'Group settings', group: 'Project', journal: true,
+    args: GroupFields.partial().extend({ group: clipId, follow: clipId.nullable().optional() }).strict(),
+    run: (d, a) => {
+      const { group: id, follow, ...patch } = a, group = d.groups?.find((g) => g.id === id);
+      if (!group) throw new EditError('Group not found.');
+      const next = CastGroup.parse({ ...group, ...patch, ...(patch.kind && patch.kind !== group.kind && !patch.act ? { act: GROUP_ACTS[patch.kind as CastGroup['kind']][0].id } : {}), ...(follow ? { follow } : follow === null ? { follow: undefined } : {}) });
+      if (next.follow === undefined) delete next.follow;
+      checkGroup(d, next); d.groups = d.groups!.map((g) => g.id === id ? next : g);
+    },
+  },
+  {
+    id: 'group.remove', label: 'Remove group', group: 'Project', journal: true,
+    args: z.object({ group: clipId }).strict(),
+    enabled: (st, a) => st.project.groups?.some((g) => g.id === a.group) ? null : 'Group not found.',
+    run: (d, a) => dropGroup(d, a.group),
+  },
+  {
+    // One of the group becomes a main character: it keeps its look and gets a name; the group has one fewer.
+    id: 'group.promote', label: (a: { name?: string }) => `Make ${a.name ?? 'one'} a main character`, group: 'Project', journal: true,
+    args: z.object({ group: clipId, name: z.string().trim().min(1).max(60), /** Which of its looks; absent: the first. */ look: z.string().max(200).optional() }).strict(),
+    enabled: (st, a) => { const group = st.project.groups?.find((g) => g.id === a.group);
+      return !group ? 'Group not found.' : !group.looks.length ? 'Choose looks for this group first.' : (st.project.cast?.length ?? 0) >= CAST_LIMITS.cast ? `A film has at most ${CAST_LIMITS.cast} characters.` : null; },
+    run: (d, a, x) => {
+      const group = d.groups!.find((g) => g.id === a.group)!, body = a.look ?? group.looks[0]!;
+      if (!group.looks.includes(body)) throw new EditError('That look is not in this group.');
+      if (d.cast?.some((c) => c.name.toLowerCase() === a.name.toLowerCase())) throw new EditError(`There is already a character called ${a.name}.`);
+      const id = x.id(), look = readCharacterRecipe({ ...DEFAULT_CHARACTER_RECIPE, name: a.name, body: body.replace(/^builtin:/, '') });
+      d.cast = [...(d.cast ?? []), CastMember.parse({ id, name: a.name, actor: id, voices: {}, linesBy: { kind: 'owner' }, role: 'support', personality: '', arc: '', look })];
+      if (group.count > 1) group.count -= 1; else dropGroup(d, group.id);
+      return id;
     },
   },
   {

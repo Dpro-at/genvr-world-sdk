@@ -21,3 +21,4 @@ export * from './screen.js';
 export * from './lesson.js';
 export * from './outputs.js';
 export * from './parts.js';
+export * from './crowd.js';

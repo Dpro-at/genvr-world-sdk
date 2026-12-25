@@ -42,6 +42,10 @@ export interface UserAvatarStorage {
   restore?(id: string): Promise<void>;
   /** Host libraries: 2D avatars of the same library, shown as face cards (they appear in chat, not in 3D worlds). */
   faces?(): Promise<Array<{ id: string; name: string; picture?: string }>>;
+  /** Host libraries: every 3D character that can move, for the cast of a film: picture, set, and its GenVR id once converted. */
+  people?(): Promise<Array<{ id: string; name: string; body?: string; picture?: string; set?: { id: string; name: string } }>>;
+  /** Host libraries: opens the place where more characters are downloaded. */
+  store?(): void;
   /** Host libraries: 3D files added elsewhere (Girru Settings) that GenVR has not converted yet. */
   waiting?(): Promise<Array<{ avatar: string; name: string; format: 'GLB' | 'VRM' }>>;
   waitingFile?(avatar: string): Promise<ArrayBuffer>;

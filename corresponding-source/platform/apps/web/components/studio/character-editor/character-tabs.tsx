@@ -1,7 +1,16 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpen, Bookmark, Check, ChevronRight, Globe2, Info, Mic, Palette, PersonStanding, Play, Plus, Radio, Ruler, Save, Search, Smile, User, type LucideIcon } from 'lucide-react';
+import { DEFAULT_CHARACTER_RECIPE, readCharacterRecipe } from '@genvr/contracts';
+import type { CastMember } from '@genvr/film';
+import type { StudioFilming } from '../../../lib/use-studio-filming';
+import { filmCast, useFilmCast, useFilmPeople, useGroupSelection, type LibraryPerson } from '../../../lib/video-studio/film-cast';
+import { CastVoices } from '../film/cast-panel';
+import { useCastSelection } from '../film/cast-selection';
+import { GroupCard } from '../film/group-card';
+import { PeopleList, chooseLook } from '../film/people-list';
+import { Portrait } from '../film/portrait';
+import { LoaderCircle, Repeat, BookOpen, Bookmark, Check, ChevronRight, Globe2, Info, Mic, Palette, PersonStanding, Play, Plus, Radio, Ruler, Save, Search, Smile, User, type LucideIcon } from 'lucide-react';
 import { EXPRESSIONS } from '@genvr/assistant';
 import { useStudioHost, type StudioVoice, type StudioVoicePicker } from '../../../lib/studio-host';
 import { VOICE_TABS, baseLanguage, languageName, voiceLanguages, voiceTabs, type VoiceTab } from '../../../lib/voice-picker';
@@ -93,19 +102,43 @@ function Summary({ icon: Icon, title, value, open }: { icon: LucideIcon; title: 
     <ChevronRight className="size-3.5 text-ink/45" /><Icon className="size-3.5" /><b>{title}</b><span className="ml-auto truncate text-ink/55">{value}</span></button>;
 }
 
+/** A main character's look: its picture, the set it comes from, and the window with all characters. */
+function LookCard({ filming, member, people }: { filming: StudioFilming; member: CastMember; people: LibraryPerson[] }) {
+  const [busy, setBusy] = useState(false), body = member.look?.body, person = body ? people.find((p) => p.body === body) : undefined, picker = filmCast.get()?.choose;
+  const change = async () => { setBusy(true); try { await chooseLook(filming, member); } finally { setBusy(false); } };
+  return <div className="space-y-2 text-xs"><div className="flex items-center gap-2 rounded-lg border border-ink/10 p-2" aria-label="Look of this character">
+    <Portrait people={people} body={body} size={48} /><div className="min-w-0 flex-1"><b className="block truncate">{person?.name ?? (body ? body.startsWith('user.') ? member.name : body[0]!.toUpperCase() + body.slice(1) : member.name)}</b><span className="block truncate text-ink/55">{person?.set?.name ?? (body ? 'In this film' : 'No look yet')}</span></div>
+    {picker ? <button type="button" disabled={busy || filming.busy} onClick={() => void change()} title="Choose from your characters" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-ink px-2.5 py-2 font-bold text-paper disabled:opacity-40">{busy ? <LoaderCircle className="size-3.5 animate-spin" /> : body ? <Repeat className="size-3.5" /> : <Plus className="size-3.5" />}{body ? 'Change…' : 'Choose…'}</button> : null}</div>
+    {picker ? null : <div className="grid grid-cols-4 gap-1">{people.map((p) => <button key={p.id} type="button" title={p.name} aria-pressed={p.body === body} className="flex flex-col items-center rounded-lg p-1 hover:bg-ink/5 aria-pressed:bg-ink/15"
+      onClick={() => { const look = readCharacterRecipe({ ...(member.look ?? DEFAULT_CHARACTER_RECIPE), name: member.name, body: p.body }), result = filming.studio.run('cast.set', { cast: member.id, look, actor: member.id }); if (!result.ok) filming.studio.setMessage(result.reason); }}><Portrait people={people} body={p.body} size={44} /><span className="w-full truncate text-center text-[10px]">{p.name}</span></button>)}</div>}
+  </div>;
+}
+
 /**
  * The left dock of the Avatar tab (design A1–A9): Look · Shape · Face · Colours · Voice · Saved. Every control of the
  * old single column is kept, each in its tab; agents change the same character with the avatar_studio MCP tool.
  */
-export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
-  const host = useStudioHost();
+export function CharacterTabs({ editor, filming }: { editor: CharacterEditor; /** With a film open: everybody of it above the tools (board G25). */ filming?: StudioFilming }) {
+  const host = useStudioHost(), film = useFilmCast(), people = useFilmPeople() ?? [], chosen = useCastSelection(), chosenGroup = useGroupSelection();
+  const project = film && filming ? filming.studio.project : null, member = project?.cast?.find((c) => c.id === chosen && c.actor === c.id), group = member ? undefined : project?.groups?.find((g) => g.id === chosenGroup);
+  const shownBody = member?.look?.body ?? group?.looks[0], shownLook = JSON.stringify(member?.look ?? null);
+  // The tools below change the chosen character; its look is kept in the film. A group shows one of its people.
+  useEffect(() => {
+    if (!film || !filming || !shownBody) { editor.openFor(null); return; }
+    let on = true; const id = member?.id ?? group!.id;
+    void film.load(shownBody).then(() => { if (on) editor.openFor({ id, recipe: readCharacterRecipe(member?.look ?? { ...DEFAULT_CHARACTER_RECIPE, name: group!.name, body: shownBody }),
+      save: (look) => { if (!member) return; const result = filming.studio.run('cast.set', { cast: id, look }); if (!result.ok) filming.studio.setMessage(result.reason); } }); },
+      (e: unknown) => { if (on) filming.studio.setMessage(e instanceof Error ? e.message : 'This character could not be opened.'); });
+    return () => { on = false; };
+  }, [film, member?.id, group?.id, shownBody, shownLook]);
+  useEffect(() => () => editor.openFor(null), []);
   const [tab, setTab] = useState<Tab>(wanted ?? 'look');
   useEffect(() => { const l = (t: Tab) => setTab(t); listeners.add(l); return () => { listeners.delete(l); }; }, []);
   const { recipe } = editor, shape = recipe.shape;
   const face = editor.info?.expressionSupported ? `${editor.info.expression}` : 'no face on this body';
   const body = <div className="space-y-3">
-    {host.userAvatarControls ? <div>{host.userAvatarControls('characters', '', (b) => editor.change((r) => ({ ...r, body: b })))}</div> : null}
-    {host.hostPicker ? null : <BodySection editor={editor} />}
+    {member && filming ? <LookCard filming={filming} member={member} people={people} /> : host.userAvatarControls ? <div>{host.userAvatarControls('characters', '', (b) => editor.change((r) => ({ ...r, body: b })))}</div> : null}
+    {host.hostPicker || member ? null : <BodySection editor={editor} />}
     <div>
       <Summary icon={Ruler} title="Shape" value={`${Math.round(shape.height * 100)}% · ${editor.info?.height ? `${editor.info.height.toFixed(2)} m` : ''} · muscle ${shape.muscle >= 0 ? '+' : ''}${shape.muscle.toFixed(1)}`} open={() => setTab('shape')} />
       <Summary icon={Smile} title="Face" value={face} open={() => setTab('face')} />
@@ -119,11 +152,11 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
       <button type="button" className="inline-flex size-7 items-center justify-center rounded-md hover:bg-ink/10" aria-label="Face close-up" title="Face close-up" onClick={() => editor.stage.current?.focusFace()}><Smile className="size-4" /></button></div>
     {editor.info?.expressionSupported === false ? <p className="text-xs text-ink/60">This body has no face controls. Bodies marked “face” (for example Starter) have them.</p>
       : <div role="radiogroup" aria-label="Expression" className="grid grid-cols-3 gap-1">{EXPRESSIONS.map((e) => <button key={e} type="button" role="radio" aria-checked={editor.info?.expression === e}
-        onClick={() => { if (host.presentAvatar) host.presentAvatar({ kind: 'expression', target: 'self', expression: e, duration: 60000 }); else editor.stage.current?.presentExpression(e); }}
+        onClick={() => { if (host.presentAvatar && !member) host.presentAvatar({ kind: 'expression', target: 'self', expression: e, duration: 60000 }); else editor.stage.current?.presentExpression(e); }}
         className="rounded-lg border border-ink/10 py-2 text-xs font-semibold capitalize hover:bg-ink/5 aria-checked:border-ink aria-checked:bg-ink aria-checked:text-paper">{e}</button>)}</div>}
     <div className="border-t border-ink/10 pt-2"><FaceSection editor={editor} /></div>
   </div>;
-  const voiceTab = host.voicePicker ? <VoicePickerTab picker={host.voicePicker} avatarLive={host.avatarLive} /> : <div className="space-y-3 text-xs">
+  const voiceTab = member && filming ? <CastVoices filming={filming} member={member} /> : host.voicePicker ? <VoicePickerTab picker={host.voicePicker} avatarLive={host.avatarLive} /> : <div className="space-y-3 text-xs">
     <p className="text-[10px] font-semibold uppercase tracking-wide text-ink/50">Voice of this avatar</p>
     <p className="text-ink/60">The voice window has the voice library, Clone my voice, models and a bar to try a line in any language.</p>
     <div className="grid grid-cols-2 gap-1.5">
@@ -139,10 +172,15 @@ export function CharacterTabs({ editor }: { editor: CharacterEditor }) {
     saved: <div className="space-y-2"><div className="flex items-center gap-1.5"><span className="flex-1 text-[10px] font-semibold uppercase tracking-wide text-ink/50">Name, save, export, import · my characters</span><Help text="Private on this device. Agents save with avatar_studio save." /></div><RecipeSection editor={editor} /></div>,
   };
   const isSaved = editor.saved.some((s) => JSON.stringify(s.recipe) === JSON.stringify(recipe));
-  return <div className="flex min-h-0 flex-1 flex-col">
+  const list = film && filming ? <div className="max-h-[48%] shrink-0 overflow-y-auto [scrollbar-width:none]"><PeopleList filming={filming} me={{ name: 'My avatar', body: editor.myBody }} /></div> : null;
+  if (group && filming) return <div className="flex min-h-0 flex-1 flex-col">{list}<GroupCard filming={filming} group={group} people={people} className="min-h-0 flex-1 overflow-y-auto px-3 py-3 [scrollbar-width:none]" /></div>;
+  if (member && !member.look && filming) return <div className="flex min-h-0 flex-1 flex-col">{list}<div className="px-3 py-3"><LookCard filming={filming} member={member} people={people} /></div></div>;
+  return <div className="flex min-h-0 flex-1 flex-col">{list}
     <div className="flex items-center gap-1.5 border-b border-ink/10 px-2 py-1.5">
-      <input aria-label="Character name" value={recipe.name} maxLength={60} onChange={(e) => { const name = e.target.value; editor.change((r) => ({ ...r, name: name.trim() ? name : r.name })); }}
-        className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 text-sm font-bold text-ink outline-none hover:bg-ink/5 focus:bg-paper focus:ring-1 focus:ring-ink/30" />
+      {member && filming ? <input key={member.id + member.name} aria-label="Character name" defaultValue={member.name} maxLength={60} title="Click to rename" onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') e.currentTarget.blur(); }}
+        onBlur={(e) => { const name = e.target.value.trim(); if (!name || name === member.name) return; const result = filming.studio.run('cast.set', { cast: member.id, name }); if (!result.ok) { filming.studio.setMessage(result.reason); e.target.value = member.name; } }}
+        className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 text-sm font-bold text-ink outline-none hover:bg-ink/5 focus:bg-paper focus:ring-1 focus:ring-ink/30" /> : <input aria-label="Character name" value={recipe.name} maxLength={60} onChange={(e) => { const name = e.target.value; editor.change((r) => ({ ...r, name: name.trim() ? name : r.name })); }}
+        className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 text-sm font-bold text-ink outline-none hover:bg-ink/5 focus:bg-paper focus:ring-1 focus:ring-ink/30" />}
       <button type="button" onClick={() => { editor.save(); }} title="Save in this browser" className="inline-flex items-center gap-1 rounded-md bg-ink px-2.5 py-1.5 text-xs font-bold text-paper">
         {isSaved ? <Check className="size-3.5" /> : <Save className="size-3.5" />}{isSaved ? 'Saved' : 'Save'}</button>
       <button type="button" aria-label="More: export, import, my characters" title="Export, import, my characters" onClick={() => setTab('saved')} className="inline-flex size-7 items-center justify-center rounded-md hover:bg-ink/10"><Bookmark className="size-4" /></button>

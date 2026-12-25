@@ -1,5 +1,7 @@
 'use client';
 
+import { useFilmPeople, type LibraryPerson } from '../../../lib/video-studio/film-cast';
+import { Portrait } from './portrait';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeftRight, Bot, Check, ChevronDown, Clapperboard, Clock, Copy, Film, Layers, ListOrdered, Loader, MapPin, Maximize, Mic, Minus, MoreHorizontal, Music, Play, Plus, RefreshCw, Rows3, Search, ShieldCheck, Square, Users, Workflow, type LucideIcon } from 'lucide-react';
 import { isSeries, partLabel, partWord, sceneLines, scenePreparation, sceneState, seasons, toSeconds, type DirectorRun, type FilmProject, type Scene, type SceneState } from '@genvr/film';
@@ -103,7 +105,7 @@ type Item = { id: string; name: string; used: boolean; x: number; y: number; w: 
 type Group = { id: string; name: string; icon: LucideIcon; x: number; y: number; w: number; h: number; items: Item[] };
 
 /** The people, places and sounds of these scenes, below the cards. */
-function references(filming: StudioFilming, scenes: Scene[], chosen: Scene | undefined, width: number, top: number): { groups: Group[]; bottom: number } {
+function references(filming: StudioFilming, scenes: Scene[], chosen: Scene | undefined, width: number, top: number, library: LibraryPerson[]): { groups: Group[]; bottom: number } {
   const project = filming.studio.project, cast = project.cast ?? [], speaks = new Set(chosen ? sceneLines(project, chosen).map((l) => l.cast) : []);
   const places = new Map<string, Scene[]>(); for (const s of scenes) { const key = s.place.trim(); if (key) places.set(key.toLowerCase(), [...(places.get(key.toLowerCase()) ?? []), s]); }
   const first = (list: Scene[]) => list.flatMap((s) => s.shots).map((m) => project.media.find((x) => x.id === m)).find((m) => m?.kind === 'video');
@@ -111,7 +113,7 @@ function references(filming: StudioFilming, scenes: Scene[], chosen: Scene | und
   const sounds = project.media.filter((m) => m.kind === 'audio' && project.tracks.some((t) => t.kind === 'sound' && t.clips.some((c) => 'media' in c && c.media === m.id))).slice(0, 8);
   const raw = [
     { id: 'cast', name: 'Characters', icon: Users, w: TILE, h: TILE_H, per: 4, items: people.map((c) => ({ id: c.id, name: c.name, used: !!chosen?.who.some((w) => w.cast === c.id), open: () => openCharacter(c.id, { tab: 'details' }),
-      picture: <span className="flex h-full w-full items-center justify-center text-xl font-black" style={{ background: `${castColour(cast, c.id)}33`, color: castColour(cast, c.id) }}>{c.name.slice(0, 1).toUpperCase()}</span> })) },
+      picture: c.look && c.actor === c.id && library?.some((p) => p.body === c.look!.body && p.picture) ? <span className="flex h-full w-full items-center justify-center" style={{ background: `${castColour(cast, c.id)}33` }}><Portrait people={library} body={c.look.body} size={36} /></span> : <span className="flex h-full w-full items-center justify-center text-xl font-black" style={{ background: `${castColour(cast, c.id)}33`, color: castColour(cast, c.id) }}>{c.name.slice(0, 1).toUpperCase()}</span> })) },
     { id: 'places', name: 'Places', icon: MapPin, w: TILE, h: TILE_H, per: 4, items: [...places.values()].slice(0, 12).map((list) => { const m = first(list), s = list[0]!;
       return { id: s.place, name: s.place, used: !!chosen && list.includes(chosen), open: () => { castSelection.set(null); sceneSelection.set(s.id); },
         picture: m ? <Still media={m} blob={blobOf(filming, m.asset)} className="h-full w-full" /> : <span className="flex h-full w-full items-center justify-center bg-ink/10 text-ink/40"><MapPin className="size-4" /></span> }; }) },
@@ -159,6 +161,7 @@ const Skeleton = ({ number, style }: { number: number; style: React.CSSPropertie
 /** Board W1 to W4: every scene of the open episode, chapter or film as a card, joined in story order. */
 export function WorkflowBoard({ filming, setMode }: { filming: StudioFilming; setMode: (m: 'board' | 'lanes') => void }) {
   const studio = filming.studio, project = studio.project, off = filming.busy || studio.rendering, chosenId = useSceneSelection();
+  const library = useFilmPeople() ?? [];
   const scenes = partScenes(project), chosen = scenes.find((s) => s.id === chosenId), director = project.director, live = going(director), agent = useAgent(filming);
   const [state, setState] = useState<SceneState | 'all'>('all'), [query, setQuery] = useState(''), [menu, setMenu] = useState<OpenMenu | null>(null), [asking, setAsking] = useState(false), [zoom, setZoom] = useState(1);
   const area = useRef<HTMLDivElement>(null), search = useRef<HTMLInputElement>(null), [room, setRoom] = useState({ width: 1060, height: 600 }), moved = useRef<string | null>(null), pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
@@ -171,7 +174,7 @@ export function WorkflowBoard({ filming, setMode }: { filming: StudioFilming; se
   const run = (id: string, args: unknown) => { const r = studio.run(id, args); if (!r.ok) studio.setMessage(r.reason); return r.ok ? r.result ?? true : undefined; };
   const cols = Math.max(1, Math.min(6, Math.floor((room.width / zoom - LEFT * 2 + GAP_X) / (CARD_W + GAP_X)))), total = scenes.length + coming, rows = Math.ceil(total / cols);
   const place = (i: number) => ({ left: LEFT + (i % cols) * (CARD_W + GAP_X), top: TOP + Math.floor(i / cols) * (CARD_H + GAP_Y) });
-  const wide = LEFT * 2 + cols * (CARD_W + GAP_X) - GAP_X, refs = references(filming, scenes, chosen, wide, TOP + rows * (CARD_H + GAP_Y) + 8), height = (refs.groups.length ? refs.bottom : TOP + rows * (CARD_H + GAP_Y)) + 90;
+  const wide = LEFT * 2 + cols * (CARD_W + GAP_X) - GAP_X, refs = references(filming, scenes, chosen, wide, TOP + rows * (CARD_H + GAP_Y) + 8, library), height = (refs.groups.length ? refs.bottom : TOP + rows * (CARD_H + GAP_Y)) + 90;
   const width = Math.max(wide, ...refs.groups.map((g) => g.x + g.w + LEFT));
   const q = query.trim().toLowerCase(), matches = (s: Scene) => (state === 'all' || sceneState(project, s) === state) && (!q || [s.name, s.instructions, s.place, filmWorlds.of(s)?.title ?? '', ...s.who.map((w) => (project.cast ?? []).find((c) => c.id === w.cast)?.name ?? ''), ...sceneLines(project, s).flatMap((l) => Object.values(l.text))].some((t) => t.toLowerCase().includes(q)));
   const threads = Array.from({ length: Math.max(0, total - 1) }, (_, i) => { const a = place(i), b = place(i + 1);

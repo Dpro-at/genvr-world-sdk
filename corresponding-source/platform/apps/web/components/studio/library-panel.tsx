@@ -37,6 +37,8 @@ import {
   Wand2,
   Bell,
   PanelsTopLeft,
+  PawPrint,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type RefObject } from 'react';
@@ -51,6 +53,9 @@ import { OceanResourceControls } from './ocean-resource-controls';
 import { FreeSourcesWindow, OriginLine } from './free-sources';
 import { coreLibraryPicture } from './library-picture';
 import { useStudioHost } from '../../lib/studio-host';
+import { peopleItems, useFilmCast } from '../../lib/video-studio/film-cast';
+import type { StudioFilming } from '../../lib/use-studio-filming';
+import { PeopleLibrary } from './people-library';
 import { kindName, setLibraryDetails, STYLE_NAMES, useLibraryDetails } from '../../lib/library-details';
 
 type Style = 'blocky' | 'realistic' | 'anime' | 'voxel';
@@ -102,6 +107,9 @@ const KINDS: Array<{
       { label: 'Start points', value: 'spawns', ids: [SPAWN_POINT_ID] },
     ],
   },
+  // The people and animals of a film (boards G26 and G27): only where the film's cast has a character library.
+  { id: 'people', label: 'People', Icon: Users, filter: {} },
+  { id: 'animals', label: 'Animals', Icon: PawPrint, filter: {} },
   { id: 'roads', label: 'Roads', Icon: Route, filter: { category: 'environment', subcategory: 'roads' } },
   {
     id: 'ground',
@@ -279,15 +287,20 @@ export function LibraryPanel({
   runtime,
   status,
   style: suppliedStyle,
+  filming,
 }: {
+  /** With a film open: People and Animals. */
+  filming?: StudioFilming;
   runtime: RefObject<GenvrRuntime | null>;
   status: ToolStatus;
   style: Style;
 }) {
   const host = useStudioHost();
-  const kinds = host.presentationControls ? KINDS : KINDS.filter(row => row.id !== 'notifications' && row.id !== 'cards');
+  const cast = useFilmCast();
+  const kinds = KINDS.filter(row => row.id === 'people' || row.id === 'animals' ? Boolean(cast && filming) : host.presentationControls || (row.id !== 'notifications' && row.id !== 'cards'));
   const [text, setText] = useState('');
-  const [kind, setKind] = useState(KINDS[0]!.id);
+  const [kind, setKind] = useState(() => (filming && peopleItems.take()) || KINDS[0]!.id);
+  useEffect(() => filming ? peopleItems.listen((next) => { peopleItems.take(); setKind(next); setGroup(undefined); setLibraryDetails(null); }) : undefined, [Boolean(filming)]);
   const [group, setGroup] = useState<string | undefined>(undefined);
   const [price, setPrice] = useState<'free' | 'paid' | undefined>(undefined);
   const [source, setSource] = useState<ItemSource | undefined>(undefined);
@@ -344,7 +357,8 @@ export function LibraryPanel({
   const section = KINDS.find((entry) => entry.id === kind)!;
   const picked = section.groups?.find((g) => ('ids' in g ? g.value : g.subcategory) === group);
   const pickedIds = picked && 'ids' in picked ? picked.ids : null;
-  const entries = kind === 'notifications' || kind === 'cards' ? [] : queryLibrary(
+  const living = kind === 'people' || kind === 'animals';
+  const entries = living || kind === 'notifications' || kind === 'cards' ? [] : queryLibrary(
     {
       ...section.filter,
       ...(picked && !pickedIds ? { subcategory: group } : {}),
@@ -463,7 +477,7 @@ export function LibraryPanel({
         </button>
       </div>
 
-      <p role="status" aria-label="Library world style" className="px-1 text-[11px] font-semibold text-ink/60">{STYLE_NAMES[style] ?? style} world · only items that fit it</p>
+      {living ? null : <p role="status" aria-label="Library world style" className="px-1 text-[11px] font-semibold text-ink/60">{STYLE_NAMES[style] ?? style} world · only items that fit it</p>}
       {catalogLoading ? <p role="status" className="text-xs">Loading marketplace…</p> : null}
       {catalogError ? <div role="alert" className="text-xs"><p>{catalogError}</p><button type="button" onClick={() => setCatalogRetry(value => value + 1)} className="mt-1 rounded-lg bg-paper px-2 py-1 font-bold hover:bg-ink/10">Retry marketplace</button></div> : null}
       {filtersOpen ? (
@@ -563,7 +577,8 @@ export function LibraryPanel({
       ) : null}
       {host.presentationControls && kind === 'moves' && moveTab !== 'library' ? <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">{moveTab === 'mine' ? <>{host.userAvatarControls?.('motions', text, undefined, moveTarget)}{host.presentationControls('motions', text, moveTarget)}</> : host.presentationControls('expressions', text, moveTarget)}</div> : null}
       {host.presentationControls && ['effects', 'notifications', 'cards'].includes(kind) ? <div className={`space-y-3 overflow-y-auto ${kind === 'effects' && entries.length ? 'max-h-[60%]' : 'min-h-0 flex-1'}`}>{host.presentationControls(kind as 'effects' | 'notifications' | 'cards', text)}</div> : null}
-      {kind === 'moves' && moveTab !== 'library' ? null : (kind === 'notifications' || kind === 'cards') && host.presentationControls ? null : <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-3 gap-1.5 overflow-y-auto pr-1">
+      {living && filming ? <PeopleLibrary key={kind} filming={filming} kind={kind} text={text} /> : null}
+      {living || (kind === 'moves' && moveTab !== 'library') ? null : (kind === 'notifications' || kind === 'cards') && host.presentationControls ? null : <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-3 gap-1.5 overflow-y-auto pr-1">
         {entries.length === 0 && !(host.presentationControls && ['effects', 'notifications', 'cards'].includes(kind)) ? (
           <div className="col-span-full flex flex-col items-start gap-2 px-1 py-4 text-sm text-ink/50">
             <p>{section.empty ?? `No items fit this ${STYLE_NAMES[style] ?? style} world yet.`}</p>
@@ -602,7 +617,7 @@ export function LibraryPanel({
           {selectionError}
         </p>
       ) : null}
-      <p className="text-[11px] text-ink/50">Click to place or use · details show on the right.</p>
+      {living ? null : <p className="text-[11px] text-ink/50">Click to place or use · details show on the right.</p>}
     </div>
   );
 }

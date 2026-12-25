@@ -27,6 +27,8 @@ function merge(base: Record<string, unknown>, patch: Record<string, unknown>): R
 }
 
 const describe = (editor: CharacterEditor) => ({
+  // Whose look this is: a character of the film (its cast id), or the owner's own avatar.
+  character: editor.subject?.id ?? 'my avatar',
   recipe: editor.recipe, view: editor.view, shading: editor.shading, clip: editor.clip,
   info: editor.info ? { height: editor.info.height, bones: editor.info.bones, expression: editor.info.expression, expressionSupported: editor.info.expressionSupported } : null,
   // What the Standard robot's feet and screen face can do (board A11).

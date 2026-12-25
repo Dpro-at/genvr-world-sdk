@@ -80,6 +80,14 @@ export interface CharacterEditor {
   /** Character edits step back and forward (AV-UNDO): a slider drag is one step. */
   undo: () => boolean;
   redo: () => boolean;
+  /** Whom the editor changes: a character of the film, or null for My avatar. */
+  subject: { id: string } | null;
+  /** Opens a character of the film with its look; `save` keeps its changes. Null goes back to My avatar. */
+  openFor: (next: { id: string; recipe: CharacterRecipe; save: (recipe: CharacterRecipe) => void } | null) => void;
+  /** Changes My avatar, also while a character of the film is open. */
+  changeMine: (update: (current: CharacterRecipe) => CharacterRecipe) => void;
+  /** The body My avatar has. */
+  myBody: string;
 }
 
 /** Changes closer together than this (a slider drag, typing a name) are one undo step. */
@@ -109,7 +117,8 @@ export function useCharacterEditor(): CharacterEditor {
 
   // The draft and the saved list from this browser (or the host library).
   useEffect(() => {
-    setRecipe(readCharacterRecipe(readStorage<unknown>(DRAFT_KEY, null)));
+    // The host may hand over its library again at any time: a character of the film that is open stays.
+    if (!open.current) setRecipe(readCharacterRecipe(readStorage<unknown>(DRAFT_KEY, null)));
     if (library) { reloadLibrary().catch(() => {}); return; }
     const list = readStorage<unknown>(SAVED_KEY, []);
     setSaved(
@@ -153,6 +162,32 @@ export function useCharacterEditor(): CharacterEditor {
   const past = useRef<CharacterRecipe[]>([]);
   const future = useRef<CharacterRecipe[]>([]);
   const lastStep = useRef(0);
+  // A character of the film keeps its look in the film; My avatar keeps its draft here.
+  const [subject, setSubject] = useState<CharacterEditor['subject']>(null);
+  const open = useRef<{ id: string; save: (recipe: CharacterRecipe) => void } | null>(null), kept = useRef('');
+  const unsaved = useRef<{ recipe: CharacterRecipe; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const flush = useCallback(() => {
+    const next = unsaved.current; if (!next) return;
+    unsaved.current = null; clearTimeout(next.timer); kept.current = JSON.stringify(next.recipe); open.current?.save(next.recipe);
+  }, []);
+  const persist = useCallback((next: CharacterRecipe) => {
+    if (!open.current) { writeStorage(DRAFT_KEY, next); return; }
+    if (unsaved.current) clearTimeout(unsaved.current.timer);
+    unsaved.current = { recipe: next, timer: setTimeout(flush, 400) };
+  }, [flush]);
+  const openFor = useCallback<CharacterEditor['openFor']>((next) => {
+    if (!next && !open.current) return;
+    if (next && open.current?.id === next.id) {
+      open.current = { id: next.id, save: next.save };
+      // What was just saved from here comes back; only a change made elsewhere is read again.
+      if (unsaved.current || JSON.stringify(next.recipe) === kept.current) return;
+    } else flush();
+    past.current = []; future.current = []; lastStep.current = 0;
+    open.current = next ? { id: next.id, save: next.save } : null; kept.current = next ? JSON.stringify(next.recipe) : '';
+    setSubject(next ? { id: next.id } : null);
+    setRecipe(next ? next.recipe : readCharacterRecipe(readStorage<unknown>(DRAFT_KEY, null)));
+  }, [flush]);
+  useEffect(() => flush, [flush]);
   const change = useCallback((update: (current: CharacterRecipe) => CharacterRecipe) => {
     setRecipe((current) => {
       const next = readCharacterRecipe(update(current));
@@ -163,7 +198,7 @@ export function useCharacterEditor(): CharacterEditor {
         future.current = [];
       }
       lastStep.current = now;
-      writeStorage(DRAFT_KEY, next);
+      persist(next);
       return next;
     });
   }, []);
@@ -173,11 +208,15 @@ export function useCharacterEditor(): CharacterEditor {
     from.current = from.current.slice(0, -1);
     // Read outside the state updater, which React may run twice.
     to.current = [...to.current, latest.current].slice(-MAX_STEPS);
-    writeStorage(DRAFT_KEY, target);
+    persist(target);
     setRecipe(target);
     lastStep.current = 0;
     return true;
   }, []);
+  const changeMine = useCallback<CharacterEditor['changeMine']>((update) => {
+    if (open.current) writeStorage(DRAFT_KEY, readCharacterRecipe(update(readCharacterRecipe(readStorage<unknown>(DRAFT_KEY, null)))));
+    else change(update);
+  }, [change]);
   const undo = useCallback(() => step(past, future), [step]);
   const redo = useCallback(() => step(future, past), [step]);
   const load = useCallback((next: CharacterRecipe) => change(() => next), [change]);
@@ -272,6 +311,10 @@ export function useCharacterEditor(): CharacterEditor {
     exportJson,
     undo,
     redo,
+    subject,
+    openFor,
+    changeMine,
+    myBody: subject ? readCharacterRecipe(readStorage<unknown>(DRAFT_KEY, null)).body : recipe.body,
     myBodies,
   };
 }

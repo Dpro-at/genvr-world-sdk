@@ -20,6 +20,8 @@ import { SCENE_ACTOR, SCENE_FX_ACTIONS, ownerStateChanged, describe as describeF
 import { checkTakeLength, cueToSeconds, validateCues, type SceneCue } from './video-studio/model';
 import { filmWorlds } from './video-studio/film-worlds';
 import { sceneSelection } from './video-studio/scene-selection';
+import { FilmCrowd, actorTarget } from './video-studio/film-crowd';
+import { groupSelection } from './video-studio/film-cast';
 
 /** One rig and frame stream shared by the studio panel and its optional MCP connection. */
 /** Avatar actions that move it (FILM-10b): plain walk and run by the walk itself, crouch walk and sneak with their own clip. */
@@ -42,8 +44,23 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
   const studio = useVideoStudio(place, storageKey, filmExample);
   const latestStudio = useRef(studio); latestStudio.current = studio;
   const voice = useRef(voiceService); voice.current = voiceService;
+  /** The film's own characters, extras and animals, standing in the open world. */
+  const crowdRef = useRef<FilmCrowd | null>(null);
+  if (!crowdRef.current) crowdRef.current = new FilmCrowd(undefined, (text) => report(text));
+  const crowd = crowdRef.current;
+  /** A main character with a look that plays itself, not my avatar or a thing in the world. */
+  const playsItself = (actor: string) => Boolean(latestStudio.current.film.project.cast?.some((c) => c.id === actor && c.actor === actor && c.look));
+  const crowdInput = () => {
+    const project = latestStudio.current.film.project, scene = project.scenes?.find((s) => s.id === sceneSelection.get()), here = filmWorlds.current();
+    crowd.set({ cast: project.cast ?? [], groups: project.groups ?? [], cues: latestStudio.current.plan, world: here?.id ?? null, first: !here || filmWorlds.get()?.list[0]?.id === here.id,
+      ...(scene?.who.length ? { who: scene.who.map((w) => w.cast) } : {}), ...(scene?.groups ? { behind: scene.groups.map((g) => g.group) } : {}) });
+  };
+  /** The ring being dragged, before it is let go. */
+  const ringAt = useRef<{ x: number; z: number } | null>(null);
+  const chosenGroup = () => { const id = groupSelection.get(), group = id ? latestStudio.current.film.project.groups?.find((g) => g.id === id) : undefined, here = filmWorlds.current();
+    return group?.at && (!here || (group.world ? group.world === here.id : filmWorlds.get()?.list[0]?.id === here.id)) ? group : null; };
   const sceneSpeech = useRef<SceneSpeech | null>(null);
-  if (!sceneSpeech.current) sceneSpeech.current = new SceneSpeech((actor, shape) => { runtime.current?.setSpeechMouth(actor, shape); });
+  if (!sceneSpeech.current) sceneSpeech.current = new SceneSpeech((actor, shape) => { runtime.current?.setSpeechMouth(playsItself(actor) ? actorTarget(actor) : actor, shape); });
   const directing = useRef<{ cues: SceneCue[]; start: number; started: Set<string>; activeSelf: string | null; activeFace?: string | null;
     /** FILM-10: the avatar's walk of one cue, the spot it heads for now. */
     walking?: { cue: string; next: number; run: boolean; to: Array<{ x: number; z: number }> } | null } | null>(null);
@@ -53,7 +70,11 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     const ids = [...new Set(cues.filter(cue => cue.actor === 'self' && cue.action.startsWith('motion:')).map(cue => cue.action))];
     for (const id of ids) if (!(await runtime.current?.prepareSceneAnimation(id))) throw new Error(`Motion is unavailable: ${id}`);
   };
-  const placeCast = (cues: SceneCue[]) => {
+  const placeCast = async (cues: SceneCue[]) => {
+    crowdInput();
+    for (let i = 0; crowd.waiting && i < 240; i++) { if (i % 4 === 0) report(`Getting the characters ready… ${crowd.waiting} to go`); await new Promise((resolve) => setTimeout(resolve, 500)); }
+    // Everyone walks to where the take begins; the picture starts when they stand there.
+    if (crowd.hold(cues)) await new Promise((resolve) => setTimeout(resolve, 700));
     const first = [...cues].sort((a, b) => a.start - b.start).find((c) => c.actor === 'self' && c.at);
     if (first?.at) runtime.current?.teleportPlayer({ x: first.at.x, z: first.at.z });
   };
@@ -159,7 +180,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
   };
   const releaseRuntime = () => {
     epoch.current++; abort.current.abort(); cleanup.current?.(); cleanup.current = null;
-    sceneSpeech.current?.stop(); directing.current = null; runtime.current?.clearSceneMotions(); runtime.current?.stopSceneAnimation(); runtime.current?.presentExpression('self', 'neutral'); runtime.current?.sceneWalk(null);
+    sceneSpeech.current?.stop(); crowd.end(); directing.current = null; runtime.current?.clearSceneMotions(); runtime.current?.stopSceneAnimation(); runtime.current?.presentExpression('self', 'neutral'); runtime.current?.sceneWalk(null);
     abort.current = new AbortController(); rig.current.reset(); frames.current.clear(); storyPreview.current = null;
     remoteBusy.current = false; localBusy.current = false;
     setConnected(false); setBusy(false); setCamera(null);
@@ -171,12 +192,42 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     const activeAbort = abort.current;
     return () => {
       epoch.current++; activeAbort.abort(); cleanup.current?.(); cleanup.current = null;
-      sceneSpeech.current?.dispose(); rig.current.reset(); frames.current.clear();
+      sceneSpeech.current?.dispose(); crowd.reset(); rig.current.reset(); frames.current.clear();
     };
   }, [place]);
+  // The ring of the chosen group is dragged on the ground; letting go saves the new place as one step.
+  useEffect(() => {
+    const box = container.current; if (!box) return;
+    let dragging: { id: string; dx: number; dz: number } | null = null;
+    const ground = (event: PointerEvent) => runtime.current?.groundAt(event.clientX, event.clientY) ?? null;
+    const down = (event: PointerEvent) => {
+      const group = event.button === 0 && isEditing.current() && !localBusy.current && !remoteBusy.current ? chosenGroup() : null, p = group && ground(event);
+      if (!group?.at || !p || Math.hypot(p.x - group.at.x, p.z - group.at.z) > group.radius + 0.5) return;
+      event.preventDefault(); event.stopPropagation(); dragging = { id: group.id, dx: group.at.x - p.x, dz: group.at.z - p.z }; box.setPointerCapture?.(event.pointerId);
+    };
+    const round = (n: number) => Math.round(n * 10) / 10;
+    const move = (event: PointerEvent) => { if (!dragging) return; event.stopPropagation(); const p = ground(event); if (p) ringAt.current = { x: round(p.x + dragging.dx), z: round(p.z + dragging.dz) }; };
+    const up = (event: PointerEvent) => {
+      if (!dragging) return; event.stopPropagation(); const { id } = dragging, at = ringAt.current; dragging = null; ringAt.current = null;
+      if (at) { const result = latestStudio.current.run('group.set', { group: id, at }); if (!result.ok) report(result.reason); }
+    };
+    box.addEventListener('pointerdown', down, true); box.addEventListener('pointermove', move, true); box.addEventListener('pointerup', up, true); box.addEventListener('pointercancel', up, true);
+    return () => { box.removeEventListener('pointerdown', down, true); box.removeEventListener('pointermove', move, true); box.removeEventListener('pointerup', up, true); box.removeEventListener('pointercancel', up, true); };
+  }, [place]);
   const prepare = () => { runtime.current?.selectItems([]); runtime.current?.setTool(null); runtime.current?.setMarkersVisible(false); };
+  /** Whom the camera follows when my avatar is not in the film: the first character with a cue, else the first one here. */
+  const leadPoint = () => {
+    const rt = runtime.current; if (!rt || !crowd.withoutMe) return null;
+    const cues = directing.current?.cues ?? latestStudio.current.plan, id = [...cues].sort((a, b) => a.start - b.start).find((c) => playsItself(c.actor))?.actor ?? crowd.shown()[0]?.id, at = id ? crowd.placeOf(rt, id) : null;
+    return at ? { x: at.x, y: rt.terrainHeightAt(at.x, at.z), z: at.z } : null;
+  };
   const onFilmFrame: NonNullable<RuntimeOptions['onFilmFrame']> = (view, dt, player) => {
     sceneSpeech.current?.tick();
+    if (runtime.current) {
+      crowdInput(); crowd.tick(runtime.current);
+      const ring = localBusy.current || remoteBusy.current || !isEditing.current() ? null : chosenGroup();
+      runtime.current.setGroundRing(ring ? { ...(ringAt.current ?? ring.at!), radius: ring.radius } : null);
+    }
     const scene = directing.current;
     if (scene) {
       const time = (performance.now() - scene.start) / 1000;
@@ -194,6 +245,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
           if (expression && rt?.presentExpression('self', expression)) scene.activeFace = cue.id;
           continue;
         }
+        if (playsItself(cue.actor)) continue; // moved by the crowd, from its cues
         if (cue.actor === SCENE_ACTOR) continue; // scene effects: shake below, the rest added to the timeline after the take
         // FILM-10: the avatar starts on its spot and walks its path; walking and running come from the walk itself.
         if (cue.actor === 'self' && cue.at) rt?.teleportPlayer({ x: cue.at.x, z: cue.at.z });
@@ -241,7 +293,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
       if (view.fov !== fov) { view.fov = fov; view.updateProjectionMatrix(); }
     } else if (rig.current.settings) {
       if (!originalFov.current.has(view)) originalFov.current.set(view, view.fov);
-      rig.current.update(view, dt, player);
+      rig.current.update(view, dt, leadPoint() ?? player);
     } else if (originalFov.current.has(view)) {
       view.fov = originalFov.current.get(view)!; view.updateProjectionMatrix(); originalFov.current.delete(view);
     }
@@ -258,7 +310,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     if (canvas) rig.current.view = { position: view.position.toArray(), direction: direction.toArray(),
       fov: view.fov, render_width: canvas.width, render_height: canvas.height };
     if (story?.cut) { story.cut = false; rig.current.consumeCut(); return { cut: true, actorVisible: true }; }
-    return { cut: rig.current.consumeCut(), actorVisible: Boolean(story || rig.current.settings) };
+    return { cut: rig.current.consumeCut(), actorVisible: Boolean(story || rig.current.settings), actorHidden: Boolean(rig.current.settings) && crowd.withoutMe };
   };
   /** Shows the story's flight at `time` (stop index, fractions between stops), or gives the camera back. */
   const previewStory = (path: FilmWaypoint[] | null, time = 0, cut = true) => {
@@ -277,7 +329,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     } catch (error) { report(error instanceof Error ? error.message : 'Invalid camera settings.'); }
   };
   const preset = (name: FilmPreset) => {
-    const p = runtime.current?.playerPosition; if (!p) return;
+    const p = leadPoint() ?? runtime.current?.playerPosition; if (!p) return;
     const rounded = (point: number[]) => point.map((value) => Math.round(value * 1000) / 1000);
     apply({ preset: name, position: rounded([p.x + (name === 'side' ? 8 : 0), p.y + (name === 'drone' ? 12 : 3), p.z - (name === 'side' ? 0 : 8)]),
       target: rounded([p.x, p.y + 1.5, p.z]), follow_player: ['follow', 'side', 'handheld', 'running'].includes(name) });
@@ -328,7 +380,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     }, 1000);
     return () => window.clearInterval(timer);
   }, [place]);
-  const actors = () => [{ id: 'self', label: 'My avatar' }, { id: SCENE_ACTOR, label: 'Scene effects' }, ...(runtime.current?.sceneActorIds() ?? [])
+  const actors = () => [{ id: 'self', label: 'My avatar' }, ...(latestStudio.current.film.project.cast ?? []).filter((c) => c.look && c.actor === c.id).map((c) => ({ id: c.id, label: c.name })), { id: SCENE_ACTOR, label: 'Scene effects' }, ...(runtime.current?.sceneActorIds() ?? [])
     .map((id) => ({ id, label: runtime.current?.itemName(runtime.current.world.instances.find((i) => i.instanceId === id)!.itemId) ?? id }))];
   const actions = [...CORE_ANIMATIONS.map(a => ({ id: a.manifest.id, label: a.manifest.name })),
     ...avatarMotionEntries().map(entry => ({ id: entry.id, label: entry.name.slice(0, 120) })),
@@ -345,7 +397,8 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     const actorIds = new Set(actors().map((a) => a.id));
     for (const cue of cues) {
       if (cue.actor === 'self' && cue.action.startsWith('face:') && cue.action !== 'face:neutral' && !runtime.current?.supportsAvatarExpression('self')) throw new Error('This character has no facial controls. Choose Standard robot or our human for expression cues.');
-      if (!actorIds.has(cue.actor) || (cue.action !== 'none' && !(cue.actor === 'self' ? actions.some((a) => a.id === cue.action)
+      if (playsItself(cue.actor) && cue.action.startsWith('face:') && cue.action !== 'face:neutral' && !runtime.current?.supportsAvatarExpression(actorTarget(cue.actor))) throw new Error('This character has no facial controls. Choose another look or another action.');
+      if (!actorIds.has(cue.actor) || (cue.action !== 'none' && !(cue.actor === 'self' || playsItself(cue.actor) ? actions.some((a) => a.id === cue.action)
         : cue.actor === SCENE_ACTOR ? SCENE_FX_ACTIONS.some((a) => a.id === cue.action) : ['dance', 'bob', 'spin', 'sway', 'run'].includes(cue.action))))
         throw new Error('Choose an available scene actor and compatible action.');
     }
@@ -608,12 +661,12 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         let live: ReturnType<typeof liveTake> = null;
         try {
           await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); fresh();
-          prepare(); const cues = shot?.cues ?? s.plan, sound = outputRef.current.worldSound ? runtime.current?.worldSoundStream() ?? null : null; await prepareCast(cues); placeCast(cues);
+          prepare(); const cues = shot?.cues ?? s.plan, sound = outputRef.current.worldSound ? runtime.current?.worldSoundStream() ?? null : null; await prepareCast(cues); await placeCast(cues);
           live = liveTake();
           const blob = await captureFilm(canvas, { kind: 'video', settings: operation.settings }, signal, subscribe, () => {
             if (rig.current.settings?.path) rig.current.set(rig.current.settings);
             live?.start(); sceneSpeech.current?.start();
-            directing.current = { cues: [...cues].sort((a, b) => a.start - b.start), start: performance.now(), started: new Set(), activeSelf: null };
+            crowd.start(); directing.current = { cues: [...cues].sort((a, b) => a.start - b.start), start: performance.now(), started: new Set(), activeSelf: null };
             setShotRecording({ began: performance.now(), seconds: operation.settings.seconds });
           }, (seconds) => { if (current === epoch.current) report(`Recording ${seconds.toFixed(1)} / ${operation.settings.seconds} s…`); }, sound);
           const stopped = live?.stop();
@@ -625,7 +678,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
           stopped?.place(() => shotStart(operation.shot_id));
           if (!operation.shot_id) addSceneFx(cues);
         } catch (error) { live?.cancel(); throw error; }
-        finally { setShotRecording(null); restoreSound(); releaseViewport(); if (current === epoch.current) { sceneSpeech.current?.stop(); directing.current = null; runtime.current?.clearSceneMotions(); runtime.current?.stopSceneAnimation(); runtime.current?.presentExpression('self', 'neutral'); runtime.current?.sceneWalk(null); } }
+        finally { setShotRecording(null); restoreSound(); releaseViewport(); if (current === epoch.current) { sceneSpeech.current?.stop(); crowd.end(); directing.current = null; runtime.current?.clearSceneMotions(); runtime.current?.stopSceneAnimation(); runtime.current?.presentExpression('self', 'neutral'); runtime.current?.sceneWalk(null); } }
         return reply();
       }
       case 'export': {
@@ -672,7 +725,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         ? { kind: 'video' as const, settings: FilmVideo.parse({ width, height, seconds }) }
         : { kind: 'photo' as const, settings: FilmPhoto.parse({ width, height }) };
       const sound = kind === 'video' ? worldSound() : null;
-      if (timeline) { await prepareCast(cues); placeCast(cues); }
+      if (timeline) { await prepareCast(cues); await placeCast(cues); }
       const sceneId = kind === 'video' && timeline && !replace ? sceneSelection.get() : null;
       restoreSceneSound = applySceneSound(sceneId);
       live = kind === 'video' && timeline ? liveTake() : null;
@@ -682,6 +735,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         else if (kind === 'video') setShotRecording({ began: performance.now(), seconds });
         live?.start();
         if (timeline) sceneSpeech.current?.start();
+        if (timeline) crowd.start();
         if (timeline) directing.current = { cues: [...cues].sort((a, b) => a.start - b.start), start: performance.now(), started: new Set(), activeSelf: null };
       }, (done) => { if (current === epoch.current) report(`Recording ${done.toFixed(1)} / ${seconds} s…`); }, sound, manual ? manualFinish.current?.signal : undefined);
       if(manual)setManualRecording(false);
@@ -711,7 +765,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     } catch (error) { live?.cancel(); if (current === epoch.current) report(error instanceof Error ? error.message : 'Capture failed.'); }
     finally { setShotRecording(null); restoreSceneSound(); if(manual){manualFinish.current?.abort();manualFinish.current=null;manualBegan.current=0;setManualRecording(false);} releaseViewport(); if (current === epoch.current) {
       localBusy.current = false;
-      sceneSpeech.current?.stop(); directing.current = null; runtime.current?.clearSceneMotions(); runtime.current?.stopSceneAnimation(); runtime.current?.presentExpression('self', 'neutral'); runtime.current?.sceneWalk(null);
+      sceneSpeech.current?.stop(); crowd.end(); directing.current = null; runtime.current?.clearSceneMotions(); runtime.current?.stopSceneAnimation(); runtime.current?.presentExpression('self', 'neutral'); runtime.current?.sceneWalk(null);
       setBusy(remoteBusy.current); if (!rig.current.settings) runtime.current?.setMarkersVisible(isEditing.current());
     } }
   };

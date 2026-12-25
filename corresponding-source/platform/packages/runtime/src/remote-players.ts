@@ -29,6 +29,7 @@ import {
 
 /** What the realtime room tells us about another player. */
 export interface RemotePlayerState {
+  /** Shown above the head; '' for a character of a film, which has no name tag. */
   name: string;
   x: number;
   y: number;
@@ -456,7 +457,8 @@ export class RemotePlayers {
       // Strikes come from the room's `struck` (one per strike), never from the reported clip.
       remote.strikeLeft = Math.max(0, remote.strikeLeft - dt);
       if (remote.strikeLeft === 0 && t.clip !== remote.shown && t.clip !== 'Strike') {
-        remote.animator.play(t.clip);
+        // A body without this clip stands still instead of going on with the last one.
+        if (!remote.animator.play(t.clip)) remote.animator.play('Idle');
         remote.shown = t.clip;
       }
       if (remote.flash > 0) {
@@ -464,7 +466,7 @@ export class RemotePlayers {
         remote.avatar.setFlash(remote.flash / HIT_FLASH_SECONDS);
       }
       const distance = viewer ? Math.hypot(root.position.x - viewer.x, root.position.z - viewer.z) : 0;
-      remote.tag.visible = this.showNames && distance < LOD.hideTag;
+      remote.tag.visible = this.showNames && t.name !== '' && distance < LOD.hideTag;
       remote.avatar.setDetail(distance > LOD.liteBody ? 'lite' : 'full');
       remote.pending += dt;
       remote.frame += 1;

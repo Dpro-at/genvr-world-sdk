@@ -5,6 +5,7 @@ import type { UserAvatarMetadata, UserAvatarStorage } from '../src/user-avatar-l
 import { userAvatarThumbnail } from './user-avatar-thumbnail';
 import { importUserAvatar } from './user-avatar-import';
 import { droppedFiles, IMPORT_FILE } from './dropped-files';
+import { chosenCharacter } from './film-cast-host';
 import { AvatarSketch } from '../../../apps/web/components/avatar-sketch';
 import { DEFAULT_AVATAR_LOOK, type BodyId } from '@genvr/contracts';
 
@@ -158,19 +159,7 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
         if (alive.current) { setInUse(picked); setStatus(`Using ${BUILTIN_NAMES[picked.slice(8)]}`); if (picked !== before.id) setUndo(before); }
         return;
       }
-      let list = await storage.list();
-      let found = list.find(item => item.kind === 'character' && (item.id === picked || item.avatar === picked));
-      // A 3D file added in the host but not converted yet: GenVR converts it once now (as the waiting list does).
-      if (!found && storage.waiting && storage.waitingFile) {
-        const wait = (await storage.waiting()).find(item => item.avatar === picked);
-        if (wait) {
-          setStatus(`Preparing ${wait.name}…`);
-          const file = new File([await storage.waitingFile(wait.avatar)], `${wait.name.replace(/[\\/]/g, ' ').slice(0, 140)}.${wait.format === 'VRM' ? 'vrm' : 'glb'}`);
-          for (const asset of await importUserAvatar(file, 'character', [], false, wait.avatar)) await storage.put(asset);
-          list = await storage.list(); found = list.find(item => item.kind === 'character' && item.avatar === picked);
-        }
-      }
-      if (!found) throw new Error('This avatar cannot move in GenVR yet. Choose another one.');
+      const { found, list } = await chosenCharacter(storage, picked, name => setStatus(`Preparing ${name}…`));
       await assign(target, found.id);
       if (alive.current) { setRows(list); setInUse(found.id); setStatus(`Using ${found.name.split('__')[0]!.replace(/_/g, ' ')}`); if (found.id !== before.id) setUndo(before); }
     });

@@ -1,5 +1,6 @@
 'use client';
 
+import { useFilmPeople } from '../../../lib/video-studio/film-cast';
 import { useEffect, useState } from 'react';
 import { AlignLeft, Camera, Check, CircleDot, Film, Layers, Lightbulb, MapPin, Mic, Users, type LucideIcon } from 'lucide-react';
 import { filmSettings, openPart, partLabel, sceneSeconds, sceneState, timelineLength, timelineOf, toSeconds, type CastMember, type Episode, type FilmProject, type Media, type Preparation, type Scene, type SceneState } from '@genvr/film';
@@ -56,6 +57,8 @@ const COLOURS = ['#8B7CF6', '#38BDF8', '#F59E0B', '#34D399', '#F472B6', '#F87171
 export const castColour = (cast: CastMember[], id: string) => COLOURS[Math.max(0, cast.findIndex((c) => c.id === id)) % COLOURS.length]!;
 /** A character's round picture: its colour and first letter. */
 export const Face = ({ cast, id, size = 20 }: { cast: CastMember[]; id: string; size?: number }) => { const c = cast.find((x) => x.id === id), colour = castColour(cast, id);
+  const people = useFilmPeople(), body = c?.actor === c?.id ? c?.look?.body : undefined, picture = body ? people?.find((p) => p.body === body)?.picture : undefined;
+  if (picture) return <img src={picture} title={c?.name} alt="" className="inline-block shrink-0 rounded-full object-cover ring-2 ring-surface" style={{ width: size, height: size, background: colour }} />;
   return <span title={c?.name} aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-full font-bold ring-2 ring-surface" style={{ width: size, height: size, fontSize: size * 0.48, background: colour, color: '#111' }}>{(c?.name ?? '?').slice(0, 1).toUpperCase()}</span>; };
 
 /** A recording's first good picture. */

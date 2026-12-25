@@ -45,6 +45,9 @@ export const WORK_LIMITS = { /** One chapter of a long film. */ chapterSeconds: 
 /** The worlds one film or series can hold, all saved in its project. */
 export const FILM_WORLD_LIMIT = 12;
 
+/** Characters with a name and a voice, and people in the background, that a film can start with. */
+export const CAST_START = { main: 40, extras: 60 } as const;
+
 /** The languages a film can have captions in; `voice`: a free voice can speak it, others need a character's own voice. */
 export const FILM_LANGUAGES = [
   { code: 'en', voice: true }, { code: 'ar', voice: true }, { code: 'de', voice: true }, { code: 'fr', voice: true }, { code: 'es', voice: true },
@@ -77,5 +80,7 @@ export const FilmStart = z.object({
   /** The film's languages, the main one first: captions only (`text`), or captions and a voice (`text_voice`). */
   languages: z.array(z.object({ lang: FilmLanguageCode, level: z.enum(['text', 'text_voice']) }).strict()).min(1).max(FILM_LANGUAGES.length)
     .refine((rows) => new Set(rows.map((r) => r.lang)).size === rows.length, 'Each language only once.').optional(),
+  /** How many main characters and how many extras; they wait in the film without a look. Both can change at any time. */
+  cast: z.object({ main: z.number().int().min(0).max(CAST_START.main).default(0), extras: z.number().int().min(0).max(CAST_START.extras).default(0) }).strict().optional(),
 }).strict();
 export type FilmStart = z.infer<typeof FilmStart>;
