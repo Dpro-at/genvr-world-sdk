@@ -40,16 +40,19 @@ export interface ProgramProps {
 /** The film at the playhead: transport, frame steps, scrub bar and guides. */
 export function ProgramMonitor({ filming, canvas, time, playing, play, stop, scrub }: ProgramProps) {
   const studio = filming.studio, { guides } = studio;
+  // The preview has the film's own shape; its longer side is 1280 pixels.
+  const { width, height } = studio.project.size, k = 1280 / Math.max(width, height);
+  const shown = { width: Math.round(width * k), height: Math.round(height * k) };
   const step = (frames: number) => scrub(Math.max(0, studio.playhead + (frames * studio.project.rate.den) / studio.project.rate.num));
   return <section aria-label="Program monitor" data-film-id="film.program" className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-black">
     <div className="flex items-center justify-between px-3 py-1.5 text-[11px] font-bold tracking-wide text-white/70">
       <span>PROGRAM</span><span className="font-mono">{timecode(fromSeconds(time), studio.project.rate)}</span>
     </div>
     <div className="relative min-h-0 flex-1">
-      <canvas aria-label="Sequence preview" ref={canvas} width={1280} height={720} className="h-full w-full object-contain" />
+      <canvas aria-label="Sequence preview" ref={canvas} width={shown.width} height={shown.height} className="h-full w-full object-contain" />
       <Guides safe={guides.safe} thirds={guides.thirds} />
       {(() => { const clip = studio.project.tracks.flatMap((t) => t.clips).find((c) => c.id === studio.selected);
-        return (clip?.type === 'media' || clip?.type === 'caption') && !playing ? <MotionPath clip={clip} width={canvas.current?.width ?? 1280} height={canvas.current?.height ?? 720} /> : null; })()}
+        return (clip?.type === 'media' || clip?.type === 'caption') && !playing ? <MotionPath clip={clip} width={shown.width} height={shown.height} /> : null; })()}
       {!studio.length ? <p className="absolute inset-0 flex items-center justify-center text-xs text-white/50">Record a shot to start the film.</p> : null}
     </div>
     {studio.workspace === 'colour' ? <Waveform canvas={canvas} time={time} /> : null}

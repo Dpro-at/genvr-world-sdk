@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, Bot, Captions, Clapperboard, Film, Info, Languages, Lock, Mic, Search, Settings2, Trash2, Type, Volume2, X } from 'lucide-react';
-import { filmSettings, languageStatus, type FilmSettings as Settings } from '@genvr/film';
+import { filmSettings, languageStatus, outputSizes, type OutputSize, type FilmSettings as Settings } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { SUBTITLE_LANGUAGES } from '../../../lib/video-studio/subtitles';
 import { DragNumber } from './drag-number';
+import { VideoSection, shapeName } from './video-section';
 import { DirectorWindow } from './series-director';
 
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-paper px-2.5 py-1.5 text-xs font-semibold hover:bg-ink/10 disabled:opacity-35';
 const input = 'mt-1 w-full rounded-md border border-ink/10 bg-paper px-2 py-1.5 text-xs';
-const SIZES = [['1920x1080', 'Full HD', '1920×1080'], ['1280x720', 'HD', '1280×720'], ['3840x2160', '4K', '3840×2160'], ['1080x1920', 'Portrait', '1080×1920']] as const;
 
 type SectionKey = 'film' | 'languages' | 'story' | 'director' | 'video' | 'sound' | 'caption' | 'titles';
 const SECTIONS: Array<{ key: SectionKey; label: string; icon: typeof Film; soon?: boolean }> = [
@@ -38,13 +38,13 @@ function Switch({ label, help, checked, onChange, disabled, id }: { label: strin
 }
 
 /** The value a closed section shows in the side list (design rule 10). */
-function summary(key: SectionKey, s: Settings, size: string) {
+function summary(key: SectionKey, s: Settings, sizes: OutputSize[]) {
   switch (key) {
     case 'film': return `${s.kind === 'series' ? 'Series' : 'Film'}${s.name ? ` · ${s.name}` : ''}`;
     case 'languages': return s.languages.length ? s.languages.map((l) => l.lang.toUpperCase()).join(' · ') : 'none yet';
     case 'story': return s.story ? `${s.story.slice(0, 26)}${s.story.length > 26 ? '…' : ''}` : 'empty';
     case 'director': return { auto: 'Fully automatic', end: 'Check at the end', each: 'Each step' }[s.director.autonomy];
-    case 'video': return `${SIZES.find(([v]) => v === size)?.[1] ?? size} · new shot ${s.shotSeconds} s`;
+    case 'video': return `${sizes.map((x) => shapeName(x.shape)).join(', ')}${s.stories ? ` · stories ${s.stories.seconds} s` : ''}`;
     case 'sound': return `World ${s.worldSound ? 'on' : 'off'} · room ${s.roomVoices ? 'on' : 'off'}`;
     case 'caption': return `${s.caption.size} · ${s.caption.place}${s.caption.inExport ? ' · in export' : ''}`;
     case 'titles': return [s.titles.intro && 'intro', s.titles.episodeCard && 'title card', s.titles.credits && 'credits'].filter(Boolean).join(' · ') || 'none';
@@ -85,7 +85,7 @@ export function FilmSettings({ filming, close }: { filming: StudioFilming; close
     const voice = studio.project.tracks.some((t) => t.kind === 'sound' && t.lang === lang);
     return { captions, voice };
   };
-  const shown = SECTIONS.filter((x) => !find.trim() || `${x.label} ${summary(x.key, s, filming.output.size)}`.toLowerCase().includes(find.trim().toLowerCase()));
+  const shown = SECTIONS.filter((x) => !find.trim() || `${x.label} ${summary(x.key, s, outputSizes(studio.project))}`.toLowerCase().includes(find.trim().toLowerCase()));
   const unused = SUBTITLE_LANGUAGES.filter((l) => !s.languages.some((x) => x.lang === l.code));
   const body: Record<SectionKey, ReactNode> = {
     film: <div className="space-y-3">
@@ -131,17 +131,7 @@ export function FilmSettings({ filming, close }: { filming: StudioFilming; close
       <Segment label="Decides alone" value={s.director.autonomy} disabled={disabled} options={[['auto', 'Fully automatic'], ['end', 'Check at the end'], ['each', 'Each step']]} onChange={(autonomy) => set({ director: { autonomy } })} />
       <p className="flex items-center gap-1.5 text-ink/60"><Lock className="size-3.5" />Never publishes or shares alone.</p>
     </div>,
-    video: <div className="space-y-3">
-      <div role="radiogroup" aria-label="Video size" className="grid grid-cols-4 gap-2">
-        {SIZES.map(([v, name, px]) => { const [w, h] = v.split('x').map(Number) as [number, number];
-          return <button key={v} type="button" role="radio" aria-checked={filming.output.size === v} disabled={disabled}
-            className={`flex flex-col items-center gap-1 rounded-md border p-2 text-xs ${filming.output.size === v ? 'border-ink bg-ink/10' : 'border-ink/10 hover:bg-ink/5'}`}
-            onClick={() => { filming.setOutput({ ...filming.output, size: v }); studio.run('project.size', { width: w, height: h }); }}>
-            <span className="rounded-sm border border-ink/40" style={{ width: w > h ? 34 : 18, height: w > h ? 19 : 32 }} /><b>{name}</b><span className="text-ink/50">{px}</span></button>; })}
-      </div>
-      <div className="flex items-center gap-2 text-xs text-ink/60"><DragNumber label="New shot" value={s.shotSeconds} min={1} max={30} step={1} unit="s" width="w-36" disabled={disabled} commit={(shotSeconds) => set({ shotSeconds })} />
-        <Help text="How long a new shot records; a shot can be up to 30 seconds." /></div>
-    </div>,
+    video: <VideoSection filming={filming} disabled={disabled} />,
     sound: <div className="divide-y divide-ink/10">
       <Switch id="film.record.sound" label="Record the world's sound" help="Rain, wind, steps and other sounds of the world go into each take." checked={s.worldSound} disabled={disabled} onChange={(worldSound) => set({ worldSound })} />
       <Switch id="film.record.actors" label="Record the voices of people in the room" help="People in this place's room are asked if their microphone may be recorded; their voices come back under the shot, one track each." checked={s.roomVoices} disabled={disabled} onChange={(roomVoices) => set({ roomVoices })} />
@@ -179,7 +169,7 @@ export function FilmSettings({ filming, close }: { filming: StudioFilming; close
           {shown.map(({ key, label, icon: Icon, soon }) => <button key={key} type="button" aria-current={open === key} onClick={() => setOpen(key)}
             className={`flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-xs ${open === key ? 'bg-ink/10 ring-1 ring-ink/30' : 'hover:bg-ink/5'}`}>
             <Icon className="mt-0.5 size-3.5 shrink-0" /><span className="min-w-0"><b className="block">{label}{soon ? <span className="ml-1 rounded bg-ink/10 px-1 text-[9px] font-semibold uppercase text-ink/60">soon</span> : null}</b>
-              <span className="block truncate text-ink/55">{summary(key, s, filming.output.size)}</span></span></button>)}
+              <span className="block truncate text-ink/55">{summary(key, s, outputSizes(studio.project))}</span></span></button>)}
           {!shown.length ? <p className="p-2 text-xs text-ink/50">No setting matches.</p> : null}
         </nav>
         <section aria-label={current.label} className="min-w-0 flex-1 overflow-y-auto p-4">

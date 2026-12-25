@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FilmSession, emptyFilm, fromSeconds, type Media } from '@genvr/film';
-import { hasPictureSound, captionsAt, layersAt, pictureSegments, playerSlots, soundEvents } from './render';
+import { hasPictureSound, captionsAt, layersAt, pictureSegments, playerSlots, soundEvents, wrapLine } from './render';
 import { checkTakeLength } from './model';
 
 const media = (id: string, seconds: number): Media => ({ id, kind: 'video', asset: `asset-${id}`, name: id, duration: fromSeconds(seconds), camera: null,
@@ -134,4 +134,13 @@ it('appends a later scene voice without replacing the opening and rejects overla
  expect(track().clips.map(c=>[c.type==='media'?c.media:'',c.start])).toEqual([['intro',fromSeconds(.5)],['later',fromSeconds(11.5)]]);
  expect(s.run('voice.set',{lang:'en',name:'Luna',media:'later',start:1,append:true}).ok).toBe(false);
  expect(track().clips).toHaveLength(2);
+});
+
+describe('captions in a narrow picture', () => {
+  const fits = (max: number) => (part: string) => part.length <= max;
+  it('break between words and keep one long word whole', () => {
+    expect(wrapLine('Welcome to our island', fits(30))).toEqual(['Welcome to our island']);
+    expect(wrapLine('Welcome to our island', fits(11))).toEqual(['Welcome to', 'our island']);
+    expect(wrapLine('Extraordinarily long', fits(6))).toEqual(['Extraordinarily', 'long']);
+  });
 });

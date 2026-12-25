@@ -1,4 +1,4 @@
-import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle, duckGain, filmSettings, fadeGain, filmLength, particlesAt, type ParticleKind, fromSeconds, missingAssets, previousClip, resolveAt, toSeconds, transitionWindow, type CaptionClip, type EffectClip, type TransitionSpec, type FilmProject, type Media, type MediaClip, type Track } from '@genvr/film';
+import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle, duckGain, filmSettings, fillView, frameView, type FrameView, fadeGain, filmLength, particlesAt, type ParticleKind, fromSeconds, missingAssets, previousClip, resolveAt, toSeconds, transitionWindow, type CaptionClip, type EffectClip, type TransitionSpec, type FilmProject, type Media, type MediaClip, type Track } from '@genvr/film';
 import { compositorFor, type FilmCompositor, type Layer, type MediaLayer } from './compositor';
 import { drawTitle } from './titles-draw';
 import { drawScreen, screenViewAt, type ScreenView } from './screen-draw';
@@ -151,24 +151,37 @@ const rgba = (hex: string, opacity: number) => `rgba(${parseInt(hex.slice(1, 3),
 /** Caption size and place from Film settings › Caption look (FILM-A2). */
 type CaptionLook = { size: 'small' | 'medium' | 'large'; place: 'bottom' | 'top' };
 const CAPTION_SCALE = { small: 0.75, medium: 1, large: 1.35 } as const;
+/** Breaks a caption between words where it stops fitting; a single word that is too long stays whole. */
+export function wrapLine(text: string, fits: (part: string) => boolean): string[] {
+  if (fits(text)) return [text];
+  const rows: string[] = []; let row = '';
+  for (const word of text.split(/\s+/)) {
+    const next = row ? `${row} ${word}` : word;
+    if (row && !fits(next)) { rows.push(row); row = word; } else row = next;
+  }
+  return row ? [...rows, row] : rows;
+}
 function drawFrame(ctx: CanvasRenderingContext2D, picture: HTMLCanvasElement | HTMLVideoElement | undefined, lines: string[], style: SubtitleStyle = DEFAULT_SUBTITLE_STYLE,
-  look: CaptionLook = { size: 'medium', place: 'bottom' }, screen: ScreenView | null = null) {
+  look: CaptionLook = { size: 'medium', place: 'bottom' }, screen: ScreenView | null = null, view?: (picture: { width: number; height: number }) => FrameView | null) {
   const canvas = ctx.canvas;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   const w0 = picture instanceof HTMLVideoElement ? picture.videoWidth : picture?.width ?? 0;
   const h0 = picture instanceof HTMLVideoElement ? picture.videoHeight : picture?.height ?? 0;
   if (picture && w0 && screen) drawScreen(ctx, picture, w0, h0, screen);
   else if (picture && w0) {
-    const ratio = Math.min(canvas.width / w0, canvas.height / h0);
+    const frame = view?.({ width: w0, height: h0 }) ?? { width: canvas.width, height: canvas.height, x: 0, y: 0 };
+    const ratio = Math.min(frame.width / w0, frame.height / h0);
     const w = w0 * ratio, h = h0 * ratio;
-    ctx.drawImage(picture, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    ctx.drawImage(picture, (canvas.width - w) / 2 + frame.x, (canvas.height - h) / 2 + frame.y, w, h);
   }
-  const size = Math.max(11, Math.round(canvas.height / 24 * CAPTION_SCALE[look.size]));
+  // A tall picture is narrow: its captions follow the width, and a long line goes on in the next one.
+  const size = Math.max(11, Math.round(Math.min(canvas.height / 24, canvas.width / 15) * CAPTION_SCALE[look.size]));
   ctx.font = `bold ${size}px sans-serif`; ctx.textAlign = 'center';
   // The subtitle look (FILM-12d): a band across the picture, a box around each line, or text with an outline.
   const widest = canvas.width - size * 2.6;
-  lines.forEach((text, index) => {
-    const y = look.place === 'top' ? size * 1.9 + index * size * 1.45 : canvas.height - size - (lines.length - index - 1) * size * 1.45;
+  const rows = lines.flatMap((text) => wrapLine(text, (part) => ctx.measureText(part).width <= widest));
+  rows.forEach((text, index) => {
+    const y = look.place === 'top' ? size * 1.9 + index * size * 1.45 : canvas.height - size - (rows.length - index - 1) * size * 1.45;
     if (style.box !== 'none' && style.boxOpacity > 0) {
       ctx.fillStyle = rgba(style.boxColor, style.boxOpacity);
       if (style.box === 'band') ctx.fillRect(size, y - size * 1.05, canvas.width - size * 2, size * 1.4);
@@ -251,11 +264,11 @@ async function titleFonts(layers: PlanLayer[]): Promise<Fonts> {
 }
 
 /** The picture of one moment: GPU layers when the compositor runs, otherwise the top picture only. */
-async function picture(compositor: FilmCompositor | null, layers: PlanLayer[], videos: Map<string, HTMLVideoElement>, size: { width: number; height: number }) {
+async function picture(compositor: FilmCompositor | null, layers: PlanLayer[], videos: Map<string, HTMLVideoElement>, size: { width: number; height: number }, view: (clip: MediaClip) => Pick<MediaLayer, 'view' | 'fill'>) {
   if (!compositor) { const top = videoPlans(layers).filter((l) => videos.has(l.clip.id)).at(-1); return top ? videos.get(top.clip.id) : undefined; }
   const face = layers.some((l) => l.kind === 'title') ? await titleFonts(layers) : undefined;
   const media = (l: MediaPlan): MediaLayer | undefined => videos.has(l.clip.id)
-    ? { kind: 'media', clip: l.clip, video: videos.get(l.clip.id)!, local: l.time - toSeconds(l.clip.in) } : undefined;
+    ? { kind: 'media', clip: l.clip, video: videos.get(l.clip.id)!, local: l.time - toSeconds(l.clip.in), ...view(l.clip) } : undefined;
   const canvasFor = (id: string) => {
     let c = titleCanvases.get(id);
     if (!c || c.width !== size.width || c.height !== size.height) { c = document.createElement('canvas'); c.width = size.width; c.height = size.height; titleCanvases.set(id, c); }
@@ -277,6 +290,23 @@ async function picture(compositor: FilmCompositor | null, layers: PlanLayer[], v
 }
 const sizeOf = (canvas: HTMLCanvasElement) => ({ width: canvas.width, height: canvas.height });
 
+/**
+ * Where a frame is put together and how the main picture lies in it. In another size of the film each clip is framed
+ * by the compositor. A film with screen recordings is put together in its main size first: the page, its zoom and its
+ * device frame are then fitted into the other size as a whole.
+ */
+function stageOf(project: FilmProject, canvas: HTMLCanvasElement) {
+  const size = sizeOf(canvas), framed = !!frameView(project, size);
+  const whole = framed && project.media.some((m) => m.screen);
+  return { size: whole ? project.size : size,
+    /** For the compositor: the framing of one clip. */
+    clip: (clip: MediaClip): Pick<MediaLayer, 'view' | 'fill'> => clip.fill ? { fill: (picture) => fillView(project, whole ? project.size : size, picture, clip.id) }
+      : { view: framed && !whole ? frameView(project, size, clip.id) : null },
+    /** For the finished picture: only when it was put together in the main size, or without a compositor. */
+    frame: (clip: MediaClip | undefined, composed: boolean, picture: { width: number; height: number }) => !composed && clip?.fill ? fillView(project, size, picture, clip.id)
+      : framed && (whole || !composed) ? frameView(project, size, clip?.id) : null };
+}
+
 /** Only placed, audible picture clips need a media-element audio mix. */
 export function hasPictureSound(project: FilmProject): boolean {
   return project.tracks.some(track => track.kind === 'picture' && !track.hidden && !track.muted &&
@@ -295,7 +325,7 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Video canvas unavailable.');
   if (document.hidden) throw new Error('Keep the editor visible during real-time playback/export.');
   const segments = pictureSegments(project), sounds = soundEvents(project, segments);
-  const compositor = await compositorFor(sizeOf(canvas).width, sizeOf(canvas).height);
+  const stage = stageOf(project, canvas), compositor = await compositorFor(stage.size.width, stage.size.height);
   compositor?.prune(clipIds(project)); // shaders of deleted or split-away clips are freed
   const urls: string[] = [], videos = new Map<string, HTMLVideoElement>(), chunks: Blob[] = [];
   const playing = new Set<AudioBufferSourceNode>();
@@ -319,7 +349,7 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
     }
     const firstLayers = layersAt(project, start);
     for (const l of videoPlans(firstLayers)) if (videos.has(l.clip.id)) await seek(videos.get(l.clip.id)!, l.time, signal);
-    drawFrame(ctx, await picture(compositor, firstLayers, videos, sizeOf(canvas)), []);
+    drawFrame(ctx, await picture(compositor, firstLayers, videos, stage.size, stage.clip), [], undefined, undefined, screenAt(project, firstLayers, start), (size) => stage.frame(topSegment(firstLayers, start)?.clip, !!compositor, size));
     if (record) {
       const mime = (audio ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] :
         ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']).find(MediaRecorder.isTypeSupported);
@@ -411,7 +441,7 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
       const playing = new Set([...live].map((id) => videos.get(id)));
       for (const [id, video] of videos) if (!live.has(id)) { stalled.delete(id); if (!playing.has(video) && !video.paused) video.pause(); }
       if (clipGain.size) { const level = soundOf(layers, at); for (const [id, gain] of clipGain) gain.gain.setTargetAtTime(level.get(id) ?? 0, audio!.currentTime, 0.02); }
-      drawFrame(ctx, await picture(compositor, layers, videos, sizeOf(canvas)), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption, screenAt(project, layers, at)); progress(at);
+      drawFrame(ctx, await picture(compositor, layers, videos, stage.size, stage.clip), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption, screenAt(project, layers, at), (size) => stage.frame(topSegment(layers, at)?.clip, !!compositor, size)); progress(at);
       if (levels && meters.size) {
         const data = new Float32Array(1024), out: Record<string, number> = {};
         for (const [lane, node] of meters) { node.getFloatTimeDomainData(data); let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v)); out[lane] = 20 * Math.log10(peak || 1e-6); }
@@ -474,7 +504,7 @@ async function drawOnce(project: FilmProject, assets: Asset[], canvas: HTMLCanva
   const duration = checkPlayable(project, assets);
   const at = Math.max(0, Math.min(seconds, duration - 1e-6));
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Video canvas unavailable.');
-  const compositor = await compositorFor(sizeOf(canvas).width, sizeOf(canvas).height);
+  const stage = stageOf(project, canvas), compositor = await compositorFor(stage.size.width, stage.size.height);
   compositor?.prune(clipIds(project)); // shaders of deleted or split-away clips are freed
   forgetTitles(clipIds(project));
   // Before / after (FILM-07): the same moment without Colour effects.
@@ -491,7 +521,7 @@ async function drawOnce(project: FilmProject, assets: Asset[], canvas: HTMLCanva
   const live = new Set(project.tracks.flatMap((t) => t.clips.map((c) => c.id)));
   for (const id of [...still.keys()]) if (!live.has(id)) dropStill(id, compositor);
   for (const id of [...still.keys()]) if (still.size > STILL_VIDEOS && !videos.has(id)) dropStill(id, compositor);
-  drawFrame(ctx, await picture(compositor, layers, videos, sizeOf(canvas)), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption, screenAt(project, layers, at));
+  drawFrame(ctx, await picture(compositor, layers, videos, stage.size, stage.clip), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption, screenAt(project, layers, at), (size) => stage.frame(topSegment(layers, at)?.clip, !!compositor, size));
 }
 
 /** A PNG of the film at one moment (MCP `frame`). */

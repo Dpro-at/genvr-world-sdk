@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FilmCamera, FilmCueVoice } from '@genvr/contracts';
+import { FilmCamera, FilmCueVoice, StoryPartSeconds, VIDEO_SIDE, VideoShape } from '@genvr/contracts';
 import { LookId } from './looks.js';
 import { FilmScreen, MediaScreen } from './screen.js';
 import { Lesson } from './lesson.js';
@@ -74,6 +74,8 @@ export type ClipEffect = z.infer<typeof ClipEffect>;
 export const MediaClip = z.object({ ...clipBase, type: z.literal('media'), media: id, in: tick,
   name: name.optional(), volume: z.number().finite().min(0).max(2),
   transform: Transform.optional(), blend: z.enum(['normal', 'add', 'multiply', 'screen']).optional(),
+  /** Fills the frame of every size without bars, cropping what does not fit; off: the whole picture is shown. */
+  fill: z.boolean().optional(),
   effects: z.array(ClipEffect).max(8).optional(), keys: keyLanes.optional(),
   /** Sound fades at the clip's start and end (FILM-08). */
   fade: z.object({ in: tick, out: tick }).strict().optional(),
@@ -148,6 +150,12 @@ export const FilmLanguage = z.object({
   level: z.enum(['text', 'text_voice']),
 }).strict();
 export type FilmLanguage = z.infer<typeof FilmLanguage>;
+/** The place of the main picture in another size: zoom 1 fills the frame, x and y (-1..1) choose the side that stays in view. */
+export const Framing = z.object({ zoom: z.number().finite().min(0.2).max(4), x: z.number().finite().min(-1).max(1), y: z.number().finite().min(-1).max(1) }).strict();
+export type Framing = z.infer<typeof Framing>;
+/** Another size the film is exported in, framed from the main one; `shots` holds the framing of single clips. */
+export const MoreSize = z.object({ shape: VideoShape, framing: Framing.optional(), shots: z.record(id, Framing).optional() }).strict();
+export type MoreSize = z.infer<typeof MoreSize>;
 export const FilmSettings = z.object({
   kind: z.enum(['film', 'series']),
   name: z.string().max(80),
@@ -166,6 +174,10 @@ export const FilmSettings = z.object({
   director: z.object({ autonomy: z.enum(['auto', 'end', 'each']) }).strict(),
   /** The film's look (see `FILM_LOOKS`): how its pictures, motion and voices are made. Absent or '': none chosen. */
   look: LookId.optional(),
+  /** Sizes made beside the main one (`size`), one file each. */
+  moreSizes: z.array(MoreSize).max(5).refine((rows) => new Set(rows.map((r) => r.shape)).size === rows.length, 'Each size only once.').optional(),
+  /** Made as stories: the film is cut into parts of at most `seconds`; `cuts` are the cuts a person moved. */
+  stories: z.object({ seconds: StoryPartSeconds, cuts: z.array(tick).max(200) }).strict().optional(),
 }).strict();
 export type FilmSettings = z.infer<typeof FilmSettings>;
 export const DEFAULT_FILM_SETTINGS: FilmSettings = {
@@ -307,7 +319,7 @@ export type DirectorRun = z.infer<typeof DirectorRun>;
 export const FilmProject = z.object({
   version: z.literal(2),
   rate: z.object({ num: z.number().int().positive(), den: z.number().int().positive() }).strict(),
-  size: z.object({ width: z.number().int().min(320).max(3840), height: z.number().int().min(240).max(2160) }).strict(),
+  size: z.object({ width: z.number().int().min(VIDEO_SIDE.minWidth).max(VIDEO_SIDE.max), height: z.number().int().min(VIDEO_SIDE.minHeight).max(VIDEO_SIDE.max) }).strict(),
   media: z.array(Media).max(LIMITS.media),
   tracks: z.array(Track).max(LIMITS.tracksPerKind * 4),
   markers: z.array(Marker).max(LIMITS.markers),

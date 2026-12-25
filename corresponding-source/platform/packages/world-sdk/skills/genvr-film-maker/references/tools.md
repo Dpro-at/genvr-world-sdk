@@ -69,7 +69,7 @@ Choose `operation.kind` within `studio_action`.
 | `sound_import` | `name`, `mime`, base64 `data` (≤ 8 MB decoded) | imports at the playhead; returns `media` and `clip` |
 | `picture_import` | `name`, `image/png`/`jpeg`/`webp`, base64 `data` (≤ 8 MB decoded), `move` (`in`, `out`, `left`, `right`, `still`), `seconds` 1–30, optional `scene_id`, `plan_id` | a picture shot: the still picture as a silent shot with a slow camera move, added at the end; fills the planned shot when `plan_id` is given; made in real time, keep the Studio visible; returns the shot's media id. See [screen-and-pictures.md](screen-and-pictures.md) |
 | `lighting` | optional `lights[]` | read or replace up to four spotlights |
-| `export` | optional `shot_id` (**clip id**) or `range: 'marked'`, `width` 320–3840, `height` 240–2160, optional `language`, `captions: 'picture' / 'none'` | full film, one shot or the marked In/Out; `language` keeps only that language's captions and voice (call once per language for one file each); WebM ≤ 40 MB |
+| `export` | optional `shot_id` (**clip id**) or `range: 'marked'`, `width` 320–3840, `height` 240–2160, optional `language`, `captions: 'picture' / 'none'`, `size` (`wide` 16:9, `tall` 9:16, `square` 1:1, `portrait` 4:5, `cinema` 21:9; replaces width and height), `part` (story part number) | full film, one shot or the marked In/Out; `language` keeps only that language's captions and voice (call once per language for one file each); WebM ≤ 40 MB |
 | `language` | `action: 'make_missing'`, `what: captions / voices / both`, optional `languages[]` | fills what Film settings asks for: captions from the film's voice, dubbed voice for text + voice languages; returns `done`, `skipped` (with the reason) and `status` |
 | `undo` / `redo` | — | one editor step each |
 
@@ -117,7 +117,24 @@ Film settings (set once for the whole film; read them first with `inspect` → `
 `command` `project.settings` with any part of `{ kind: 'film'|'series', name, languages: [{ lang, level: 'text'|'text_voice' }]
 (first = main language), story, shotSeconds 1–30, worldSound, roomVoices, caption: { size, place, inExport },
 titles: { intro, episodeCard, credits, creditsText }, director: { autonomy: 'auto'|'end'|'each' } }`. Parts merge; it is one
-undo step. Video size is `project.size`. If the settings schema lists `look`, preserve the selected look ID. Use a supported ID from the host when changing it. The clip command `look.apply` is a separate colour adjustment.
+undo step. The size you edit in is `project.size`; see [Video sizes and stories](#video-sizes-and-stories). If the settings schema lists `look`, preserve the selected look ID. Use a supported ID from the host when changing it. The clip command `look.apply` is a separate colour adjustment.
+
+#### Video sizes and stories
+
+One film can be made in several sizes. You edit the main size; the others follow it, each with its own framing.
+Read `film.sizes` and `film.storyParts` with `inspect` first. Each command is one undo step.
+
+| Command | Arguments | Effect |
+|---|---|---|
+| `project.sizes` | `{main, more?: [], quality?: 'hd' / 'fullhd' / '4k'}` | Main size plus up to four more. Changing the main size starts the framing again. |
+| `size.framing` | `{size, clip?, zoom?, x?, y?, reset?}` | What stays in view in a further size, for the whole film or one picture clip. The main size is not framed. |
+| `clip.fill` | `{clip, on}` | The picture fills the frame instead of showing bars. |
+| `stories.set` | `{seconds: 15 / 30 / 60 / null}` | The longest a part may be; the film is cut into parts by itself. `null` turns stories off. |
+| `stories.cut` | `{part, at}` | Moves the end of a part (film seconds); `at: null` gives the cut back to the program. The last part ends with the film. |
+
+Ask which sizes are wanted when the brief does not say. Check every further size with a `frame` using `size` before
+exporting, and move the framing when a face or a caption is cut off. Then export once per size, and with stories once
+per `part` as well. Report the files one by one.
 
 Cast and script (`command`; read `film.cast`, `film.lines`, `film.languageStatus` with `inspect`):
 - `cast.add { name, actor ('self' = my avatar, or a scene actor id), linesBy?: { kind: 'agent', name } | { kind: 'owner' }, role?, personality?, arc? }` → character id.

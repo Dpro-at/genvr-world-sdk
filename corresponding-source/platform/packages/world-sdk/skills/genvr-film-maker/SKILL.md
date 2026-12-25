@@ -87,7 +87,8 @@ Example review message
 11. **Sound.** Ambience gain with `clip.set` on `soundType:"ambience"` clips only; import music/effects
     with `sound_import`. Never change dialogue gain to fix ambience.
 12. **Export.** Shot: `{kind:"export",shot_id:"<picture CLIP id>",width,height}`; full film: omit
-    `shot_id`. The active dialogue language decides the exported voice and captions. Read the
+    `shot_id`. A film in several sizes: one export per `size`, and per `part` for stories, after
+    [checking the framing](references/tools.md#video-sizes-and-stories). The active dialogue language decides the exported voice and captions. Read the
     result path/MIME from `get_capture`, then report duration, size and language that were actually checked.
 13. **Report honestly**: what was recorded and exported, which IDs, what failed and why. Save the project.
 14. **Update the skill** with anything new you verified this session (see discovery, step 3).

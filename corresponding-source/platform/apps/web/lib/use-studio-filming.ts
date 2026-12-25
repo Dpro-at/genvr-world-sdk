@@ -15,6 +15,7 @@ import { EXPRESSIONS, type AssistantHost } from '@genvr/assistant';
 import { fitCaptureViewport } from './video-studio/capture-viewport';
 import { SceneSpeech } from './video-studio/scene-speech';
 import { CORE_ANIMATIONS } from '@genvr/core-library';
+import { outputSizes, storyParts, type VideoShape } from '@genvr/film';
 import { SCENE_ACTOR, SCENE_FX_ACTIONS, ownerStateChanged, describe as describeFilm, filmSettings, forExport, isHostOnly, languageStatus, sceneFxSteps, shakeOffset, subtitleLines, toSeconds, toSrt, toVtt, type FilmProject } from '@genvr/film';
 import { checkTakeLength, cueToSeconds, validateCues, type SceneCue } from './video-studio/model';
 import { sceneSelection } from './video-studio/scene-selection';
@@ -25,6 +26,13 @@ const WALK_PLAIN = /(^|[.:/])walk$/, WALK_RUN = /(^|[.:/])run$/, WALK_CLIP = /(c
 
 /** A take with no picture data (FILM-TEST-01 D5): nothing is added or downloaded. */
 const EMPTY_TAKE = `The take came out empty, so nothing was saved. Try again; if it repeats, turn off "Record the world's sound".`;
+
+/** One of the film's own sizes by its shape. */
+const sizeNamed = (project: FilmProject, shape: VideoShape) => {
+  const size = outputSizes(project).find((s) => s.shape === shape);
+  if (!size) throw new Error(`The film is not made in ${shape}; add it with project.sizes first.`);
+  return size;
+};
 
 export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime | null>,
   container: RefObject<HTMLDivElement | null>, log: (text: string) => void,
@@ -64,6 +72,9 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
   const [camera, setCamera] = useState<FilmCamera | null>(null);
   const [output, setOutput] = useState({ seconds: 5, size: '1920x1080', worldSound: true, liveActors: false });
   const outputRef = useRef(output); outputRef.current = output;
+  // New shots are recorded in the film's main size, also when an agent or New film chose it.
+  const { width: mainWidth, height: mainHeight } = studio.project.size;
+  useEffect(() => { setOutput((old) => old.size === `${mainWidth}x${mainHeight}` ? old : { ...old, size: `${mainWidth}x${mainHeight}` }); }, [mainWidth, mainHeight]);
   /** Film settings (FILM-A2) drive what is recorded: a change by the person or an agent reaches the next take. */
   const saved = filmSettings(studio.project);
   useEffect(() => {
@@ -489,7 +500,8 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         return reply({ result: result.results, ...(result.ok ? {} : { failed: result.failed }) });
       }
       case 'frame': {
-        const blob = await renderFrame(project, s.snapshot().assets, operation.at, operation.width, operation.height, signal);
+        const own = operation.size ? sizeNamed(project, operation.size) : null;
+        const blob = await renderFrame(project, s.snapshot().assets, operation.at, own ? Math.round(own.width / 2) : operation.width, own ? Math.round(own.height / 2) : operation.height, signal);
         fresh(); return blob;
       }
       case 'split': {
@@ -576,9 +588,14 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         if (operation.range === 'marked' && !project.range) throw new Error('Mark In and Out first, or export the full film.');
         const chosen = forExport(project, { language: operation.language, captions: operation.captions });
         const clip = operation.shot_id ? clipShot(project, operation.shot_id).clip : null;
-        const range = clip ? {from:toSeconds(clip.start),to:toSeconds(clip.start+clip.duration)}
+        const own = operation.size ? sizeNamed(project, operation.size) : operation;
+        const part = operation.part ? storyParts(project)[operation.part - 1] : undefined;
+        if (operation.part && !part) throw new Error('This story part does not exist; read storyParts with project.inspect, or turn stories on with stories.set.');
+        if (part && (clip || operation.range === 'marked')) throw new Error('Choose a story part, a shot or the marked range, not several.');
+        const range = part ? { from: toSeconds(part.start), to: toSeconds(part.end) }
+          : clip ? {from:toSeconds(clip.start),to:toSeconds(clip.start+clip.duration)}
           : operation.range === 'marked' && project.range ? { from: toSeconds(project.range.in), to: toSeconds(project.range.out) } : undefined;
-        const canvas = document.createElement('canvas'); canvas.width = operation.width; canvas.height = operation.height;
+        const canvas = document.createElement('canvas'); canvas.width = own.width; canvas.height = own.height;
         s.setRendering(true);
         const resume = pauseForPlayback();
         try {

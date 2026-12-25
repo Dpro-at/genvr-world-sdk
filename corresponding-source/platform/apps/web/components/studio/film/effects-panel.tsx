@@ -53,6 +53,8 @@ export function LayerControls({ filming, clip, locked }: { filming: StudioFilmin
     <fieldset disabled={off} data-film-id="film.clip.transform" className="space-y-2 rounded-lg border border-ink/10 p-3">
       <legend className={legend}><Move className="size-3.5" />Transform</legend>
       <PositionControls filming={filming} clip={clip} disabled={off} />
+      {clip.type === 'media' ? <label className="flex items-center gap-2 text-xs text-ink/60" title="Covers the frame of every video size without bars; off shows the whole picture">
+        <input type="checkbox" data-film-id="film.clip.fill" checked={clip.fill ?? false} onChange={(e) => studio.run('clip.fill', { clip: clip.id, on: e.target.checked })} />Fill the frame</label> : null}
       <AnimatedSlider filming={filming} clip={clip} path="scale" disabled={off} id="film.clip.transform.scale" />
       <AnimatedSlider filming={filming} clip={clip} path="rotation" disabled={off} id="film.clip.transform.rotation" />
       <AnimatedSlider filming={filming} clip={clip} path="opacity" disabled={off} id="film.clip.transform.opacity" />

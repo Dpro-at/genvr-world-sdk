@@ -3,20 +3,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Clapperboard, Download, Film, Info, Lock, Scissors, Settings2, X } from 'lucide-react';
-import { filmSettings, flashWarnings, forExport, languageStatus, subtitleLines, toSeconds, toSrt } from '@genvr/film';
+import { fileTitle, filmSettings, outputSizes, qualityOf, storyParts, flashWarnings, forExport, languageStatus, subtitleLines, toSeconds, toSrt } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { render } from '../../../lib/video-studio/render';
 import { languageOf } from '../../../lib/video-studio/subtitles';
 import { lessonLang, lt } from './lesson-text';
+import { ShapeIcon, shapeName } from './video-section';
 
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-paper px-2.5 py-1.5 text-xs font-semibold hover:bg-ink/10 disabled:opacity-35';
 const primary = 'inline-flex items-center justify-center gap-1.5 rounded-md bg-ink px-3 py-1.5 text-xs font-semibold text-paper hover:bg-ink/85 disabled:opacity-35';
 const icon = 'inline-flex size-7 items-center justify-center rounded-md hover:bg-ink/10 disabled:opacity-35';
 const label = 'text-[10px] font-semibold uppercase tracking-wide text-ink/50';
-const SIZES: Record<string, string> = { '1920x1080': 'Full HD', '1280x720': 'HD', '3840x2160': '4K', '1080x1920': 'Portrait' };
+const QUALITY = { hd: 'HD', fullhd: 'Full HD', '4k': '4K' } as const;
 
 type Scope = 'film' | 'clip' | 'range';
 type Captions = 'picture' | 'srt' | 'none';
+interface Target { lang: string | null; size: ReturnType<typeof outputSizes>[number]; part: ReturnType<typeof storyParts>[number] | null; name: string }
 interface FileRow { lang: string | null; name: string; state: 'waiting' | 'making' | 'done' | 'error'; pct: number; blob?: Blob; error?: string }
 
 const Help = ({ text }: { text: string }) => <span title={text} aria-label={text} className="inline-flex text-ink/50"><Info className="size-3.5" /></span>;
@@ -53,10 +55,16 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
   const scopeReady = scope === 'film' ? studio.length > 0 : scope === 'clip' ? !!shot : !!marked;
 
   const languages = status.length ? chosen.filter((l) => status.some((s) => s.lang === l)) : [];
-  const targets: Array<string | null> = status.length ? languages : [null];
-  const nameOf = (lang: string | null) => `genvr-episode-${lang ?? 'original'}.webm`;
+  const spoken: Array<string | null> = status.length ? languages : [null];
+  // One file per size (board G11); a film made as stories gives numbered files, one per part.
+  const allSizes = outputSizes(project), [leftOut, setLeftOut] = useState<string[]>([]);
+  const sizeKey = (s: { shape: string | null }) => s.shape ?? 'own';
+  const sizes = allSizes.filter((s) => !leftOut.includes(sizeKey(s)));
+  const parts = scope === 'film' ? storyParts(project) : [];
+  const title = fileTitle(settings.name || 'genvr-film');
+  const targets: Target[] = sizes.flatMap((size) => spoken.flatMap((lang) => (parts.length ? parts : [null]).map((part) => ({ size, lang, part,
+    name: [title, ...(allSizes.length > 1 ? [sizeKey(size)] : []), ...(lang ? [lang] : []), ...(part ? [part.number] : [])].join('-') + '.webm' }))));
   const toggle = (lang: string) => setChosen((list) => list.includes(lang) ? list.filter((l) => l !== lang) : [...list, lang]);
-  const size = filming.output.size, [width, height] = size.split('x').map(Number) as [number, number];
 
   const run = async () => {
     if (!canvas.current || studio.isRendering() || filming.isBusy() || !targets.length || !scopeReady) return;
@@ -66,28 +74,29 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
     const unchecked = project.lesson ? project.lesson.parts.filter((p) => !p.checked).length : 0;
     if (unchecked && !window.confirm(lt('unchecked', lessonLang(), { n: unchecked }))) return;
     const controller = new AbortController(); cancel.current = controller;
-    const rows: FileRow[] = targets.map((lang) => ({ lang, name: nameOf(lang), state: 'waiting', pct: 0 }));
+    const rows: FileRow[] = targets.map(({ lang, name }) => ({ lang, name, state: 'waiting', pct: 0 }));
     const update = (index: number, patch: Partial<FileRow>) => { rows[index] = { ...rows[index]!, ...patch }; setFiles([...rows]); };
     setFiles([...rows]); setWorking(true); setError('');
-    canvas.current.width = width; canvas.current.height = height;
     studio.setRendering(true);
     const resume = filming.pauseForPlayback();
-    const first = range?.from ?? 0, span = Math.max(0.05, (range?.to ?? studio.length) - first);
     try {
-      for (const [index, lang] of targets.entries()) {
-        if (controller.signal.aborted) break;
+      for (const [index, { lang, size, part }] of targets.entries()) {
+        if (controller.signal.aborted || !canvas.current) break;
+        const piece = part ? { from: toSeconds(part.start), to: toSeconds(part.end) } : range;
+        const first = piece?.from ?? 0, span = Math.max(0.05, (piece?.to ?? studio.length) - first);
+        canvas.current.width = size.width; canvas.current.height = size.height;
         update(index, { state: 'making' });
         try {
           const now = studio.snapshot();
           const film = forExport(now.project, { language: lang ?? undefined, captions: captions === 'picture' ? 'picture' : 'none' });
           const blob = await render(film, now.assets, canvas.current, controller.signal,
-            (seconds) => update(index, { pct: Math.max(0, Math.min(100, Math.round(((seconds - first) / span) * 100))) }), true, first, undefined, range);
+            (seconds) => update(index, { pct: Math.max(0, Math.min(100, Math.round(((seconds - first) / span) * 100))) }), true, first, undefined, piece);
           if (!blob) throw new Error('The renderer returned no file.');
           save(blob, rows[index]!.name);
           if (captions === 'srt' && lang) {
-            const lines = subtitleLines(now.project, lang).filter((l) => !range || (l.end > range.from && l.start < range.to))
-              .map((l) => range ? { ...l, start: Math.max(0, l.start - range.from), end: Math.min(range.to, l.end) - range.from } : l);
-            if (lines.length) save(new Blob([toSrt(lines)], { type: 'application/x-subrip' }), `genvr-episode-${lang}.srt`);
+            const lines = subtitleLines(now.project, lang).filter((l) => !piece || (l.end > piece.from && l.start < piece.to))
+              .map((l) => piece ? { ...l, start: Math.max(0, l.start - piece.from), end: Math.min(piece.to, l.end) - piece.from } : l);
+            if (lines.length) save(new Blob([toSrt(lines)], { type: 'application/x-subrip' }), rows[index]!.name.replace(/\.webm$/, '.srt'));
           }
           update(index, { state: 'done', pct: 100, blob });
         } catch (e) {
@@ -131,6 +140,17 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
           </div>
         </section>
 
+        <section aria-label="Sizes" className="border-b border-ink/10 px-4 py-3">
+          <p className="mb-1.5 flex items-center gap-2"><span className={`${label} flex-1`}>Video files · one for each size</span>{allSizes.length > 1 ? <span className="text-[11px] text-ink/55">{sizes.length} of {allSizes.length}</span> : null}</p>
+          {allSizes.map((s) => { const key = sizeKey(s), on = sizes.includes(s);
+            return <label key={key} className="flex h-9 items-center gap-2.5 px-1 text-xs">
+              <input type="checkbox" checked={on} disabled={off || (on && sizes.length === 1)} title={on && sizes.length === 1 ? 'At least one size' : undefined} onChange={() => setLeftOut((list) => on ? [...list, key] : list.filter((k) => k !== key))} />
+              <span className="flex w-10 justify-center text-ink/60"><ShapeIcon width={s.width} height={s.height} /></span>
+              <b className={on ? '' : 'text-ink/50'}>{shapeName(s.shape)}</b><span className="text-ink/55">{s.width} × {s.height}</span>
+              <span className="flex-1" />{s.main && allSizes.length > 1 ? <span className="text-ink/45">Main</span> : null}</label>; })}
+          {parts.length ? <p className="mt-1 text-xs text-ink/60">Stories: each size becomes {parts.length} numbered {parts.length === 1 ? 'file' : 'files'}, one for each part.</p> : null}
+        </section>
+
         <section aria-label="Languages" className="border-b border-ink/10 px-4 py-3">
           <p className="mb-1.5 flex items-center gap-2"><span className={`${label} flex-1`}>Languages · one file each</span>{status.length ? <span className="text-[11px] text-ink/55">{languages.length} of {status.length}</span> : null}</p>
           {status.length ? status.map((row) => {
@@ -164,8 +184,8 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
 
         <section aria-label="Video" className="flex items-center gap-2 border-b border-ink/10 px-4 py-2.5 text-xs">
           <Film className="size-3.5 text-ink/60" /><b>Video</b><span className="flex-1" />
-          <span className="text-ink/60">{SIZES[size] ?? size} {width}×{height} · WebM</span>
-          <Help text="Change the video size in Film settings › Video." /><Settings2 className="size-3.5 text-ink/40" aria-hidden />
+          <span className="text-ink/60">{QUALITY[qualityOf(project.size)]} · WebM</span>
+          <Help text="Change the sizes, their framing and the story parts in Film settings › Video." /><Settings2 className="size-3.5 text-ink/40" aria-hidden />
         </section>
 
         <section aria-label="Progress" className={`px-4 py-3 ${files.length || working ? '' : 'hidden'}`}>
@@ -178,14 +198,14 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
             <span className="w-10 text-right text-[11px] text-ink/55">{f.state === 'done' ? 'done' : f.state === 'error' ? 'failed' : `${f.pct}%`}</span>
             <button type="button" className={icon} aria-label={`Save ${f.name}`} title={f.blob ? 'Save file' : 'Save file (when done)'} disabled={!f.blob} onClick={() => f.blob && save(f.blob, f.name)}><Download className="size-3.5" /></button>
           </div>)}
-          <canvas ref={canvas} aria-label="Export preview" className={`mt-2 w-full rounded-md bg-black ${working ? '' : 'hidden'}`} style={{ aspectRatio: `${width} / ${height}`, maxHeight: '10rem', objectFit: 'contain' }} />
+          <canvas ref={canvas} aria-label="Export preview" className={`mt-2 w-full rounded-md bg-black ${working ? '' : 'hidden'}`} style={{ maxHeight: '10rem', objectFit: 'contain' }} />
           {working ? <p className="mt-1 text-[11px] text-ink/55">Keep this window open and visible while the files are made.</p> : null}
         </section>
         {error ? <p role="status" className="px-4 pb-2 text-xs text-ink/70">{error}</p> : null}
       </div>
 
       <footer className="flex items-center gap-2 border-t border-ink/10 px-4 py-3">
-        <span className="min-w-0 flex-1 truncate text-[11px] text-ink/60" title={targets.map(nameOf).join(', ')}>{targets.length ? `Files: ${targets.map(nameOf).join(', ')}` : 'Choose at least one language.'}</span>
+        <span className="min-w-0 flex-1 truncate text-[11px] text-ink/60" title={targets.map((t) => t.name).join(', ')}>{targets.length ? `Files: ${targets.map((t) => t.name).join(', ')}` : 'Choose at least one language.'}</span>
         {working ? <button type="button" className={button} onClick={() => cancel.current?.abort()}>Cancel</button>
           : <button type="button" className={button} onClick={() => dialog.current?.close()}>{doneCount ? 'Done' : 'Cancel'}</button>}
         <button type="button" className={primary} disabled={off || !targets.length || !scopeReady} onClick={() => void run().catch((e) => setError(e instanceof Error ? e.message : 'Export failed.'))}>

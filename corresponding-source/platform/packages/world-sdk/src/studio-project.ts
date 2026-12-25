@@ -1,5 +1,6 @@
+import { FILM_LOOKS } from '@genvr/film';
 import { z } from 'zod';
-import { GameMadeMoves, LabProjectData, PlaySettings, WorldDocument, WorldPackage, SIZE_TIERS, WORLD_GENERATOR, supportsWorldStarter, defaultPlaySettings, type Style, type WorldSeed } from '@genvr/contracts';
+import { AVAILABLE_WORLD_STYLES, FilmStart, type SizeTier, WorkKind, GameMadeMoves, LabProjectData, PlaySettings, WorldDocument, WorldPackage, SIZE_TIERS, WORLD_GENERATOR, supportsWorldStarter, defaultPlaySettings, type Style, type WorldSeed } from '@genvr/contracts';
 import { getCoreItem, getGround, groundRef, itemBoundsForStyle, itemFootprint, starterGroundMaterials } from '@genvr/core-library';
 import { applyCommand, createWorldState, decodeChunk, encodeTerrain, smallStarterCommands, starterWorldCommands, BLOCKS, VOXEL_CHUNK, VOXEL_LAYERS, type WorldState } from '@genvr/world';
 import { replayWorldPackage } from './session.js';
@@ -16,6 +17,12 @@ export const StudioProject = z.object({
   lab: LabProjectData.optional(),
   /** Board M19: motions made in the Lab used in this project (keys 1–8, or instead of a base move of its avatar), with their keys. */
   madeMoves: GameMadeMoves.optional(),
+  /** A game, a film or a series; absent in projects saved before kinds existed (the Studio adds it when it opens one). */
+  kind: WorkKind.optional(),
+  /** The choices a film or series starts with; the Studio prepares the film from them once. */
+  film: FilmStart.optional(),
+  /** What a host's list shows of the film without reading it: its look, length and number of episodes. */
+  filmInfo: z.object({ look: z.string().max(40), seconds: z.number().int().min(0).max(3600), episodes: z.number().int().min(0).max(1000) }).strict().optional(),
 }).strict();
 export type StudioProject = z.infer<typeof StudioProject>;
 
@@ -76,14 +83,14 @@ function fromState(state: WorldState, title: string, play = defaultPlaySettings(
     world: state.doc, terrainChunks: encodeTerrain(state).map(r => r.data).filter(Boolean), assets });
 }
 
-export function createStudioProject(style: Style, kind: WorldSeed['kind'] | 'empty' | 'small', play = defaultPlaySettings()): StudioProject {
+export function createStudioProject(style: Style, kind: WorldSeed['kind'] | 'empty' | 'small', play = defaultPlaySettings(), sizeTier: SizeTier = 'small'): StudioProject {
   if (!supportsWorldStarter(style, kind)) throw new Error(`The ${kind} starter is not available for ${style}. Choose a supported world type.`);
   const seed = crypto.getRandomValues(new Uint32Array(1))[0]! & 0x7fffffff;
   const world = style === 'realistic' && kind !== 'empty' && kind !== 'small' ? { seed, kind, generator: WORLD_GENERATOR } : undefined;
   const baseplate = style === 'realistic' && kind === 'empty', ground = getGround('baseplate');
   const doc = WorldDocument.parse({ schemaVersion: 1, experienceId: `local-${crypto.randomUUID()}`, version: 0,
     style: baseplate ? { base: style, grass: { on: false, density: 1 }, snowLine: null, autoRock: false } : { base: style },
-    sizeTier: 'small', access: { mode: 'private' }, environment: { sky: { preset: 'day' }, weather: { preset: 'clear' } },
+    sizeTier, access: { mode: 'private' }, environment: { sky: { preset: 'day' }, weather: { preset: 'clear' } },
     terrain: world ? { world, materials: starterGroundMaterials(world.kind) } : baseplate && ground ? { materials: { '0': groundRef(ground) } } : {},
     ...(style === 'voxel' ? { voxels: { seed, generator: 1 } } : {}), spawn: { position: [0, 1, 0] },
   });
@@ -98,6 +105,23 @@ export function createStudioProject(style: Style, kind: WorldSeed['kind'] | 'emp
     for (const command of starterWorldCommands(doc, world, (x, z) => state.terrain.heightAt(x, z), id => { const item = getCoreItem(id); return item ? itemFootprint(item, style) : null; })) applyCommand(state, command);
   }
   return fromState(state, 'My place', play);
+}
+
+export { FILM_LOOKS };
+/** Everything a new work is made from: New game, New film and New series in a host, and the same choices for agents. */
+export const NewWork = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('game'), title: z.string().trim().min(1).max(120), style: z.enum(AVAILABLE_WORLD_STYLES as [Style, ...Style[]]),
+    starter: z.enum(['small', 'valley', 'island', 'plain', 'mountains', 'empty']).default('empty'), sizeTier: z.enum(Object.keys(SIZE_TIERS) as [SizeTier, ...SizeTier[]]).default('small'), play: PlaySettings.optional() }).strict(),
+  z.object({ kind: z.literal('film'), title: z.string().trim().min(1).max(120), film: FilmStart }).strict(),
+  z.object({ kind: z.literal('series'), title: z.string().trim().min(1).max(120), film: FilmStart }).strict(),
+]);
+export type NewWork = z.input<typeof NewWork>;
+/** Makes the project of a new work. A film or series gets a plain place; its film is prepared when it first opens. */
+export function createWork(input: NewWork): StudioProject {
+  const work = NewWork.parse(input);
+  if (work.kind !== 'game' && work.film.look && !FILM_LOOKS.some((look) => look.id === work.film.look)) throw new Error('This film look does not exist.');
+  if (work.kind === 'game') return readStudioProject({ ...createStudioProject(work.style, work.starter, work.play, work.sizeTier), title: work.title, kind: 'game' });
+  return readStudioProject({ ...createStudioProject('blocky', 'empty'), title: work.title, kind: work.kind, film: work.film });
 }
 
 /** A motion lab is its own project (Q-LAB-1): an empty flat world and the lab part; it never changes a real world. */

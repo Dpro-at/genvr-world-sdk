@@ -20,7 +20,15 @@ export function ToolbarMenu({
   /** Opens above the button (for bars at the bottom of the screen, like the timeline). */
   up?: boolean;
 }) {
-  const ref = useRef<HTMLDetailsElement>(null);
+  const ref = useRef<HTMLDetailsElement>(null), panel = useRef<HTMLDivElement>(null);
+  // A menu that opens upwards leaves its bar: the panel around the bar scrolls and would cut the menu off.
+  const place = () => {
+    const at = ref.current?.getBoundingClientRect(), box = panel.current;
+    if (!up || !at || !box || !ref.current?.open) return;
+    box.style.bottom = `${innerHeight - at.top + 8}px`;
+    box.style.maxHeight = `${Math.max(120, at.top - 16)}px`;
+    box.style.left = `${Math.max(8, Math.min(at.right - box.offsetWidth, innerWidth - box.offsetWidth - 8))}px`;
+  };
   useEffect(() => {
     const outside = (event: PointerEvent) => {
       if (!ref.current?.contains(event.target as Node)) ref.current?.removeAttribute('open');
@@ -39,7 +47,7 @@ export function ToolbarMenu({
     };
   }, []);
   return (
-    <details ref={ref} className="relative shrink-0">
+    <details ref={ref} onToggle={place} className="relative shrink-0">
       <summary
         aria-label={label}
         title={label}
@@ -55,13 +63,14 @@ export function ToolbarMenu({
         )}
       </summary>
       <div
+        ref={panel}
         onClick={(event) => {
           if (closeOnAction && (event.target as Element).closest('button')) {
             ref.current?.removeAttribute('open');
             ref.current?.querySelector('summary')?.focus();
           }
         }}
-        className={`absolute ${up ? 'bottom-full mb-2' : 'top-full mt-2'} right-0 z-50 flex max-h-[70dvh] ${compact ? 'w-48' : 'w-72'} flex-col gap-2 overflow-y-auto rounded-xl border border-ink/10 bg-surface p-3 text-sm text-ink shadow-xl`}
+        className={`${up ? 'fixed' : 'absolute right-0 top-full mt-2'} z-50 flex max-h-[70dvh] ${compact ? 'w-48' : 'w-72'} flex-col gap-2 overflow-y-auto rounded-xl border border-ink/10 bg-surface p-3 text-sm text-ink shadow-xl`}
       >
         {children}
       </div>

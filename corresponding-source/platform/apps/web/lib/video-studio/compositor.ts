@@ -11,13 +11,13 @@ import {
   type Texture,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import type { BlendMode, CaptionClip, ClipEffect, EffectClip, EffectValues, MediaClip, Transform, TransitionSpec } from '@genvr/film';
+import type { FrameView, BlendMode, CaptionClip, ClipEffect, EffectClip, EffectValues, MediaClip, Transform, TransitionSpec } from '@genvr/film';
 import { IDENTITY_TRANSFORM, shakeOffset } from '@genvr/film';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL node graphs are untyped here, as in runtime/src/post */
 const { texture, uv, uniform, vec2, vec3, vec4, float, mix, dot, clamp, smoothstep, length, step, abs, sqrt, cos, sin, atan, floor, fract, max } = TSL as any;
 
-export type MediaLayer = { kind: 'media'; clip: MediaClip; video: HTMLVideoElement; /** seconds since the clip start (shake) */ local?: number };
+export type MediaLayer = { kind: 'media'; clip: MediaClip; video: HTMLVideoElement; /** seconds since the clip start (shake) */ local?: number; /** Where the main frame lies in this one, in another size of the film. */ view?: FrameView | null; /** A clip that fills the frame: where its picture lies, from its size. */ fill?: (picture: { width: number; height: number }) => FrameView };
 export type Layer =
   | MediaLayer
   | { kind: 'adjust'; clip: EffectClip; local?: number }
@@ -221,11 +221,13 @@ export class FilmCompositor {
   private mediaMesh(layer: MediaLayer, opacityScale = 1) {
     const video = layer.video, t: Transform = layer.clip.transform ?? IDENTITY_TRANSFORM;
     if (!video.videoWidth) return null;
+    // Another size of the film: the clip lies in the main frame, and that frame lies over this one (`view`).
+    const frame = layer.fill?.({ width: video.videoWidth, height: video.videoHeight }) ?? layer.view ?? { width: this.width, height: this.height, x: 0, y: 0 };
     const effects = (layer.clip.effects ?? []).filter((e: ClipEffect) => e.enabled);
     const built = this.layerMesh(layer.clip.id, this.videoTexture(video), effects, layer.clip.blend ?? 'normal', 'video');
-    const fit = Math.min(this.width / video.videoWidth, this.height / video.videoHeight);
+    const fit = Math.min(frame.width / video.videoWidth, frame.height / video.videoHeight);
     built.mesh.scale.set(video.videoWidth * fit * t.scale, video.videoHeight * fit * t.scale, 1);
-    built.mesh.position.set((t.x * this.width) / 2, (t.y * this.height) / 2, 0);
+    built.mesh.position.set((t.x * frame.width) / 2 + frame.x, (t.y * frame.height) / 2 - frame.y, 0);
     built.mesh.rotation.set(0, 0, (-t.rotation * Math.PI) / 180);
     const shake = effects.find((e) => e.effect === 'shake');
     if (shake) {

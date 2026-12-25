@@ -5,9 +5,9 @@ import { glyphOffsets, type CaptionClip, type TitleFont } from '@genvr/film';
  * middle; the compositor then places it with the clip's transform. Sizes are in 1080p pixels and
  * scale with the canvas height. `progress` is 0..1 through the clip (end credits scroll with it).
  */
-export function drawTitle(canvas: HTMLCanvasElement, clip: CaptionClip, progress: number, family: (font: TitleFont) => string) {
+export function drawTitle(canvas: HTMLCanvasElement, clip: CaptionClip, progress: number, family: (font: TitleFont) => string, shrink = 1): void {
   const ctx = canvas.getContext('2d'); if (!ctx || !clip.title) return;
-  const k = canvas.height / 1080, style = clip.title, W = canvas.width, H = canvas.height;
+  const k = (canvas.height / 1080) * shrink, style = clip.title, W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
   const size = style.size * k, subSize = size * (clip.template === 'card' ? 0.4 : clip.template === 'strip' ? 0.6 : 0.7);
   const font = (px: number, weight = style.weight) => `${weight} ${px}px ${family(style.font)}`;
@@ -26,6 +26,8 @@ export function drawTitle(canvas: HTMLCanvasElement, clip: CaptionClip, progress
   ctx.font = font(subSize, 700);
   const subWidths = subLines.map((line) => ctx.measureText(line).width);
   const blockW = Math.max(0, ...widths, ...subWidths);
+  // A title made for a wide picture gets smaller in a narrow one instead of leaving it.
+  if (shrink === 1 && blockW > W * 0.94) { drawTitle(canvas, clip, progress, family, (W * 0.94) / blockW); return; }
   const left = (w: number) => style.align === 'left' ? W / 2 : style.align === 'right' ? W / 2 - w : W / 2 - w / 2;
   const boxLeft = style.align === 'left' ? W / 2 : style.align === 'right' ? W / 2 - blockW : W / 2 - blockW / 2;
   if (style.box) {

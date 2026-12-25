@@ -4,13 +4,15 @@ import { EditError, findClip, transact, type EditContext } from './edits.js';
 import { History } from './history.js';
 import { languageStatus } from './cast.js';
 import { filmLength } from './invariants.js';
-import { CAST_LIMITS, DirectorRun, DirectorStep, Episode, REVIEW_LIMITS, Suggestion, SuggestionKind, VoiceTake, CastMember, CastVoice, DEFAULT_SCENE_SOUND, DEFAULT_SUBTITLE_STYLE, NamedSpot, PlannedShot, SCENE_LIMITS, Scene, SceneSound, ShotLink, FilmSettings, LIMITS, ScriptLine, LanguageTag, Media, SceneCue, SubtitleStyle, TrackKind, filmSettings, type FilmProject } from './model.js';
+import { CAST_LIMITS, DirectorRun, DirectorStep, Episode, REVIEW_LIMITS, Suggestion, SuggestionKind, VoiceTake, CastMember, CastVoice, DEFAULT_SCENE_SOUND, DEFAULT_SUBTITLE_STYLE, NamedSpot, Framing, PlannedShot, SCENE_LIMITS, Scene, SceneSound, ShotLink, FilmSettings, LIMITS, ScriptLine, LanguageTag, Media, SceneCue, SubtitleStyle, TrackKind, filmSettings, FilmProject } from './model.js';
 import { BLEND_MODES, EFFECTS, EFFECT_IDS, LOOKS, isEffect, type EffectId } from './effects.js';
 import { EASE_PRESETS } from './animate.js';
 import { SELECTOR_SHAPES, TITLE_PRESET_IDS } from './titles.js';
 import { TRANSITIONS, TRANSITION_KINDS, type TransitionKind } from './transitions.js';
 import { end, frame, fromSeconds, secondsOnFrame, toSeconds, type Tick } from './time.js';
 import { LESSON_LIMITS, LESSON_PART_KINDS, LOOK_PARTS, DEFAULT_LESSON_PARTS, Lesson, LessonLicence, LessonPart, LessonQuiz, PART_NAMES, SchoolTypeId, SubjectIdSchema, subjectName, type LessonPartKind } from './lesson.js';
+import { StoryPartSeconds, VideoQuality, VideoShape } from '@genvr/contracts';
+import { MIN_STORY_PART, fillFrame, framingOf, outputSizes, qualityOf, shapeOf, storyParts, videoSize } from './outputs.js';
 import { DEFAULT_SCREEN, SCREEN_LIMITS, ScreenFrame, ScreenPointer, ScreenZoom, filmClicks, planZooms, stepsToScenes, type FilmScreen } from './screen.js';
 
 /** What every command sees: the film, the selected clips and the playhead. */
@@ -91,6 +93,7 @@ export function describe(project: FilmProject) {
     shownLanguage: project.tracks.find((t) => t.kind === 'caption' && t.lang && !t.hidden)?.lang ?? null,
     subtitleStyle: { ...DEFAULT_SUBTITLE_STYLE, ...project.subtitleStyle },
     settings: filmSettings(project),
+    sizes: outputSizes(project), storyParts: storyParts(project).map((p) => ({ part: p.number, start: s(p.start), end: s(p.end), moved: p.moved })),
     cast: project.cast ?? [], lines: project.lines ?? [], languageStatus: languageStatus(project),
     scenes: project.scenes ?? [], links: project.links ?? [],
     episodes: project.episodes ?? [], director: project.director ?? null,
@@ -267,6 +270,12 @@ export const COMMANDS: CommandSpec[] = [
       return edit.place(d, { media: a.media, track: trackId, start: a.start === undefined ? x.state.playhead : at(d, a.start), mode: a.mode,
         ...(a.in !== undefined ? { in: at(d, a.in) } : {}), ...(a.duration !== undefined ? { duration: at(d, a.duration) } : {}) }, x);
     },
+  },
+  {
+    id: 'clip.fill', label: 'Fill the frame', group: 'Clip', journal: true,
+    args: z.object({ clip: clipId, on: z.boolean() }).strict(),
+    enabled: (st, a) => lockedReason(st, [a.clip]),
+    run: (d, a) => { const clip = findClip(d, a.clip).clip; if (clip.type !== 'media') throw new EditError('Only a picture can fill the frame.'); clip.fill = a.on; },
   },
   {
     id: 'clip.transform', label: 'Transform', group: 'Clip', journal: true,
@@ -878,8 +887,56 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     id: 'project.size', label: 'Film size', group: 'Project', journal: true,
-    args: z.object({ width: z.number().int().min(320).max(3840), height: z.number().int().min(240).max(2160) }).strict(),
+    args: FilmProject.shape.size,
     run: (d, a) => { d.size = { width: a.width, height: a.height }; },
+  },
+  {
+    id: 'project.sizes', label: 'Video sizes', group: 'Project', journal: true,
+    args: z.object({ main: VideoShape, more: z.array(VideoShape).max(4).default([]), quality: VideoQuality.optional() }).strict(),
+    run: (d, a) => {
+      const old = filmSettings(d), kept = old.moreSizes ?? [], more = [...new Set(a.more)].filter((s) => s !== a.main);
+      // Framing is chosen against the main picture, so another main shape starts it again.
+      const same = shapeOf(d.size) === a.main;
+      if (!same) d.tracks = fillFrame(d);
+      d.size = videoSize(a.main, a.quality ?? qualityOf(d.size));
+      d.settings = FilmSettings.parse({ ...old, moreSizes: more.map((shape) => (same ? kept.find((s) => s.shape === shape) : undefined) ?? { shape }) });
+    },
+  },
+  {
+    id: 'size.framing', label: 'Frame a size', group: 'Project', journal: true,
+    args: z.object({ size: VideoShape, clip: clipId.optional(), zoom: Framing.shape.zoom.optional(), x: Framing.shape.x.optional(), y: Framing.shape.y.optional(), reset: z.boolean().default(false) }).strict(),
+    enabled: (st, a) => a.clip && !st.project.tracks.some((t) => t.kind === 'picture' && t.clips.some((c) => c.id === a.clip)) ? 'Picture clip not found.' : null,
+    run: (d, a) => {
+      const settings = filmSettings(d), size = settings.moreSizes?.find((s) => s.shape === a.size);
+      if (!size) throw new EditError('Add this size with project.sizes first; the main size is not framed.');
+      const { framing, shots, ...rest } = size, now = framingOf(d, a.size, a.clip);
+      const next = { zoom: a.zoom ?? now.zoom, x: a.x ?? now.x, y: a.y ?? now.y };
+      const others = Object.fromEntries(Object.entries(shots ?? {}).filter(([id]) => id !== a.clip && d.tracks.some((t) => t.clips.some((c) => c.id === id))));
+      const own = a.clip && !a.reset ? { ...others, [a.clip]: next } : others;
+      const whole = a.clip ? framing : a.reset ? undefined : next;
+      d.settings = FilmSettings.parse({ ...settings, moreSizes: settings.moreSizes!.map((s) => s === size
+        ? { ...rest, ...(whole ? { framing: whole } : {}), ...(Object.keys(own).length ? { shots: own } : {}) } : s) });
+    },
+  },
+  {
+    id: 'stories.set', label: 'Stories', group: 'Project', journal: true,
+    args: z.object({ seconds: StoryPartSeconds.nullable() }).strict(),
+    run: (d, a) => { const { stories: _old, ...rest } = filmSettings(d); d.settings = FilmSettings.parse(a.seconds ? { ...rest, stories: { seconds: a.seconds, cuts: [] } } : rest); },
+  },
+  {
+    id: 'stories.cut', label: 'Move a story cut', group: 'Project', journal: true,
+    // `at` null gives the cut back to the program.
+    args: z.object({ part: z.number().int().min(1).max(200), at: seconds.nullable() }).strict(),
+    run: (d, a) => {
+      const settings = filmSettings(d), parts = storyParts(d), part = parts[a.part - 1];
+      if (!settings.stories || !part) throw new EditError('This story part does not exist.');
+      if (a.part === parts.length) throw new EditError('The last part ends with the film.');
+      const cut = a.at === null ? null : at(d, a.at), limit = fromSeconds(settings.stories.seconds);
+      if (cut !== null && (cut < part.start + MIN_STORY_PART || cut > part.start + limit || cut >= filmLength(d))) throw new EditError(`Part ${a.part} can last 1 to ${settings.stories.seconds} seconds.`);
+      // The cuts before this part stay; the old one of this part goes, and so do those the new part would hold.
+      const cuts = settings.stories.cuts.filter((c) => c <= part.start || c > Math.max(part.end, cut ?? 0));
+      d.settings = FilmSettings.parse({ ...settings, stories: { ...settings.stories, cuts: [...cuts, ...(cut === null ? [] : [cut])].sort((x, y) => x - y) } });
+    },
   },
   {
     id: 'media.add', label: (a: { media?: { kind?: string } }) => a.media?.kind === 'audio' ? 'Import sound' : 'Record shot', group: 'Project', journal: true, hostOnly: true,

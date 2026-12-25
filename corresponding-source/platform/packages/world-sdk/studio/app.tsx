@@ -34,7 +34,8 @@ import { LAB_ROBOT_LEG, LabController, newLabData, runMotionLab, type MotionShar
 import { createRuntime, DEFAULT_BRUSH, DEFAULT_RIVER, type GenvrRuntime, type ToolStatus } from '@genvr/runtime';
 import { runTool, TOOL_ARGS, EXPRESSIONS, type AssistantHost, type ChatModel } from '@genvr/assistant';
 import { CreateFlow, type CreationOptions } from '../../../apps/web/components/create-flow';
-import type { LessonSetup } from '../../../apps/web/components/new-lesson-dialog';
+import { NewLessonDialog, type LessonSetup } from '../../../apps/web/components/new-lesson-dialog';
+import { addLesson, filmFromStart, kindFromFilm, startLook } from './film-start';
 import { PlaySettingsPicker } from '../../../apps/web/components/play-settings';
 import { BuildPanel } from '../../../apps/web/components/build-panel';
 import { PlayControls } from '../../../apps/web/components/play-controls';
@@ -50,7 +51,7 @@ import { createChatStore, sameContext, type StudioChatOptions, type StudioChatSt
 import { setPlatformEnabled } from '../../../apps/web/lib/api';
 import { useStudioFilming } from '../../../apps/web/lib/use-studio-filming';
 import { storage as saveFilm } from '../../../apps/web/lib/video-studio/storage';
-import { FilmSession, emptyFilm, filmSettings, readFilmFile, type FilmLook } from '@genvr/film';
+import { emptyFilm, filmSettings, migrate, readFilmFile, type FilmLook } from '@genvr/film';
 import { browserStudioStorage, createLabProject, myLabId, createStudioProject, importStudioProject, readStudioProject, STUDIO_PROJECT_BYTES, type StudioProject, type StudioStorage } from '../src/studio-project';
 import { syncStudioAgents, type StudioAgent } from '../src/studio-agents';
 import type { StoreEntry } from '../../../apps/web/lib/store-items';
@@ -260,6 +261,15 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose, star
   }, [options.liveBridge, options.voiceSettings, initial.id]);
   const filming = useStudioFilming(initial.id, runtime, container, log, () => !testing, `sdk-studio:${initial.id}`, false, avatarVoice, options.filmExample === false ? false : options.filmExample ?? '/film-examples/island-languages.genvrfilm');
   const latestFilm = useRef(filming); latestFilm.current = filming;
+  // Film settings › Film or Series also decides where the host lists this work.
+  // The list also shows its look, length and episodes.
+  const film = filming.studio.ready ? filming.studio.project : null, set = film ? filmSettings(film) : null;
+  const filmKind = set?.kind, filmLook = set?.look ?? '', filmSeconds = film ? Math.round(filming.studio.length) : 0, filmEpisodes = film?.episodes?.length ?? 0;
+  useEffect(() => {
+    const now = project.current; if (!filmKind || !now.kind || now.kind === 'game') return;
+    const filmInfo = { look: filmLook, seconds: filmSeconds, episodes: filmEpisodes };
+    if (now.kind !== filmKind || JSON.stringify(now.filmInfo) !== JSON.stringify(filmInfo)) updateMetadata({ ...now, kind: filmKind, filmInfo });
+  }, [filmKind, filmLook, filmSeconds, filmEpisodes]);
   const snapshot = () => readStudioProject({ ...project.current, ...(runtime.current?.snapshot() ?? {}) });
   const save = async (): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current); timer.current = null;
@@ -562,18 +572,40 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
   const [error, setError] = useState<string | null>(null), picker = useRef<HTMLInputElement>(null);
   const refresh = () => { void storage.list().then(setRecent).catch(error => setError(message(error))); };
   useEffect(() => { refresh(); const id=new URLSearchParams(window.location.search).get('project')??options.initialProjectId; if(id)void open(id); else if(options.openLab)void openMyLab().catch(error => setError(message(error))); }, []);
-  const open = async (id: string) => { try { setProject(await storage.read(id)); setError(null); } catch (error) { setError(message(error)); } };
+  // A film or series made in a host's New film page, or by an agent, waits here for its lesson questions (E-Learning looks).
+  const [lessonFor, setLessonFor] = useState<StudioProject | null>(null), [planning, setPlanning] = useState(false);
+  const openFilm = async (next: StudioProject, lesson?: LessonSetup) => {
+    await saveFilm(`sdk-studio:${next.id}`, { project: filmFromStart(next, lesson), assets: [] });
+    // Look films are edited, not shot in the 3D world: open the Edit workspace.
+    try { localStorage.setItem('genvr-film-workspace', startLook(next) ? 'edit' : 'shoot'); } catch { /* Optional storage. */ }
+    setLessonFor(null); setProject(next);
+  };
+  const openProject = async (next: StudioProject) => {
+    const film = next.lab ? undefined : await saveFilm(`sdk-studio:${next.id}`);
+    if (!next.lab && !next.kind) {
+      // Saved before kinds existed. A film that cannot be read is reported by Filming itself; its project still opens.
+      let kind: StudioProject['kind'];
+      try { kind = kindFromFilm(film ? migrate(film.project, film.plan) : undefined); } catch { kind = undefined; }
+      if (kind && kind !== 'game') { next = { ...next, kind }; await storage.write(next); }
+    }
+    if (next.film && next.kind !== 'game' && !film) {
+      if (startLook(next)?.group === 'elearning') { setLessonFor(next); return; }
+      await openFilm(next); return;
+    }
+    setProject(next);
+  };
+  const open = async (id: string) => { try { await openProject(await storage.read(id)); setError(null); } catch (error) { setError(message(error)); } };
   // One motion lab (Mohamed, 2026-10-20): Motion lab opens mine, and makes it only the first time.
   const makeLab = async () => { const next = createLabProject(newLabData()); await storage.write(next); return next; };
   const openMyLab = async () => { const id = myLabId(await storage.list()); setProject(id ? await storage.read(id) : await makeLab()); setError(null); };
   const [filmStart, setFilmStart] = useState<string | null>(null);
   const create = async ({ style, worldKind, play }: CreationOptions) => {
-    const next = createStudioProject(style, worldKind, play); await storage.write(next); setProject(next);
+    const next: StudioProject = { ...createStudioProject(style, worldKind, play), kind: 'game' }; await storage.write(next); setProject(next);
   };
   // Board FL3: Pick a style › Films. A plain place with no placed items, and an empty film whose look is
   // saved in Film settings; it opens on Filming. Nothing is generated until the person asks.
   const createFilm = async (look: FilmLook, lesson?: LessonSetup) => {
-    const next = { ...createStudioProject('blocky', 'empty'), title: lesson?.topic ?? `${look.name} film` };
+    const next: StudioProject = { ...createStudioProject('blocky', 'empty'), title: lesson?.topic ?? `${look.name} film`, kind: 'film' };
     // The look's example film opens straight in the editor (like Open project file); without one, the film starts empty.
     let film = emptyFilm(), assets: Array<{ id: string; blob: Blob }> = [];
     const folder = options.filmLookExamples === false ? null : options.filmLookExamples ?? '/film-looks/';
@@ -593,12 +625,8 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
     }
     // E-Learning films (EL2): the lesson the teacher described, its parts as scenes, captions in the chosen languages.
     if (lesson) {
-      const { languages, ...args } = lesson;
-      film.settings = { ...film.settings, languages: languages.map(lang => ({ lang, level: 'text' as const })) };
       if (look.id === 'learn-short-clip' && !film.media.length) film.size = { width: 1080, height: 1920 };
-      const session = new FilmSession(film, () => crypto.randomUUID()), made = session.run('lesson.new', args);
-      if (!made.ok) throw new Error(made.reason);
-      film = session.project;
+      film = addLesson(film, lesson);
     }
     await saveFilm(`sdk-studio:${next.id}`, { project: film, assets });
     // Look films are edited, not shot in the 3D world: open the Edit workspace.
@@ -608,7 +636,13 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
   const previewId = new URLSearchParams(location.search).get('studioPreview');
   if (previewId) return <PlayerPreview id={previewId} storage={storage} options={options} />;
   if (!project) beforeClose.current = async () => true;
-  return project ? <Editor key={project.id} initial={project} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
+  const lessonLook = lessonFor ? startLook(lessonFor) : undefined;
+  if (lessonFor && lessonLook) {
+    const plan = async (setup?: LessonSetup) => { setPlanning(true); try { await openFilm(lessonFor, setup); setError(null); } catch (error) { setError(message(error)); } finally { setPlanning(false); } };
+    // Cancel opens the film without a lesson; the lesson can be planned later in Story.
+    return <div className="min-h-dvh bg-paper text-ink"><NewLessonDialog look={lessonLook} busy={planning} error={error} onPlan={setup => void plan(setup)} onCancel={() => void plan()} /></div>;
+  }
+  return project ? <Editor key={project.id} initial={project} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id || project.kind === 'film' || project.kind === 'series'} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
     openOther={async id => { if (id) { setProject(await storage.read(id)); return; } setProject(await makeLab()); }} /> : options.onHome && (!options.showCreateFlow || options.initialProjectId || options.openLab) ? <div className="min-h-dvh bg-paper text-ink">{error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}</div> : <div className="min-h-dvh bg-paper text-ink">
     <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-ink/10 bg-surface px-4 py-2">
       <strong>Genvr Studio</strong>

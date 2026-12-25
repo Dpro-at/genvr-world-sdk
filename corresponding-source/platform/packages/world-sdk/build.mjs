@@ -19,7 +19,7 @@ for (const path of ['materials/grass/cards.webp', 'materials/water/caustics.webp
 // Build a dependency-free distribution manifest: all runtime JS is bundled above.
 const original = JSON.parse(await readFile('package.json', 'utf8'));
 await cp(resolve('../../../LICENSE'), resolve('LICENSE'));
-const vendorNames = ['contracts', 'assistant', 'core-library', 'world', 'runtime', 'validator', 'script', 'game'];
+const vendorNames = ['contracts', 'assistant', 'core-library', 'world', 'runtime', 'validator', 'script', 'game', 'film'];
 async function declarations(folder, target, recursive = true) {
   for (const entry of await readdir(folder, { withFileTypes: true })) {
     const source = resolve(folder, entry.name), dest = resolve(target, entry.name);
