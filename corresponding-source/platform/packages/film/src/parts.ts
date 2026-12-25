@@ -229,7 +229,7 @@ export function scenePreparation(project: FilmProject, scene: Scene): Record<Pre
     text: !!scene.instructions.trim() || plan.some((p) => p.action.trim()), cast: scene.who.length > 0,
     // Spoken words are ready when the owner approved every one of them.
     voices: lines.length > 0 && lines.every((l) => l.status === 'approved'),
-    place: !!scene.place.trim(), camera: plan.some((p) => p.camera?.trim()) };
+    place: !!scene.place.trim() || !!scene.world, camera: plan.some((p) => p.camera?.trim()) };
   return Object.fromEntries(PREPARATIONS.map((p) => [p, has[p] ? 'ready' : scene.skip?.includes(p) ? 'not_needed' : 'missing'])) as Record<Preparation, 'ready' | 'missing' | 'not_needed'>;
 }
 /** The state follows from what the scene holds; nobody sets it by hand. */

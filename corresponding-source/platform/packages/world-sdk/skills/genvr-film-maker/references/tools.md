@@ -7,7 +7,7 @@ At the start of a live Studio session, resolve these names together if the clien
 ```text
 get_studio_capabilities list_studio_sessions select_studio_session inspect_studio
 studio_action get_capture list_capture_sessions
-user_avatar_library list_avatar_motions present_avatar avatar_voice
+film_worlds user_avatar_library list_avatar_motions present_avatar avatar_voice
 get_camera set_camera reset_camera capture_photo record_video
 get_design_guide get_avatar_guide
 ```
@@ -37,6 +37,32 @@ The matching film registry marks these commands as host-only (`lesson.check` onl
 ## Calling the editor
 
 All `studio_action` calls use `{place_id, session_id, operation:{kind:..., ...}}`. Poll `get_capture {place_id, job_id}` in the same client for a returned job until `done` or `failed`. For an editor command use `operation: {kind:"command", id:"scene.add", args:{name:"Hang time"}}`. For a supported batch use `operation: {kind:"batch", steps:[{id,args}], atomic:true}`. Check each ID and argument schema against the cached list. Use `inspect` to confirm the result and read generated IDs.
+
+## Worlds of a film
+
+A film or series made in 3D can hold several worlds of any look (Simple, Realistic, Voxel). The cast belongs to the film
+and goes into every world. Each scene is filmed in one world. This is the world menu at the top of Filming and in a scene's Place.
+
+Call the live tool `film_worlds { operation, ... }`:
+
+| Operation | What it does |
+|---|---|
+| `list` | the worlds of the film (id, title, look, size, which one is open, its scenes) and `mine`: the owner's own games that can be added |
+| `new { title?, style, size? }` | a new, empty world on flat ground; `style` blocky (Simple), realistic or voxel; `size` small (500 m) to max |
+| `add_mine { projects }` | copies of the owner's games, by project id from `mine`; the games stay as they are |
+| `open { world }` | save and go to that world. The Studio window connects again a moment later with a new session |
+| `scene { scene, world }` | the world a scene is filmed in |
+| `rename { world, title }` | the name of a world |
+| `remove { world }` | take out a world that is not open and that no scene uses. Its copy is lost: ask the owner first |
+
+1. `list` first. When a place of the story is missing, ask the owner: a new empty world, or one of their games.
+2. `new` or `add_mine`, then `scene` for every scene that happens there.
+3. `open` the scene's world, wait for the new session (`list_studio_sessions`) and run `inspect_studio` before building or filming.
+   Build it with the `genvr-world-builder` tools: they always work on the open world.
+4. A `record` with a `scene_id` whose world is not open is refused and names the world to open. Shots already filmed stay when a scene gets another world.
+
+Outside the Studio, a host may make the film with its worlds at once. In Girru that is `genvr_spaces` `create` with `made_in: 3d_world`
+and a look for a new world, or `worlds` for the owner's games.
 
 ## Session and library
 
@@ -146,8 +172,8 @@ Cast and script (`command`; read `film.cast`, `film.lines`, `film.languageStatus
 - `line.place { line, lang, start?, seconds? }`: an **approved** line becomes a draft cue of the next take (then `dialogue_voice`, `record`).
 
 Scenes and links (`command`; read `film.scenes`, `film.links` with `inspect`):
-- `scene.add { name, place?, when?, instructions?, who?: [{ cast, job }], spots?: [{ name, x, z }], sound?: { mode: 'world'|'own', ambience 0–100, steps 0–100 }, episode? }` → scene id;
-  `scene.set { scene, ...any of those }` (sound merges), `scene.move { scene, index }`, `scene.remove { scene, confirm }`.
+- `scene.add { name, world?, place?, when?, instructions?, who?: [{ cast, job }], spots?: [{ name, x, z }], sound?: { mode: 'world'|'own', ambience 0–100, steps 0–100 }, episode? }` → scene id;
+  `world` is an id from [`film_worlds`](#worlds-of-a-film). `scene.set { scene, ...any of those }` (sound merges), `scene.move { scene, index }`, `scene.remove { scene, confirm }`.
 - For new footage, [write and review the plan](#planned-shots) before recording. Use `scene.shot { scene, media, remove?, index? }` for actual scene membership. A video belongs to one scene. A new recording with `scene_id` joins it automatically.
 - Write exact cues with the scene's named spots: put `at` / `to` on the spot's x/z so the sheet shows the spot name.
 - `link.add { from: { media, at }, to: { media, at }, kind: continue|flashback|back|jump|loop, returnAt? (flashback: required), look: cut|blur|fade|old_film }`,

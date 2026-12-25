@@ -18,6 +18,8 @@ import { ConsolePanel, type LogEntry } from './console-panel';
 import { DeviceBar, type PreviewState } from './device-bar';
 import { allowedPanels, defaultLayout, movePanel, panelShown, type DockPanel, type StudioLayout } from './layout';
 import { DockWorkspace } from './dock-workspace';
+import { useFilmWorlds } from '../../lib/video-studio/film-worlds';
+import { OpenWorld } from './film/world-menu';
 import { ToolbarMenu } from './toolbar-menu';
 import { LibraryPanel } from './library-panel';
 import { AssistantPanel } from './assistant-panel';
@@ -206,6 +208,7 @@ export function StudioChrome({
   const rt = () => runtime.current;
   const host = useStudioHost();
   const filmWorkspace = tab === 'filming';
+  const filmWorldsHere = !!useFilmWorlds();
   // The Avatar tab is the character editor (CHAR-01): its own stage over the viewport, the world rests meanwhile.
   const character = useCharacterEditor();
   useEffect(() => avatarStudioBridge.register(character), [character]);
@@ -447,10 +450,12 @@ export function StudioChrome({
             <GenvrMark className="size-6" />
           </a>
         )}
-        <div className="min-w-0 max-w-48 flex-1">
+        {/* A narrow window has room for the world's name or the title; the host's own bar shows the title. */}
+        <div className={`min-w-0 max-w-48 flex-1 ${filmWorkspace && filmWorldsHere ? 'hidden lg:block' : ''}`}>
           <p className="truncate text-sm font-black">{title}</p>
           {saveText ? <p className="truncate text-[10px] font-semibold text-ink/50">{saveText}</p> : null}
         </div>
+        {filmWorkspace && !testing ? <OpenWorld filming={filming} /> : null}
         {testing ? null : (
           <nav
             role="tablist"

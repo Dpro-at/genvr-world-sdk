@@ -65,6 +65,7 @@ Example review message
 
 0. **Initialize once per session.** Use [Load once](references/tools.md#load-once) and the [discovery guide](references/discovery.md). Keep schemas available across shots.
 1. **Check the selected Studio.** Reuse `place_id` and `session_id` for every `studio_action`. Use `inspect_studio` for the current world, actor and camera.
+   A film can hold several worlds: use [`film_worlds`](references/tools.md#worlds-of-a-film) to list them, add one, open one and choose the world of each scene. Open a scene's world before you film it.
 2. **[Plan and review](#plan-and-review).** Fit each live take within the host's recording limit (up to 30 s here). A longer planned duration does not extend that limit.
 3. **Cast.** `user_avatar_library` `list` → `assign` the character to `self` (My avatar). Change the actor
    only before recording; recorded video keeps its actor.

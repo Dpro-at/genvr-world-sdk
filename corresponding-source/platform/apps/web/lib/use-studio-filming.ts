@@ -18,6 +18,7 @@ import { CORE_ANIMATIONS } from '@genvr/core-library';
 import { outputSizes, storyParts, type VideoShape } from '@genvr/film';
 import { SCENE_ACTOR, SCENE_FX_ACTIONS, ownerStateChanged, describe as describeFilm, filmSettings, filmingWaits, forExport, isHostOnly, languageStatus, sceneFxSteps, shakeOffset, subtitleLines, toSeconds, toSrt, toVtt, type FilmProject } from '@genvr/film';
 import { checkTakeLength, cueToSeconds, validateCues, type SceneCue } from './video-studio/model';
+import { filmWorlds } from './video-studio/film-worlds';
 import { sceneSelection } from './video-studio/scene-selection';
 
 /** One rig and frame stream shared by the studio panel and its optional MCP connection. */
@@ -139,6 +140,9 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     const s = latestStudio.current, result = s.run('scene.shot', { scene: sceneId, media });
     // A new take fills the scene's next planned shot, so the scene's state follows what is filmed.
     const next = s.film.project.scenes?.find((x) => x.id === sceneId)?.plan?.find((p) => !p.shot);
+    // What is filmed stays with its world: a scene without one now has the world it was filmed in.
+    const here = filmWorlds.current(), scene = s.film.project.scenes?.find((x) => x.id === sceneId);
+    if (result.ok && here && scene && !scene.world) s.run('scene.set', { scene: sceneId, world: here.id });
     if (result.ok && next) s.run('scene.plan.set', { scene: sceneId, plan: next.id, shot: media });
     if (!result.ok) report(`The shot was added, but not to the scene: ${result.reason}`);
   };

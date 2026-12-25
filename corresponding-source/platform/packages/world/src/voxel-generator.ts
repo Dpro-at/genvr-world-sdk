@@ -158,20 +158,15 @@ function surfaceHeight(x: number, z: number, seed: number, half: number): number
 }
 
 /** Ground height of block column (x, z) as the generator makes it (before roads). */
-export const generatedHeight = (seed: number, half: number, x: number, z: number) =>
-  surfaceHeight(x, z, seed, half);
+export const generatedHeight = (seed: number, half: number, x: number, z: number, generator: 1 | 2 = 1) =>
+  generator === 2 ? VOXEL_EDGE_HEIGHT : surfaceHeight(x, z, seed, half);
 
 /** Columns of chunk (cx, cz); block (x, z) covers x..x+1, z..z+1 in meters. */
-export function generateColumns(seed: number, half: number, cx: number, cz: number): VoxelColumns {
+export function generateColumns(seed: number, half: number, cx: number, cz: number, generator: 1 | 2 = 1): VoxelColumns {
   const size = VOXEL_CHUNK;
   const pad = size + 2;
   const x0 = cx * size;
   const z0 = cz * size;
-  // Heights with a one-block border for the steepness of the edge columns.
-  const heights = new Int16Array(pad * pad);
-  for (let pz = 0; pz < pad; pz += 1)
-    for (let px = 0; px < pad; px += 1)
-      heights[pz * pad + px] = surfaceHeight(x0 + px - 1, z0 + pz - 1, seed, half);
   const columns: VoxelColumns = {
     ground: new Int16Array(size * size),
     water: new Int16Array(size * size),
@@ -183,6 +178,19 @@ export function generateColumns(seed: number, half: number, cx: number, cz: numb
     holeHigh: new Int16Array(size * size),
     door: new Uint8Array(size * size),
   };
+  // Version 2: an empty place, one flat floor of light blocks to build on.
+  if (generator === 2) {
+    columns.ground.fill(VOXEL_EDGE_HEIGHT);
+    columns.water.fill(NO_WATER);
+    columns.top.fill(Block.paving);
+    columns.under.fill(Block.dirt);
+    return columns;
+  }
+  // Heights with a one-block border for the steepness of the edge columns.
+  const heights = new Int16Array(pad * pad);
+  for (let pz = 0; pz < pad; pz += 1)
+    for (let px = 0; px < pad; px += 1)
+      heights[pz * pad + px] = surfaceHeight(x0 + px - 1, z0 + pz - 1, seed, half);
   for (let lz = 0; lz < size; lz += 1)
     for (let lx = 0; lx < size; lx += 1) {
       const x = x0 + lx;

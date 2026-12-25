@@ -300,8 +300,8 @@ export type WorldSeed = z.infer<typeof WorldSeed>;
  */
 export const VoxelGround = z.object({
   seed: z.number().int().min(0).max(0x7fffffff),
-  /** Generator version; a new version never changes places made with an older one. */
-  generator: z.literal(1),
+  /** 1: hills, a lake and mountains; 2: flat, empty ground. A place keeps the version it was made with. */
+  generator: z.union([z.literal(1), z.literal(2)]),
 });
 export type VoxelGround = z.infer<typeof VoxelGround>;
 

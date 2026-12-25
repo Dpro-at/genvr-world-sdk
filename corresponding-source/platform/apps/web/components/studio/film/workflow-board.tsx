@@ -5,6 +5,7 @@ import { ArrowLeftRight, Bot, Check, ChevronDown, Clapperboard, Clock, Copy, Fil
 import { isSeries, partLabel, partWord, sceneLines, scenePreparation, sceneState, seasons, toSeconds, type DirectorRun, type FilmProject, type Scene, type SceneState } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { useStudioHost } from '../../../lib/studio-host';
+import { filmWorlds, useFilmWorlds } from '../../../lib/video-studio/film-worlds';
 import { sceneSelection, useSceneSelection } from '../../../lib/video-studio/scene-selection';
 import { atPointer, belowButton, openCharacter, type OpenMenu } from './cast-panel';
 import { castSelection } from './cast-selection';
@@ -131,14 +132,15 @@ function references(filming: StudioFilming, scenes: Scene[], chosen: Scene | und
 function SceneCard({ filming, scene, number, chosen, dim, open, menu, grab, drop, style }: { filming: StudioFilming; scene: Scene; number: number; chosen: boolean; dim: boolean; open: () => void; menu: (at: { x: number; y: number }) => void; grab: () => void; drop: () => void; style: React.CSSProperties }) {
   const project = filming.studio.project, cast = project.cast ?? [], state = sceneState(project, scene), ready = scenePreparation(project, scene), words = sceneText(scene), line = sceneLines(project, scene)[0];
   const media = scene.shots.map((m) => project.media.find((x) => x.id === m)).find((m) => m?.kind === 'video'), takes = scene.shots.reduce((n, m) => n + 1 + (project.media.find((x) => x.id === m)?.takes?.length ?? 0), 0) - Math.max(0, scene.shots.length - 1);
-  const done = PREPARED.filter((p) => ready[p.id] !== 'missing').length;
+  const done = PREPARED.filter((p) => ready[p.id] !== 'missing').length, world = useFilmWorlds()?.list.find((w) => w.id === scene.world);
   return <article aria-label={`Scene ${number}: ${scene.name}, ${STATES[state].name}`} draggable onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-genvr-scene', scene.id); grab(); }} onDragOver={(e) => { if (e.dataTransfer.types.includes('text/x-genvr-scene')) e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); drop(); }}
     onContextMenu={(e) => menu(atPointer(e))} data-scene-card={scene.id} className={`absolute flex flex-col rounded-xl border p-2 text-left transition-opacity ${chosen ? '' : 'border-ink/10 bg-surface hover:border-ink/25'}`}
     style={{ ...style, width: CARD_W, height: CARD_H, opacity: dim ? 0.3 : 1, ...(chosen ? { borderColor: BLUE, boxShadow: `0 0 0 1px ${BLUE}`, background: `color-mix(in srgb, ${BLUE} 18%, rgb(var(--surface-rgb, 24 26 31)))` } : {}) }}>
     <button type="button" aria-pressed={chosen} aria-label={`Open scene ${number}: ${scene.name}`} title="Click = open · drag = change the order · right-click = more" onClick={open} className="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500" />
     <div className="flex items-center gap-2"><b className="flex h-[18px] min-w-[18px] items-center justify-center rounded bg-ink px-1 text-[10px] text-paper">{number}</b><b className="min-w-0 flex-1 truncate text-xs">{scene.name}</b>
       <button type="button" className={`${icon} relative z-10 size-6`} aria-label={`More for ${scene.name}`} title="More (same as right-click)" aria-haspopup="menu" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => menu(belowButton(e))}><MoreHorizontal className="size-4" /></button></div>
-    {media ? <><div className="pointer-events-none relative mt-1.5 h-[99px] shrink-0 overflow-hidden rounded-lg"><Still media={media} blob={blobOf(filming, media.asset)} className="h-full w-full" />
+    {world ? <span title="World of this scene" className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-ink/70"><MapPin className="size-3 shrink-0" /><span dir="auto" className="truncate">{world.title}</span></span> : null}
+    {media ? <><div className={`pointer-events-none relative mt-1.5 ${world ? 'h-[82px]' : 'h-[99px]'} shrink-0 overflow-hidden rounded-lg`}><Still media={media} blob={blobOf(filming, media.asset)} className="h-full w-full" />
         {state === 'filmed' ? <span className="absolute left-1/2 top-1/2 flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white"><Play className="size-3 fill-current" /></span> : null}
         <span className="absolute bottom-1 right-1 flex items-center gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white"><Copy className="size-2.5" />{takes} take{takes === 1 ? '' : 's'}</span></div>
         <p dir="auto" className="mt-1.5 truncate text-[11px] text-ink/85">{words || 'No text yet'}</p></>
@@ -171,7 +173,7 @@ export function WorkflowBoard({ filming, setMode }: { filming: StudioFilming; se
   const place = (i: number) => ({ left: LEFT + (i % cols) * (CARD_W + GAP_X), top: TOP + Math.floor(i / cols) * (CARD_H + GAP_Y) });
   const wide = LEFT * 2 + cols * (CARD_W + GAP_X) - GAP_X, refs = references(filming, scenes, chosen, wide, TOP + rows * (CARD_H + GAP_Y) + 8), height = (refs.groups.length ? refs.bottom : TOP + rows * (CARD_H + GAP_Y)) + 90;
   const width = Math.max(wide, ...refs.groups.map((g) => g.x + g.w + LEFT));
-  const q = query.trim().toLowerCase(), matches = (s: Scene) => (state === 'all' || sceneState(project, s) === state) && (!q || [s.name, s.instructions, s.place, ...s.who.map((w) => (project.cast ?? []).find((c) => c.id === w.cast)?.name ?? ''), ...sceneLines(project, s).flatMap((l) => Object.values(l.text))].some((t) => t.toLowerCase().includes(q)));
+  const q = query.trim().toLowerCase(), matches = (s: Scene) => (state === 'all' || sceneState(project, s) === state) && (!q || [s.name, s.instructions, s.place, filmWorlds.of(s)?.title ?? '', ...s.who.map((w) => (project.cast ?? []).find((c) => c.id === w.cast)?.name ?? ''), ...sceneLines(project, s).flatMap((l) => Object.values(l.text))].some((t) => t.toLowerCase().includes(q)));
   const threads = Array.from({ length: Math.max(0, total - 1) }, (_, i) => { const a = place(i), b = place(i + 1);
     return a.top === b.top ? `M${a.left + CARD_W} ${a.top + CARD_H / 2} H${b.left}` : `M${a.left + CARD_W / 2} ${a.top + CARD_H} V${b.top - GAP_Y / 2} H${b.left + CARD_W / 2} V${b.top}`; });
   const used = chosen ? refs.groups.flatMap((g) => g.items.filter((i) => i.used).map((i) => ({ x: i.x + i.w / 2, y: g.y }))) : [], at = chosen ? place(scenes.indexOf(chosen)) : null, bus = refs.groups.length ? Math.min(...refs.groups.map((g) => g.y)) - 7 : 0;

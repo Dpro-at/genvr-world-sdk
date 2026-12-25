@@ -267,6 +267,8 @@ export const Scene = z.object({
   plan: z.array(PlannedShot).max(50).optional(),
   /** Preparations this scene does not need, e.g. no people and no voices in a landscape. */
   skip: z.array(z.enum(['text', 'cast', 'voices', 'place', 'camera'])).max(5).optional(),
+  /** The film's world this scene is filmed in; absent: the first world of the film. The project holds the worlds. */
+  world: z.string().min(1).max(64).optional(),
 }).strict();
 export type Scene = z.infer<typeof Scene>;
 /**

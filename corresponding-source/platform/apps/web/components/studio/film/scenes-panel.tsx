@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, Camera, ChevronDown, ChevronRight, Clapperboard, Copy, Film, Info, Layers, MapPin, MoreHorizontal, Plus, TextCursorInput, Trash2, Users, Volume2, Workflow, X } from 'lucide-react';
+import { SceneWorld } from './world-menu';
+import { goToSceneWorld } from '../../../lib/video-studio/film-worlds';
 import { filmSettings, isSeries, partLabel, partWord, sceneLines, sceneState, seasons, toSeconds, type Episode, type FilmProject, type Scene } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { sceneSelection, useChosenEpisode, useSceneSelection, useWorkflowOpen } from '../../../lib/video-studio/scene-selection';
@@ -67,7 +69,7 @@ export function sceneMenuItems(filming: StudioFilming, scene: Scene): MenuItem[]
     { label: 'Rename', icon: TextCursorInput, keys: 'F2', run: () => openSceneSheet(scene.id, { focus: 'name' }) },
     'divider',
     { label: 'Go to first shot', icon: ArrowRight, disabled: !scene.shots.length, why: 'This scene has no shots yet', run: () => goToFirstShot(filming, scene) },
-    { label: 'Record a new shot here', icon: Camera, disabled: off, why: wait, run: () => { castSelection.set(null); sceneSelection.set(scene.id); sceneSelection.setWorkflow(false); studio.setWorkspace('shoot'); } },
+    { label: 'Record a new shot here', icon: Camera, disabled: off, why: wait, run: () => { castSelection.set(null); sceneSelection.set(scene.id); sceneSelection.setWorkflow(false); studio.setWorkspace('shoot'); goToSceneWorld(scene, {}, studio.setMessage); } },
     { label: 'Scene sound ▸', icon: Volume2, run: () => openSceneSheet(scene.id, { tab: 'sound' }) },
     'divider',
     { label: 'Duplicate', icon: Copy, keys: '⌘D', disabled: off, why: wait, run: () => duplicateScene(filming, scene) },
@@ -223,6 +225,7 @@ export function SceneInspector({ filming }: { filming: StudioFilming }) {
         <label className="text-xs text-ink/60">Place<input aria-label="Scene place" className={input} maxLength={120} defaultValue={scene.place} key={scene.id + 'pl'} onBlur={(e) => { if (e.target.value !== scene.place) set({ place: e.target.value }); }} /></label>
         <label className="text-xs text-ink/60">When<input aria-label="Scene time" className={input} maxLength={60} placeholder="night · light rain" defaultValue={scene.when} key={scene.id + 'wh'} onBlur={(e) => { if (e.target.value !== scene.when) set({ when: e.target.value }); }} /></label>
       </div>
+      <SceneWorld filming={filming} scene={scene} />
       {project.episodes?.length ? <div className="flex items-center gap-2 text-xs text-ink/60"><DragNumber label={partWord(project)} value={scene.episode} min={1} max={Math.max(1, project.episodes?.length ?? 1)} step={1} width="w-28" disabled={off} commit={(episode) => set({ episode })} />
         <span>{project.episodes?.[scene.episode - 1]?.title ?? ''}</span></div> : null}
       <label className="block text-xs text-ink/60"><span className="flex items-center gap-1.5">Director's instructions<Help text="Agents read these before they write lines or set moves for this scene." /></span>

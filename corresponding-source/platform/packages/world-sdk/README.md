@@ -13,6 +13,10 @@ the included asset credits describe their separate licenses. This preview uses t
 authoring tools and existing website Studio components. `genvr-world-demo` remains the legacy simplified
 example on3028; `genvr-studio` is the creation/building/filming application.
 
+## Films with several worlds
+
+A film or series can be made in a 3D world or from pictures. `createWork(input, sources?)` takes `world: { style, sizeTier }` for a new, empty world, or `worlds: [projectId, …]` with those projects as `sources` for copies of the owner's own worlds. In Filming the open world's name is at the top; its menu opens another world, makes a new one or copies in more. Every scene can name its world. Agents use the live tool `film_worlds`. A host's `storage.list()` may give `kind` and `style` for each project, so the Studio can show them. Projects without these fields open as before.
+
 ## What's new in 0.3.0-preview.26
 
 Choose Games or Films when creating a project. Embedded hosts can set `showCreateFlow` for new projects while keeping their own project library.

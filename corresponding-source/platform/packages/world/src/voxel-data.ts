@@ -227,7 +227,7 @@ export class VoxelData {
     const k = key(cx, cz);
     let columns = this.#columns.get(k);
     if (!columns) {
-      columns = generateColumns(this.settings.seed, this.half, cx, cz);
+      columns = generateColumns(this.settings.seed, this.half, cx, cz, this.settings.generator);
       const plans = [...this.#roads.values()]
         .map(({ plan }) => plan)
         .filter(({ bounds }) => this.#touches(bounds, cx, cz));
@@ -266,7 +266,7 @@ export class VoxelData {
       if (existing?.signature === signature) continue;
       if (existing) touched.push(existing.plan);
       const plan = planVoxelRoad(road, (x, z) =>
-        generatedHeight(this.settings.seed, this.half, Math.floor(x), Math.floor(z)),
+        generatedHeight(this.settings.seed, this.half, Math.floor(x), Math.floor(z), this.settings.generator),
       );
       this.#roads.set(road.id, { signature, plan });
       touched.push(plan);
@@ -297,7 +297,7 @@ export class VoxelData {
       const existing = this.#walls.get(wall.id);
       if (existing?.signature === signature) continue;
       if (existing) touched.push(existing.plan);
-      const plan = planVoxelWall(wall, (x, z) => generatedHeight(this.settings.seed, this.half, x, z));
+      const plan = planVoxelWall(wall, (x, z) => generatedHeight(this.settings.seed, this.half, x, z, this.settings.generator));
       this.#walls.set(wall.id, { signature, plan });
       touched.push(plan);
     }
@@ -620,7 +620,7 @@ export class VoxelData {
     if (!stamped) return true;
     let generated = this.#generated.get(k);
     if (!generated) {
-      generated = generateColumns(this.settings.seed, this.half, cx, cz);
+      generated = generateColumns(this.settings.seed, this.half, cx, cz, this.settings.generator);
       this.#generated.set(k, generated);
     }
     const i = lz * VOXEL_CHUNK + lx;

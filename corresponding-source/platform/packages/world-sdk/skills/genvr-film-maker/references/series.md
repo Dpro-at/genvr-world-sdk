@@ -8,7 +8,7 @@ episode or chapter is a sequence of scenes; a scene is one or more shots (takes)
 - Read the episode outline and existing scenes. For each new shot, [save the plan](tools.md#planned-shots) with the action, camera and duration. Show the ordered episode plan, cast, dialogue by language and total time in chat. Wait for approval before making new media.
 - Keep a **cast sheet** for the series: each character's library ID, saved voice ID per language and
   usual expressions, so every episode sounds and looks the same. Assign the same IDs every time.
-- Reuse the same world (or a copy) for recurring places; Build and Filming share the live world.
+- Keep one world per recurring place and give each scene its world with [`film_worlds`](tools.md#worlds-of-a-film); Build and Filming share the open world.
 
 ## Building an episode
 

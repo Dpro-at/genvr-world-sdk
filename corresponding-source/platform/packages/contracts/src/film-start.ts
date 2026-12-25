@@ -42,6 +42,9 @@ export type StoryPartSeconds = z.infer<typeof StoryPartSeconds>;
 export const WORK_LIMITS = { /** One chapter of a long film. */ chapterSeconds: 600, /** One timeline: an episode, or a film without chapters. */ partSeconds: 3600,
   /** A whole film. */ filmSeconds: 4 * 3600, seasons: 10, /** In one season, when it is planned. */ seasonEpisodes: 50, /** In all seasons together. */ episodes: 200 } as const;
 
+/** The worlds one film or series can hold, all saved in its project. */
+export const FILM_WORLD_LIMIT = 12;
+
 /** The languages a film can have captions in; `voice`: a free voice can speak it, others need a character's own voice. */
 export const FILM_LANGUAGES = [
   { code: 'en', voice: true }, { code: 'ar', voice: true }, { code: 'de', voice: true }, { code: 'fr', voice: true }, { code: 'es', voice: true },

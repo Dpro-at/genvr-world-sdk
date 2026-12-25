@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AlignLeft, ArrowDown, ArrowUp, Bot, Camera, Check, CircleDot, Copy, Film, ListChecks, MapPin, MessageSquare, Music, PenLine, Plus, Trash2, Users, X, type LucideIcon } from 'lucide-react';
+import { SceneWorld } from './world-menu';
 import { partLabel, sceneLines, scenePreparation, sceneSeconds, sceneState, toSeconds, type PlannedShot, type Scene } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { DragNumber } from './drag-number';
@@ -76,7 +77,7 @@ export function ScenePage({ filming, scene, improve, details, close }: { filming
           <button type="button" className={`${icon} opacity-0 focus:opacity-100 group-hover:opacity-100`} aria-label="Take out of scene" title="Take out of scene" disabled={off} onClick={() => set({ who: scene.who.filter((_, j) => j !== i) })}><X className="size-3.5" /></button></div>)}
         {!scene.who.length ? <p className="text-xs text-ink/50">Nobody yet.</p> : null}</Part>
       <div className="grid grid-cols-2">
-        <Part icon={MapPin} title="Place"><input aria-label="Place" dir="auto" maxLength={120} placeholder="Where?" className={`${field} -ml-1.5`} defaultValue={scene.place} key={scene.id + 'p' + scene.place} disabled={off} onBlur={(e) => { if (e.target.value !== scene.place) set({ place: e.target.value }); }} />
+        <Part icon={MapPin} title="Place"><SceneWorld filming={filming} scene={scene} className="mb-1" /><input aria-label="Place" dir="auto" maxLength={120} placeholder="Where?" className={`${field} -ml-1.5`} defaultValue={scene.place} key={scene.id + 'p' + scene.place} disabled={off} onBlur={(e) => { if (e.target.value !== scene.place) set({ place: e.target.value }); }} />
           <input aria-label="When" dir="auto" maxLength={60} placeholder="night, light rain" className={`${field} -ml-1.5`} defaultValue={scene.when} key={scene.id + 'w' + scene.when} disabled={off} onBlur={(e) => { if (e.target.value !== scene.when) set({ when: e.target.value }); }} /></Part>
         <Part icon={Music} title="Sound"><button type="button" className={`${field} -ml-1.5 text-left`} title="Change the sound of this scene" onClick={details}>{scene.sound.mode === 'own' ? `Its own: nature ${scene.sound.ambience}, steps ${scene.sound.steps}` : 'Same as the world'}</button></Part></div>
       <Part icon={Camera} title={`Shots${length.filmed ? ` · ${clock(length.filmed)} filmed` : ''}${length.planned ? ` · ${clock(length.planned)} planned` : ''}`} action={<button type="button" className={icon} aria-label="Plan a shot" title="Plan a shot" disabled={off} onClick={() => run('scene.plan.add', { scene: scene.id, name: `Shot ${plan.length + 1}`, seconds: 5 })}><Plus className="size-3.5" /></button>}>

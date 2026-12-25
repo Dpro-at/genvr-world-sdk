@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AlignLeft, Camera, Check, CircleDot, Film, Layers, Lightbulb, MapPin, Mic, Users, type LucideIcon } from 'lucide-react';
 import { filmSettings, openPart, partLabel, sceneSeconds, sceneState, timelineLength, timelineOf, toSeconds, type CastMember, type Episode, type FilmProject, type Media, type Preparation, type Scene, type SceneState } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
+import { goToSceneWorld } from '../../../lib/video-studio/film-worlds';
 import { sceneSelection } from '../../../lib/video-studio/scene-selection';
 import { stillOf, useJob } from '../../../lib/video-studio/thumbs';
 
@@ -72,9 +73,11 @@ export function useBlobUrl(blob: Blob | undefined): string | null {
 
 /**
  * Film this scene: the Studio goes to its camera with this scene chosen, the length of the next planned shot and, for the
- * first shot, the approved lines as cues. The take joins the scene and fills that planned shot.
+ * first shot, the approved lines as cues. The take joins the scene and fills that planned shot. A scene of another world
+ * opens that world first.
  */
 export function filmScene(filming: StudioFilming, scene: Scene) {
+  if (goToSceneWorld(scene, { scene: scene.id }, filming.studio.setMessage)) return;
   const studio = filming.studio, next = (scene.plan ?? []).find((p) => !p.shot), lang = mainLanguage(studio.project);
   const seconds = Math.max(1, Math.min(30, Math.round(next?.seconds ?? filming.output.seconds)));
   if (!scene.shots.length && !studio.plan.length) {
@@ -89,6 +92,7 @@ export function filmScene(filming: StudioFilming, scene: Scene) {
 export function filmAgain(filming: StudioFilming, mediaId: string) {
   const studio = filming.studio, media = studio.project.media.find((m) => m.id === mediaId), clip = studio.project.tracks.flatMap((t) => t.clips).find((c) => c.type === 'media' && c.media === mediaId);
   if (!media || !clip) { studio.setMessage('Place this shot on the timeline first (Shots tab), then film it again.'); return; }
+  if (goToSceneWorld(studio.project.scenes?.find((s) => s.shots.includes(mediaId)), { again: mediaId }, studio.setMessage)) return;
   sceneSelection.set(null); sceneSelection.setShot(null); sceneSelection.setWorkflow(false);
   studio.setWorkspace('shoot'); studio.setPreviewing(false); studio.select(clip.id); studio.setPlayhead(toSeconds(clip.start)); sceneSelection.setAgain(clip.id);
   filming.setOutput({ ...filming.output, seconds: Math.max(1, Math.min(30, Math.round(toSeconds(media.duration)))) }); if (media.camera) filming.apply(media.camera);

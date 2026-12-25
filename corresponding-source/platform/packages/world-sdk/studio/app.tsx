@@ -22,7 +22,7 @@ import { MoveKeys } from '../../../apps/web/components/move-keys';
 import { UserAvatarSession } from './user-avatar-session';
 import { DeleteConfirm, UserAvatarPanel } from './user-avatar-panel';
 import { DeleteConfirmGate, FALLBACK_BODY_NAME, deletable, deleteFromLibrary, deletePlan } from './user-avatar-delete';
-import { DEFAULT_AVATAR_LOOK, DEFAULT_CHARACTER_RECIPE, readCharacterRecipe, recipeLook, FilmCamera, FilmStudioOperation, type AvatarLook, type BodyId } from '@genvr/contracts';
+import { FILM_WORLD_LIMIT, DEFAULT_AVATAR_LOOK, DEFAULT_CHARACTER_RECIPE, readCharacterRecipe, recipeLook, FilmCamera, FilmStudioOperation, type AvatarLook, type BodyId } from '@genvr/contracts';
 import type { CharacterStage } from '@genvr/runtime/character';
 import { PresentationControls } from './presentation/controls';
 import { AvatarPresentation, type AvatarPresentationOptions } from '../src/avatar-presentation';
@@ -56,6 +56,10 @@ import { browserStudioStorage, createLabProject, myLabId, createStudioProject, i
 import { syncStudioAgents, type StudioAgent } from '../src/studio-agents';
 import type { StoreEntry } from '../../../apps/web/lib/store-items';
 import { StudioSaveQueue, flushStudioClose } from '../src/studio-save';
+import { FilmWorldsArgs, addFilmWorlds, filmWorlds as worldsIn, newFilmWorld, openFilmWorld, removeFilmWorld, renameFilmWorld } from '../src/film-worlds';
+import { filmWorlds, type AfterWorld, type FilmWorldsHost, type MyWorld } from '../../../apps/web/lib/video-studio/film-worlds';
+import { filmAgain, filmScene } from '../../../apps/web/components/studio/film/scene-work';
+import type { StyleId } from '../../../apps/web/lib/styles';
 
 export interface StudioOptions { sharing?: StudioSharing; /** Board M14: publishes shared lab motions to the GenVR community; without it a share is a local preview. */ motionSharing?: MotionSharePublisher; filmExample?: string | false; /** Board FL3: folder of the film looks' example films (`<look id>.genvrfilm`); false = start looks empty. Default `/film-looks/`. */ filmLookExamples?: string | false; liveBridge?: LiveStudioOptions; motionLibrary?: AvatarMotionLibrary; userLibrary?: false | { scope: string; storage?: UserAvatarStorage }; presentation?: AvatarPresentationOptions; storage?: StudioStorage; model?: ChatModel; forceWebGL?: boolean; initialProjectId?: string; agents?: (projectId: string) => Promise<StudioAgent[]>; catalog?: { list(): Promise<StoreEntry[]>; asset(id: string): Promise<StudioProject['assets'][number]> };
   /** Board W1: told which world is open (on open, tab change, rename), so a host's own chat knows the place. */
@@ -90,7 +94,10 @@ const download = (project: StudioProject) => {
 };
 
 type BeforeClose = { current: () => Promise<boolean> };
-function Editor({ initial, storage, options, leave, openOther, beforeClose, startFilming = false }: { initial: StudioProject; storage: StudioStorage; options: MountedOptions; leave: () => void; /** Open another project (the Lab tab of a world opens a lab project; null = a new one). */ openOther?: (id: string | null) => Promise<void>; beforeClose: BeforeClose; /** Board FL3: a film started from Pick a style › Films opens on Filming. */ startFilming?: boolean }) {
+/** What was asked for in another world of the film; done as soon as that world is open. */
+let afterWorld: ({ project: string } & AfterWorld) | null = null;
+
+function Editor({ initial, storage, options, leave, openOther, showWorld, beforeClose, startFilming = false }: { initial: StudioProject; storage: StudioStorage; options: MountedOptions; leave: () => void; /** Open another project (the Lab tab of a world opens a lab project; null = a new one). */ openOther?: (id: string | null) => Promise<void>; /** The same film with another of its worlds open: the editor starts again in it. */ showWorld: (project: StudioProject) => void; beforeClose: BeforeClose; /** Board FL3: a film started from Pick a style › Films opens on Filming. */ startFilming?: boolean }) {
   const container = useRef<HTMLDivElement>(null), runtime = useRef<GenvrRuntime | null>(null);
   const characterFingerprint = useRef('');
   const speechPlayback = useRef<AvatarSpeechPlayback|null>(null);
@@ -270,7 +277,7 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose, star
     const filmInfo = { look: filmLook, seconds: filmSeconds, episodes: filmEpisodes };
     if (now.kind !== filmKind || JSON.stringify(now.filmInfo) !== JSON.stringify(filmInfo)) updateMetadata({ ...now, kind: filmKind, filmInfo });
   }, [filmKind, filmLook, filmSeconds, filmEpisodes]);
-  const snapshot = () => readStudioProject({ ...project.current, ...(runtime.current?.snapshot() ?? {}) });
+  const snapshot = () => readStudioProject({ ...project.current, ...(runtime.current?.snapshot() ?? {}) }, { otherWorldsChecked: true });
   const save = async (): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current); timer.current = null;
     try {
@@ -421,8 +428,10 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose, star
     }
     // How the open place is played (Place settings); saved with the project like a change on the page.
     if (tool === 'place_play') { const { play, changed: moved } = placePlay(project.current.play, raw); if (moved) updateMetadata({ ...project.current, play }); return { play, saved: moved }; }
+    // The worlds of the open film, like the world menu at the top of Filming.
+    if (tool === 'film_worlds') return runFilmWorlds(raw);
     if(tool==='share_studio')return shareStudio(TOOL_ARGS.share_studio.parse(raw));
-    if (tool === 'inspect_studio') return { availableWorlds:await storage.list(), projectId: initial.id, world: { style: runtime.current.world.style.base, kind: runtime.current.world.terrain.world?.kind ?? 'empty', seed: runtime.current.world.terrain.world?.seed, spawn: runtime.current.world.spawn, itemCount: runtime.current.world.instances.length }, ...(args.include_checks === true ? { checks: runtime.current.checkWorld() } : {}), workspace: tab, lighting: runtime.current.world.environment.lighting ?? [], speech:speechPlayback.current?.snapshot(), avatar: liveStage.current?.info ?? presentationStage.current?.info ?? runtime.current.avatarState, camera: latestFilm.current.camera, spot: latestFilm.current.avatarSpot(), actorPosition: runtime.current.localPlayer, expressionSupported: liveStage.current?.info.expressionSupported ?? runtime.current.supportsAvatarExpression('self'), plan: latestFilm.current.studio.plan, avatarLive: presentation.snapshot().display, presentation: presentation.snapshot().lastAction };
+    if (tool === 'inspect_studio') return { availableWorlds:await storage.list(), projectId: initial.id, ...(project.current.kind === 'film' || project.current.kind === 'series' ? { filmWorlds: worldsIn(project.current) } : {}), world: { style: runtime.current.world.style.base, kind: runtime.current.world.terrain.world?.kind ?? 'empty', seed: runtime.current.world.terrain.world?.seed, spawn: runtime.current.world.spawn, itemCount: runtime.current.world.instances.length }, ...(args.include_checks === true ? { checks: runtime.current.checkWorld() } : {}), workspace: tab, lighting: runtime.current.world.environment.lighting ?? [], speech:speechPlayback.current?.snapshot(), avatar: liveStage.current?.info ?? presentationStage.current?.info ?? runtime.current.avatarState, camera: latestFilm.current.camera, spot: latestFilm.current.avatarSpot(), actorPosition: runtime.current.localPlayer, expressionSupported: liveStage.current?.info.expressionSupported ?? runtime.current.supportsAvatarExpression('self'), plan: latestFilm.current.studio.plan, avatarLive: presentation.snapshot().display, presentation: presentation.snapshot().lastAction };
     if (tool === 'present_avatar') { const { event } = TOOL_ARGS.present_avatar.parse(raw); if(event.kind==='display'&&event.worldId&&event.worldId!==initial.id)await storage.read(event.worldId); const error = presentation.execute(event); if (error) throw new Error(error); return { executed: true, event: event.kind }; }
     // AV-01: the Avatar tab's character (body, shape, muscle, fat, face, colours, view mode, expression, save).
     if (tool === 'avatar_studio') { setTab('avatar'); await new Promise(resolve => setTimeout(resolve, 0)); return runAvatarStudio(TOOL_ARGS.avatar_studio.parse(raw)); }
@@ -442,8 +451,10 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose, star
     if (tool === 'set_camera') { latestFilm.current.apply(FilmCamera.parse(args.camera)); return { camera: FilmCamera.parse(args.camera) }; }
     if (tool === 'reset_camera') { latestFilm.current.reset(); return { camera: null }; }
     if (tool === 'studio_action' || tool === 'capture_photo') {
+      const operation = tool === 'studio_action' ? FilmStudioOperation.parse(args.operation) : undefined;
+      if (operation && (project.current.kind === 'film' || project.current.kind === 'series')) checkFilmWorld(operation);
       setTab('filming');
-      const blob = tool === 'capture_photo' ? await latestFilm.current.capturePhoto(args.settings ?? {}, AbortSignal.any([signal, AbortSignal.timeout(20000)])) : await latestFilm.current.handleStudio(FilmStudioOperation.parse(args.operation), AbortSignal.any([signal, AbortSignal.timeout(60000)]));
+      const blob = tool === 'capture_photo' ? await latestFilm.current.capturePhoto(args.settings ?? {}, AbortSignal.any([signal, AbortSignal.timeout(20000)])) : await latestFilm.current.handleStudio(operation!, AbortSignal.any([signal, AbortSignal.timeout(60000)]));
       if (blob.type === 'application/json') return JSON.parse(await blob.text());
       if (blob.size > 8 * 1024 * 1024) throw new Error('Live capture exceeds 8 MB. Export it from Studio instead.');
       return { mime: blob.type, data: await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]!); reader.onerror = () => reject(new Error('Capture could not be read.')); reader.readAsDataURL(blob); }) };
@@ -474,6 +485,68 @@ function Editor({ initial, storage, options, leave, openOther, beforeClose, star
   const [labProjects] = useState(() => openOther ? { openMine: async () => { if (await flush()) await openOther(myLabId(await storage.list())); } } : undefined);
   const test = (value: boolean) => { if (value) runtime.current?.setTool(null); setTesting(value); };
   const updateMetadata = (next: StudioProject) => { project.current = next; setMetadata(next); changed(); };
+  // The worlds of a film (board G22): the open one is this editor's; another one starts the editor again in it.
+  const openWorld = async (id: string, then: AfterWorld = {}) => {
+    if (worldsIn(project.current).some(w => w.id === id && w.current)) return;
+    if (latestFilm.current.isBusy() || latestFilm.current.studio.isRendering()) throw new Error('Wait for the studio to finish, then open another world.');
+    if (!(await flush())) throw new Error('This world could not be saved yet, so it stays open.');
+    const next = openFilmWorld(snapshot(), id);
+    await queue.current.write(() => storage.write(next)); dirty.current = false;
+    afterWorld = { project: initial.id, ...then };
+    try { localStorage.setItem('genvr-film-workspace', latestFilm.current.studio.workspace); } catch { /* Optional storage. */ }
+    showWorld(next);
+  };
+  const mine = async (): Promise<MyWorld[]> => (await storage.list()).filter(row => !row.lab && row.id !== initial.id && (!row.kind || row.kind === 'game')).map(row => ({ id: row.id, title: row.title, ...(row.style ? { style: row.style as StyleId } : {}) }));
+  const addMine = async (ids: string[]) => {
+    const allowed = new Set((await mine()).map(row => row.id));
+    if (!ids.length || ids.some(id => !allowed.has(id))) throw new Error('Choose from your own games.');
+    const made = addFilmWorlds(snapshot(), await Promise.all(ids.map(id => storage.read(id)))); updateMetadata(made.project); return made.added;
+  };
+  const makeWorld = (input: Parameters<typeof newFilmWorld>[1]) => { const made = newFilmWorld(snapshot(), input); updateMetadata(made.project); return made.added[0]!; };
+  const removeWorld = (id: string) => {
+    const used = (latestFilm.current.studio.project.scenes ?? []).filter(s => s.world === id);
+    if (used.length) throw new Error(`${used.length === 1 ? `The scene “${used[0]!.name}” is` : `${used.length} scenes are`} filmed in this world. Give them another world first.`);
+    updateMetadata(removeFilmWorld(snapshot(), id));
+  };
+  const isFilm = metadata.kind === 'film' || metadata.kind === 'series', worldList = isFilm ? JSON.stringify(worldsIn(metadata).map(w => ({ id: w.id, title: w.title, style: w.style, current: w.current }))) : '';
+  const worldActions = useRef<Omit<FilmWorldsHost, 'list'>>(null as never);
+  worldActions.current = { limit: FILM_WORLD_LIMIT, open: openWorld, create: async input => makeWorld(input), mine, addMine, rename: (id, title) => updateMetadata(renameFilmWorld(project.current, id, title)), remove: removeWorld };
+  useEffect(() => {
+    if (!ready || !worldList) return;
+    const now = () => worldActions.current;
+    filmWorlds.set({ list: JSON.parse(worldList), limit: FILM_WORLD_LIMIT, open: (id, then) => now().open(id, then), create: input => now().create(input), mine: () => now().mine(), addMine: ids => now().addMine(ids), rename: (id, title) => now().rename(id, title), remove: id => now().remove(id) });
+    return () => filmWorlds.set(null);
+  }, [ready, worldList]);
+  useEffect(() => {
+    if (!ready || !filming.studio.ready || !worldList || !afterWorld) return;
+    const then = afterWorld; afterWorld = null; if (then.project !== initial.id) return;
+    const scene = filming.studio.project.scenes?.find(s => s.id === then.scene);
+    if (scene) filmScene(filming, scene); else if (then.again) filmAgain(filming, then.again);
+  }, [ready, filming.studio.ready, worldList]);
+  const runFilmWorlds = async (raw: unknown) => {
+    const args = FilmWorldsArgs.parse(raw);
+    if (project.current.kind !== 'film' && project.current.kind !== 'series') throw new Error('Open a film or a series first. A game has one world.');
+    const answer = (extra: object = {}) => ({ ...extra, limit: FILM_WORLD_LIMIT, worlds: worldsIn(project.current).map(w => ({ ...w, scenes: (latestFilm.current.studio.project.scenes ?? []).filter(s => s.world === w.id).map(s => s.id) })) });
+    if (args.operation === 'list') return answer({ mine: await mine() });
+    if (args.operation === 'new') { const id = makeWorld({ ...(args.title ? { title: args.title } : {}), style: args.style, sizeTier: args.size }); return answer({ added: [id] }); }
+    if (args.operation === 'add_mine') return answer({ added: await addMine(args.projects) });
+    if (args.operation === 'rename') { updateMetadata(renameFilmWorld(project.current, args.world, args.title)); return answer(); }
+    if (!worldsIn(project.current).some(w => w.id === args.world)) throw new Error('This world is not in the film. Ask for the list first.');
+    if (args.operation === 'remove') { removeWorld(args.world); return answer(); }
+    if (args.operation === 'scene') { latestFilm.current.studio.must('scene.set', { scene: args.scene, world: args.world }); return answer(); }
+    if (worldsIn(project.current).some(w => w.id === args.world && w.current)) return answer({ open: args.world });
+    if (latestFilm.current.isBusy() || latestFilm.current.studio.isRendering()) throw new Error('Wait for the studio to finish, then open another world.');
+    // The answer leaves first: opening the other world connects this window again.
+    setTimeout(() => void openWorld(args.world).catch(error => setError(message(error))), 250);
+    return answer({ opening: args.world });
+  };
+  /** Steps an agent sends name real worlds, and a scene is recorded in its own world. */
+  const checkFilmWorld = (operation: FilmStudioOperation) => {
+    const list = worldsIn(project.current), steps = operation.kind === 'command' ? [operation] : operation.kind === 'batch' ? operation.steps : [];
+    for (const step of steps) if ((step.id === 'scene.add' || step.id === 'scene.set') && step.args.world !== undefined && !list.some(w => w.id === step.args.world)) throw new Error('This world is not in the film. See film_worlds.');
+    const scene = operation.kind === 'record' && operation.scene_id ? latestFilm.current.studio.project.scenes?.find(s => s.id === operation.scene_id) : undefined, world = scene && list.find(w => w.id === scene.world);
+    if (world && !world.current) throw new Error(`This scene is filmed in “${world.title}”. Open it first with film_worlds (operation open, world ${world.id}).`);
+  };
   return <StudioHostProvider value={{ platform: false,
     hostPicker: !!library?.choose,
     userAvatarControls: library ? (section, search, _onSelfBody, target) => { return <>{section === 'motions' ? <MadeMotionsPanel moves={madeMoves} /> : null}<UserAvatarPanel storage={library} section={section} search={search} agents={presentationAgents} assign={assignUserAvatar} play={playUserMotion} remove={id => deleteUserAvatar(id, 'owner')} deleted={lastDeleted} target={target} current={async who => { const body = project.current.avatarBodies?.[who]; return body ? `builtin:${body}` : await library.assignment(initial.id, who); }} /></>; } : undefined,
@@ -644,7 +717,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
     // Cancel opens the film without a lesson; the lesson can be planned later in Story.
     return <div className="min-h-dvh bg-paper text-ink"><NewLessonDialog look={lessonLook} startLanguages={lessonFor.film?.languages?.map(l => l.lang) ?? []} busy={planning} error={error} onPlan={setup => void plan(setup)} onCancel={() => void plan()} /></div>;
   }
-  return project && shown ? <Editor key={project.id} initial={shown} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id || project.kind === 'film' || project.kind === 'series'} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
+  return project && shown ? <Editor key={`${project.id}:${project.worlds?.current ?? ''}`} showWorld={setProject} initial={shown} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id || project.kind === 'film' || project.kind === 'series'} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
     openOther={async id => { if (id) { setProject(await storage.read(id)); return; } setProject(await makeLab()); }} /> : options.onHome && (!options.showCreateFlow || options.initialProjectId || options.openLab) ? <div className="min-h-dvh bg-paper text-ink">{error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}</div> : <div className="min-h-dvh bg-paper text-ink">
     <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-ink/10 bg-surface px-4 py-2">
       <strong>Genvr Studio</strong>

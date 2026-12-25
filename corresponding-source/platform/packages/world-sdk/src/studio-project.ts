@@ -1,9 +1,10 @@
 import { FILM_LOOKS } from '@genvr/film';
 import { z } from 'zod';
-import { AVAILABLE_WORLD_STYLES, FilmStart, type SizeTier, WorkKind, GameMadeMoves, LabProjectData, PlaySettings, WorldDocument, WorldPackage, SIZE_TIERS, WORLD_GENERATOR, supportsWorldStarter, defaultPlaySettings, type Style, type WorldSeed } from '@genvr/contracts';
+import { AVAILABLE_WORLD_STYLES, FILM_WORLD_LIMIT, FilmStart, type SizeTier, WorkKind, GameMadeMoves, LabProjectData, PlaySettings, WorldDocument, WorldPackage, SIZE_TIERS, WORLD_GENERATOR, supportsWorldStarter, defaultPlaySettings, type Style, type WorldSeed } from '@genvr/contracts';
 import { getCoreItem, getGround, groundRef, itemBoundsForStyle, itemFootprint, starterGroundMaterials } from '@genvr/core-library';
 import { applyCommand, createWorldState, decodeChunk, encodeTerrain, smallStarterCommands, starterWorldCommands, BLOCKS, VOXEL_CHUNK, VOXEL_LAYERS, type WorldState } from '@genvr/world';
 import { replayWorldPackage } from './session.js';
+import { FIRST_WORLD, addFilmWorlds } from './film-worlds.js';
 
 export const STUDIO_PROJECT_BYTES = 64 * 1024 * 1024;
 export const StudioProject = z.object({
@@ -23,6 +24,12 @@ export const StudioProject = z.object({
   film: FilmStart.optional(),
   /** What a host's list shows of the film without reading it: its look, length and number of episodes. */
   filmInfo: z.object({ look: z.string().max(40), seconds: z.number().int().min(0).max(720_000), episodes: z.number().int().min(0).max(1000) }).strict().optional(),
+  /**
+   * The worlds of a film, in order. `world` and `terrainChunks` of the project are always the open one, so its row
+   * holds only the name; the others wait here complete. Absent: one world. The files of items are shared in `assets`.
+   */
+  worlds: z.object({ current: z.string().min(1).max(64), list: z.array(z.object({ id: z.string().min(1).max(64), title: z.string().trim().min(1).max(120),
+    world: WorldDocument.optional(), terrainChunks: z.array(z.string().max(16 * 1024 * 1024)).max(4096).optional() }).strict()).min(1).max(FILM_WORLD_LIMIT) }).strict().optional(),
 }).strict();
 export type StudioProject = z.infer<typeof StudioProject>;
 
@@ -37,10 +44,28 @@ export function withEmptyGround(project: StudioProject): StudioProject {
 }
 
 /** Local snapshots never enter the platform's format-1 command-journal import API. */
-export function readStudioProject(input: unknown): StudioProject {
+export function readStudioProject(input: unknown, { otherWorldsChecked = false }: { /** A save of the open world: the film's other worlds were checked when they were read or added. */ otherWorldsChecked?: boolean } = {}): StudioProject {
   const text = typeof input === 'string' ? input : JSON.stringify(input);
-  if (new TextEncoder().encode(text).length > STUDIO_PROJECT_BYTES) throw new Error('Studio project exceeds 64 MB.');
+  if (new TextEncoder().encode(text).length > STUDIO_PROJECT_BYTES) throw new Error((input as Partial<StudioProject> | null)?.worlds ? 'The worlds of this film are larger than 64 MB together. Use fewer or smaller worlds.' : 'Studio project exceeds 64 MB.');
   const project = StudioProject.parse(JSON.parse(text));
+  const assets = new Set<string>();
+  for (const asset of project.assets) {
+    if (assets.has(asset.id) || getCoreItem(asset.id) || asset.id !== asset.manifest.id || new Set(asset.files.map(f => f.path)).size !== asset.files.length) throw new Error('Invalid local asset IDs or files.');
+    assets.add(asset.id);
+  }
+  checkWorld(project, assets);
+  if (project.worlds) {
+    const { current, list } = project.worlds;
+    if (project.kind !== 'film' && project.kind !== 'series') throw new Error('Only a film or a series can have several worlds.');
+    if (new Set(list.map(row => row.id)).size !== list.length || !list.some(row => row.id === current)
+      || list.some(row => (row.id === current) === Boolean(row.world) || (!row.world && row.terrainChunks))) throw new Error('The worlds of this film are not valid.');
+    if (!otherWorldsChecked) for (const row of list) if (row.world) checkWorld({ world: row.world, terrainChunks: row.terrainChunks ?? [] }, assets);
+  }
+  return project;
+}
+
+/** One world with its ground and items; throws when something does not fit. */
+function checkWorld(project: Pick<StudioProject, 'world' | 'terrainChunks'>, assets: ReadonlySet<string>): void {
   if (project.world.instances.length > 10000) throw new Error('Studio project exceeds 10000 items.');
   if (project.world.access.mode !== 'private') throw new Error('Local Studio projects must remain private.');
   const seen = new Set<string>();
@@ -70,11 +95,6 @@ export function readStudioProject(input: unknown): StudioProject {
       if (chunk.heights.length !== 1089 || chunk.soils.length !== 1089 || chunk.cover.length !== 1089 || !chunk.heights.every(n => Number.isFinite(n) && n >= -150 && n <= 450) || !chunk.soils.every(n => n < 16) || !chunk.cover.every(n => n < 4)) throw new Error('Invalid terrain chunk.');
     }
   }
-  const assets = new Set<string>();
-  for (const asset of project.assets) {
-    if (assets.has(asset.id) || getCoreItem(asset.id) || asset.id !== asset.manifest.id || new Set(asset.files.map(f => f.path)).size !== asset.files.length) throw new Error('Invalid local asset IDs or files.');
-    assets.add(asset.id);
-  }
   for (const instance of project.world.instances) {
     if (!getCoreItem(instance.itemId) && !assets.has(instance.itemId)) throw new Error(`Local asset is missing: ${instance.itemId}`);
   }
@@ -85,7 +105,6 @@ export function readStudioProject(input: unknown): StudioProject {
       if (!state.terrain.fieldSets.get(id)?.getTile(tx!, tz!)) throw new Error('Referenced terrain field page is missing.');
     }
   }
-  return project;
 }
 
 function fromState(state: WorldState, title: string, play = defaultPlaySettings(), assets: StudioProject['assets'] = []): StudioProject {
@@ -102,7 +121,7 @@ export function createStudioProject(style: Style, kind: WorldSeed['kind'] | 'emp
     style: baseplate ? { base: style, grass: { on: false, density: 1 }, snowLine: null, autoRock: false } : { base: style },
     sizeTier, access: { mode: 'private' }, environment: { sky: { preset: 'day' }, weather: { preset: 'clear' } },
     terrain: world ? { world, materials: starterGroundMaterials(world.kind) } : baseplate && ground ? { materials: { '0': groundRef(ground) } } : {},
-    ...(style === 'voxel' ? { voxels: { seed, generator: 1 } } : {}), spawn: { position: [0, 1, 0] },
+    ...(style === 'voxel' ? { voxels: { seed, generator: kind === 'empty' ? 2 : 1 } } : {}), spawn: { position: [0, 1, 0] },
   });
   const state = createWorldState(doc);
   if (state.voxels) state.doc.spawn.position = [0.5, state.voxels.surfaceHeight(0.5, 0.5) + 1, 0.5];
@@ -118,20 +137,38 @@ export function createStudioProject(style: Style, kind: WorldSeed['kind'] | 'emp
 }
 
 export { FILM_LOOKS };
+const StyleChoice = z.enum(AVAILABLE_WORLD_STYLES as [Style, ...Style[]]), SizeChoice = z.enum(Object.keys(SIZE_TIERS) as [SizeTier, ...SizeTier[]]);
+const FilmWork = { title: z.string().trim().min(1).max(120), film: FilmStart,
+  /** Made in a 3D world: a new, empty one … */
+  world: z.object({ style: StyleChoice, sizeTier: SizeChoice.default('small') }).strict().optional(),
+  /** … or copies of the maker's own worlds (project ids); the first one opens first. Neither: a film from pictures. */
+  worlds: z.array(z.string().uuid()).min(1).max(FILM_WORLD_LIMIT).refine(ids => new Set(ids).size === ids.length, 'Each world only once.').optional() };
 /** Everything a new work is made from: New game, New film and New series in a host, and the same choices for agents. */
 export const NewWork = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('game'), title: z.string().trim().min(1).max(120), style: z.enum(AVAILABLE_WORLD_STYLES as [Style, ...Style[]]),
-    starter: z.enum(['small', 'valley', 'island', 'plain', 'mountains', 'empty']).default('empty'), sizeTier: z.enum(Object.keys(SIZE_TIERS) as [SizeTier, ...SizeTier[]]).default('small'), play: PlaySettings.optional() }).strict(),
-  z.object({ kind: z.literal('film'), title: z.string().trim().min(1).max(120), film: FilmStart }).strict(),
-  z.object({ kind: z.literal('series'), title: z.string().trim().min(1).max(120), film: FilmStart }).strict(),
+  z.object({ kind: z.literal('game'), title: z.string().trim().min(1).max(120), style: StyleChoice,
+    starter: z.enum(['small', 'valley', 'island', 'plain', 'mountains', 'empty']).default('empty'), sizeTier: SizeChoice.default('small'), play: PlaySettings.optional() }).strict(),
+  z.object({ kind: z.literal('film'), ...FilmWork }).strict(),
+  z.object({ kind: z.literal('series'), ...FilmWork }).strict(),
 ]);
 export type NewWork = z.input<typeof NewWork>;
-/** Makes the project of a new work. A film or series gets a plain place; its film is prepared when it first opens. */
-export function createWork(input: NewWork): StudioProject {
+/**
+ * Makes the project of a new work. A film or series starts in a new empty world, in copies of the maker's worlds
+ * (`sources`: the projects named in `worlds`), or as a film from pictures; its film is prepared when it first opens.
+ */
+export function createWork(input: NewWork, sources: ReadonlyArray<StudioProject> = []): StudioProject {
   const work = NewWork.parse(input);
   if (work.kind !== 'game' && work.film.look && !FILM_LOOKS.some((look) => look.id === work.film.look)) throw new Error('This film look does not exist.');
   if (work.kind === 'game') return readStudioProject({ ...createStudioProject(work.style, work.starter, work.play, work.sizeTier), title: work.title, kind: 'game' });
-  return readStudioProject({ ...createStudioProject('blocky', 'empty'), title: work.title, kind: work.kind, film: work.film });
+  const { world, worlds } = work;
+  if (world && worlds) throw new Error('Choose a new world or your own worlds, not both.');
+  if ((world || worlds) && work.film.look) throw new Error('A film look is for a film from pictures. A film in a 3D world has the look of its world.');
+  const start = createStudioProject(world?.style ?? 'blocky', 'empty', undefined, world?.sizeTier);
+  if (!worlds) return readStudioProject({ ...start, title: work.title, kind: work.kind, film: work.film, ...(world ? { worlds: { current: FIRST_WORLD, list: [{ id: FIRST_WORLD, title: 'World 1' }] } } : {}) });
+  const [first, ...rest] = worlds.map(id => { const found = sources.find(row => row.id === id); if (!found) throw new Error('One of these worlds was not found.'); return found; });
+  if (first!.lab) throw new Error('A motion lab is not a world for a film.');
+  const film = readStudioProject({ ...start, title: work.title, kind: work.kind, film: work.film, assets: first!.assets, world: { ...first!.world, experienceId: start.world.experienceId },
+    terrainChunks: first!.terrainChunks, worlds: { current: FIRST_WORLD, list: [{ id: FIRST_WORLD, title: first!.title }] } });
+  return addFilmWorlds(film, rest).project;
 }
 
 /** A motion lab is its own project (Q-LAB-1): an empty flat world and the lab part; it never changes a real world. */
@@ -161,7 +198,7 @@ export function worldMadeMoves(project: Pick<StudioProject, 'madeMoves'>): NonNu
   return (project.madeMoves ?? []).filter(m => m.rights.shareable);
 }
 
-export interface StudioStorage { list(): Promise<Array<{ id: string; title: string; /** A motion lab project (MOTION-LAB), and how much work it holds (runs + versions + made motions). */ lab?: boolean; labWork?: number }>>; read(id: string): Promise<StudioProject>; write(project: StudioProject): Promise<void>; }
+export interface StudioStorage { list(): Promise<Array<{ id: string; title: string; /** A game, film or series, and the look of its world, for the lists that show them. */ kind?: WorkKind; style?: string; /** A motion lab project (MOTION-LAB), and how much work it holds (runs + versions + made motions). */ lab?: boolean; labWork?: number }>>; read(id: string): Promise<StudioProject>; write(project: StudioProject): Promise<void>; }
 
 /** One transaction per project; a failed save leaves the previous complete record intact. */
 export function browserStudioStorage(): StudioStorage {
@@ -177,8 +214,8 @@ export function browserStudioStorage(): StudioStorage {
     }); } finally { db.close(); }
   };
   return {
-    list: async () => (await transact('readonly', store => store.getAll())).map((p: StudioProject) => ({ id: p.id, title: p.title, ...(p.lab ? { lab: true, labWork: p.lab.runs.length + p.lab.versions.length + p.lab.motions.length } : {}) })),
+    list: async () => (await transact('readonly', store => store.getAll())).map((p: StudioProject) => ({ id: p.id, title: p.title, style: p.world.style.base, ...(p.kind ? { kind: p.kind } : {}), ...(p.lab ? { lab: true, labWork: p.lab.runs.length + p.lab.versions.length + p.lab.motions.length } : {}) })),
     read: async id => readStudioProject(await transact('readonly', store => store.get(id))),
-    write: async project => { const checked = readStudioProject(project); await transact('readwrite', store => store.put(checked)); },
+    write: async project => { const checked = readStudioProject(project, { otherWorldsChecked: true }); await transact('readwrite', store => store.put(checked)); },
   };
 }

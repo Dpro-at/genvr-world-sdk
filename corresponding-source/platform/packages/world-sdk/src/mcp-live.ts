@@ -3,12 +3,14 @@ import { resolve } from 'node:path';
 import { callLiveStudio } from './live-studio.js';
 import { FILMING_ARGS, type FilmingTool } from './mcp-filming.js';
 import { z } from 'zod';
+import { AVAILABLE_WORLD_STYLES, FILM_WORLD_LIMIT, SIZE_TIERS } from '@genvr/contracts';
 const Select = z.object({ session_id: z.string().uuid() }).strict();
 type StudioSession = { id: string; projectId: string; title: string; placeId: string; capabilities: Record<string, unknown> };
 export const LIVE_TOOLS = [
   { name: 'list_studio_sessions', description: 'List real connected local Studio sessions before choosing a live viewport.', inputSchema: { type: 'object' as const, properties: {}, additionalProperties: false } },
   { name: 'select_studio_session', description: 'Select an actual connected local Studio session. Required if multiple windows are connected.', inputSchema: { type: 'object' as const, properties: { session_id: { type: 'string', format: 'uuid' } }, required: ['session_id'], additionalProperties: false } },
   { name: 'place_play', description: 'How the open place is played, like Place settings in the live Studio: get, or set the view (free 3D or side 2D), the extra moves of a side place (double-jump, wall-jump, dash), the phone screen (landscape, portrait, any) and the devices it is made for (at least one). It is saved with the place.', inputSchema: { type: 'object' as const, properties: { operation: { type: 'string', enum: ['get', 'set'] }, view: { type: 'string', enum: ['free', 'side'] }, moves: { type: 'array', maxItems: 3, items: { type: 'string', enum: ['double-jump', 'wall-jump', 'dash'] } }, orientation: { type: 'string', enum: ['landscape', 'portrait', 'any'] }, devices: { type: 'array', minItems: 1, maxItems: 5, items: { type: 'string', enum: ['phone', 'tablet', 'computer', 'tv', 'vr'] } } }, required: ['operation'], additionalProperties: false } },
+  { name: 'film_worlds', description: 'The worlds of the open film or series, like the world menu at the top of Filming. A film can hold several worlds; its characters go into all of them and each scene is filmed in one. list: the worlds of the film with their scenes, and the owner\'s own games that can be added (mine). open: go to another world of the film (saved first; the window connects again a moment later, so inspect before the next step). new: add a new, empty, flat world (look and size). add_mine: add copies of the owner\'s games by project id; the games stay as they are. rename. remove: take out a world that is not open and that no scene uses; its copy is lost, so ask the owner first. scene: choose the world a scene is filmed in. new and add_mine do not open the world.', inputSchema: { type: 'object' as const, properties: { operation: { type: 'string', enum: ['list', 'open', 'new', 'add_mine', 'rename', 'remove', 'scene'] }, world: { type: 'string', maxLength: 64, description: 'A world id from list (open, rename, remove, scene).' }, scene: { type: 'string', maxLength: 120, description: 'A scene id of the film (scene).' }, title: { type: 'string', maxLength: 120, description: 'Name of the world (new, rename).' }, style: { type: 'string', enum: [...AVAILABLE_WORLD_STYLES], description: 'Look of a new world: blocky (Simple), realistic or voxel.' }, size: { type: 'string', enum: Object.keys(SIZE_TIERS), description: 'Size of a new world; small is 500 m.' }, projects: { type: 'array', minItems: 1, maxItems: FILM_WORLD_LIMIT, items: { type: 'string', format: 'uuid' }, description: 'Project ids from mine (add_mine).' } }, required: ['operation'], additionalProperties: false } },
   { name: 'inspect_studio', description: 'Inspect the selected live viewport: world style/kind, character, active animation/expression, workspace, actor position and camera. include_checks also returns real placement checks.', inputSchema: { type: 'object' as const, properties: { include_checks: { type: 'boolean' } }, additionalProperties: false } },
 ];
 export class LiveStudioClient {
@@ -17,7 +19,17 @@ export class LiveStudioClient {
   constructor(readonly connection: string, readonly output: string) {}
   async sessions(): Promise<StudioSession[]> { return await callLiveStudio(this.connection, 'sessions') as StudioSession[]; }
   async select(input: unknown) { const { session_id } = Select.parse(input); if (!(await this.sessions()).some(row => row.id === session_id)) throw new Error('Studio session is not connected.'); this.selected = session_id; return { session_id }; }
-  async call(tool: string, args: unknown = {}, sessionId = this.selected) { return callLiveStudio(this.connection, 'call', { tool, arguments: args, ...(sessionId ? { sessionId } : {}) }); }
+  async call(tool: string, args: unknown = {}, sessionId = this.selected) {
+    const before = tool === 'film_worlds' && sessionId ? (await this.sessions()).find(row => row.id === sessionId) : undefined;
+    const result = await callLiveStudio(this.connection, 'call', { tool, arguments: args, ...(sessionId ? { sessionId } : {}) });
+    // Opening another world of a film starts that window again under a new session: the chosen window stays chosen.
+    if (before && result && typeof result === 'object' && 'opening' in result) for (let i = 0; i < 40; i++) {
+      await new Promise(done => setTimeout(done, 500));
+      const next = (await this.sessions()).find(row => row.projectId === before.projectId && row.id !== before.id);
+      if (next) { if (this.selected === before.id) this.selected = next.id; break; }
+    }
+    return result;
+  }
   async filming(name: FilmingTool, input: unknown) {
     const args: { place_id: string; session_id?: string; job_id?: string; settings?: unknown } = FILMING_ARGS[name].parse(input);
     if (name === 'get_capture') { const job = this.#jobs.get(args.job_id!); if (!job) throw new Error('Unknown local filming job.'); return job; }
