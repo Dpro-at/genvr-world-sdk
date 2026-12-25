@@ -56,6 +56,7 @@ import {
   openingError,
   type TerrainData,
   BUILDING_NAMES,
+  ROOM_STYLE_NAMES,
   buildingCommands,
   companyBuilding,
 } from '@genvr/world';
@@ -1766,12 +1767,15 @@ export function executeTool(
     }
     case 'change_building': {
       const a = args as ToolArgs<'change_building'>;
-      const now = companyBuilding(world);
-      if (now?.shape === a.shape) return done(null, `The building is a ${BUILDING_NAMES[a.shape].toLowerCase()} already. Nothing was changed.`);
+      const now = companyBuilding(world), name = (shape: keyof typeof BUILDING_NAMES) => BUILDING_NAMES[shape].toLowerCase();
+      if (!a.shape && !a.rooms && !a.departments) return { ok: false, result: 'Error: give a shape, a kind of rooms or the departments. Nothing was changed.' };
       let made;
-      try { made = buildingCommands(world, a.shape, host.heightAt, a.departments); } catch (error) { return { ok: false, result: `Error: ${error instanceof Error ? error.message : 'the building could not change.'} Nothing was changed.` }; }
-      const kept = made.inside.length ? ` ${made.inside.length} of the owner's things now stand inside the building, outside every room: ${made.inside.slice(0, 10).join(', ')}. Tell the owner; do not move them without asking.` : '';
-      return done(host.apply(made.commands), `${now ? 'The building changed' : 'Made the building'}: ${BUILDING_NAMES[a.shape]}, ${made.floors} floor${made.floors === 1 ? '' : 's'}, ${(now ?? companyBuilding(host.world()))?.rooms.filter(Boolean).length ?? 0} rooms.${made.moved.length ? ` ${made.moved.length} things the owner put into rooms moved along.` : ''}${kept} One undo takes it back.`);
+      try { made = buildingCommands(world, { shape: a.shape, style: a.rooms, people: a.departments }, host.heightAt); } catch (error) { return { ok: false, result: `Error: ${error instanceof Error ? error.message : 'the building could not change.'} Nothing was changed.` }; }
+      if (now && !made.commands.length) return done(null, `The building is like this already: ${name(now.shape)}, ${ROOM_STYLE_NAMES[now.style].toLowerCase()} rooms, a desk for everybody asked for. Nothing was changed.`);
+      const kept = made.inside.length ? ` ${made.inside.length} of the owner's things now stand inside the building, outside every room: ${made.inside.slice(0, 10).join(', ')}. Tell the owner; do not move them without asking.` : '', after = done(host.apply(made.commands), '');
+      if (!after.ok) return after;
+      const next = companyBuilding(host.world());
+      return done(null, `${now ? 'The building changed' : 'Made the building'}: ${name(made.shape)}, ${next ? ROOM_STYLE_NAMES[next.style].toLowerCase() : ''} rooms, ${made.floors} floor${made.floors === 1 ? '' : 's'}, ${next?.rooms.filter(Boolean).length ?? 0} rooms.${made.added.length ? ` New rooms: ${made.added.slice(0, 20).join(', ')}.` : ''}${made.moved.length ? ` ${made.moved.length} things the owner put into rooms moved along.` : ''}${kept} One undo takes it back.`);
     }
     case 'set_ride': {
       const a = args as ToolArgs<'set_ride'>;

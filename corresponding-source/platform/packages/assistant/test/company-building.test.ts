@@ -20,4 +20,9 @@ it('change_building makes the first building for the departments, then only chan
   expect(companyBuilding(state.doc)).toMatchObject({ shape: 'round', rooms });
   expect(executeTool('change_building', { shape: 'round' }, host).result).toContain('Nothing was changed');
   expect(steps).toBe(2);
+  expect(executeTool('change_building', { shape: 'tower', rooms: 'scary' }, host).result).toContain('scary rooms');
+  expect(companyBuilding(state.doc)).toMatchObject({ shape: 'tower', style: 'scary' });
+  expect(executeTool('change_building', { departments: { sales: 14, support: 5 } }, host).result).toContain('New rooms: Sales 3');
+  expect(executeTool('change_building', {}, host)).toMatchObject({ ok: false });
+  expect(steps).toBe(4);
 });

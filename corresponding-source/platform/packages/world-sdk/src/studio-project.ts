@@ -2,7 +2,7 @@ import { FILM_LOOKS } from '@genvr/film';
 import { z } from 'zod';
 import { AVAILABLE_WORLD_STYLES, FILM_WORLD_LIMIT, FilmStart, type SizeTier, WorkKind, GameMadeMoves, LabProjectData, PlaySettings, WorldDocument, WorldPackage, SIZE_TIERS, WORLD_GENERATOR, supportsWorldStarter, defaultPlaySettings, type Style, type WorldSeed } from '@genvr/contracts';
 import { getCoreItem, getGround, groundRef, itemBoundsForStyle, itemFootprint, starterGroundMaterials } from '@genvr/core-library';
-import { applyCommand, createWorldState, decodeChunk, encodeTerrain, smallStarterCommands, starterWorldCommands, BLOCKS, VOXEL_CHUNK, VOXEL_LAYERS, type WorldState } from '@genvr/world';
+import { applyCommand, buildingCommands, BUILDING_SHAPES, companyBuilding, PLACE_ITEMS, ROOM_STYLES, createWorldState, decodeChunk, encodeTerrain, smallStarterCommands, starterWorldCommands, BLOCKS, VOXEL_CHUNK, VOXEL_LAYERS, type WorldState } from '@genvr/world';
 import { replayWorldPackage } from './session.js';
 import { FIRST_WORLD, addFilmWorlds } from './film-worlds.js';
 
@@ -20,6 +20,8 @@ export const StudioProject = z.object({
   madeMoves: GameMadeMoves.optional(),
   /** A game, a film or a series; absent in projects saved before kinds existed (the Studio adds it when it opens one). */
   kind: WorkKind.optional(),
+  /** The building of the host's company, which grows with its agents: how many people it knew last by department ('' for none; never who), and its floors. */
+  company: z.object({ people: z.record(z.string().max(64), z.number().int().min(0).max(10_000)), floors: z.number().int().min(0).max(1000) }).strict().optional(),
   /** The choices a film or series starts with; the Studio prepares the film from them once. */
   film: FilmStart.optional(),
   /** What a host's list shows of the film without reading it: its look, length and number of episodes. */
@@ -66,7 +68,7 @@ export function readStudioProject(input: unknown, { otherWorldsChecked = false }
 
 /** One world with its ground and items; throws when something does not fit. */
 function checkWorld(project: Pick<StudioProject, 'world' | 'terrainChunks'>, assets: ReadonlySet<string>): void {
-  if (project.world.instances.length > 10000) throw new Error('Studio project exceeds 10000 items.');
+  if (project.world.instances.length > PLACE_ITEMS) throw new Error(`Studio project exceeds ${PLACE_ITEMS} items.`);
   if (project.world.access.mode !== 'private') throw new Error('Local Studio projects must remain private.');
   const seen = new Set<string>();
   const half = SIZE_TIERS[project.world.sizeTier].sideMeters / 2;
@@ -138,6 +140,29 @@ export function createStudioProject(style: Style, kind: WorldSeed['kind'] | 'emp
   return fromState(state, 'My place', play);
 }
 
+const CompanyWish = z.object({ title: z.string().trim().min(1).max(120), people: z.record(z.string().trim().max(64), z.number().int().min(0).max(10_000)),
+  shape: z.enum(BUILDING_SHAPES).optional(), rooms: z.enum(ROOM_STYLES).optional() }).strict();
+export type CompanyWish = z.input<typeof CompanyWish>;
+/** The place of a company: a building with a desk for everybody, on flat squares. Without a shape it takes the one that fits its size, also when it grows. */
+export function createCompany(input: CompanyWish): StudioProject {
+  const wish = CompanyWish.parse(input), place = createStudioProject('voxel', 'empty');
+  const state = createWorldState(structuredClone(place.world), place.terrainChunks);
+  const made = buildingCommands(state.doc, { shape: wish.shape, style: wish.rooms, people: wish.people }, (x, z) => state.voxels!.surfaceHeight(x, z));
+  for (const command of made.commands) applyCommand(state, command);
+  return readStudioProject({ ...fromState(state, wish.title), kind: 'game', company: { people: wish.people, floors: made.floors } });
+}
+/** What a host needs to draw the building without opening the Studio: its boxes as numbers, and what is in it. */
+export function companyPicture(project: Pick<StudioProject, 'world'>) {
+  const building = companyBuilding(project.world), materials = ['', 'glass', 'neon'], round = (n: number) => Math.round(n * 100) / 100;
+  if (!building) return null;
+  const rows = project.world.instances.filter((i) => i.instanceId.startsWith('building-'));
+  return { shape: building.shape, rooms: building.style, floors: building.floors, roomCount: building.rooms.filter(Boolean).length,
+    /** x, y, z of the foot, the turn (4), the size (3), the colour, the material (1 glass, 2 light). */
+    boxes: rows.map(({ transform: { position, rotation, scale }, params }) => [...position.map(round), ...rotation.map((n) => Math.round(n * 1000) / 1000), ...scale.map(round), parseInt(String(params.color ?? '#ffffff').slice(1), 16), Math.max(0, materials.indexOf(String(params.material ?? '')))]),
+    /** Where people sit. */
+    seats: rows.filter((i) => i.params.crew === 'desk').map(({ transform: { position, rotation } }) => [...position.map(round), ...rotation.map((n) => Math.round(n * 1000) / 1000)]) };
+}
+
 export { FILM_LOOKS };
 const StyleChoice = z.enum(AVAILABLE_WORLD_STYLES as [Style, ...Style[]]), SizeChoice = z.enum(Object.keys(SIZE_TIERS) as [SizeTier, ...SizeTier[]]);
 const FilmWork = { title: z.string().trim().min(1).max(120), film: FilmStart,
@@ -188,7 +213,11 @@ export function createLabProject(lab: LabProjectData, play = defaultPlaySettings
 export function importStudioProject(text: string): StudioProject {
   if (new TextEncoder().encode(text).length > STUDIO_PROJECT_BYTES) throw new Error('Studio project exceeds 64 MB.');
   const parsed: unknown = JSON.parse(text);
-  if (parsed && typeof parsed === 'object' && 'format' in parsed && parsed.format === 'genvr-studio') return readStudioProject(parsed);
+  if (parsed && typeof parsed === 'object' && 'format' in parsed && parsed.format === 'genvr-studio') {
+    // A copy from a file is a place like any other: only the host's own one follows its agents.
+    const { company: _, ...copy } = parsed as Partial<StudioProject>;
+    return readStudioProject(copy);
+  }
   const legacy = replayWorldPackage(parsed);
   const project = fromState(legacy.state, legacy.package.title, defaultPlaySettings(), legacy.package.assets);
   // Board M19: a world's made motions come along into the project.

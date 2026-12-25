@@ -9,11 +9,15 @@ const ids = Object.keys(DEPARTMENTS);
 const SHARED = { boss: ['1010101', '1111111', '1111111', '0111110', '0111110'], meeting: ['0100010', '1110111', '0000000', '1111111', '0100010'], reception: ['0001000', '0011100', '0111110', '0111110', '1111111', '0001000'], canteen: ['1111100', '1111111', '1111101', '1111111', '0111000'] };
 const SHARED_AT = { 7: 'canteen', 45: 'boss', 60: 'reception', 98: 'meeting' };
 // the list of rooms; a step of 5 keeps the four rooms of a world in four different departments
+const GROUPS = ['Cool', 'Cute', 'Scary', 'Nature', 'World'];
 export const ROOMS = [];
 {
   // always the least used department that the world does not have yet; ties go in the order of the list, moved on per world
   const used = Object.fromEntries(ids.map(d => [d, 0]));
   for (let w = 0; w < 25; w++) { const mine = new Set(); for (let j = 0; j < 4; j++) { const i = w * 4 + j; let dep = SHARED_AT[i]; if (!dep) { dep = ids.map((d, q) => [d, used[d] * 100 + (q * 5 + w * 3 + j) % 16]).filter(([d]) => !mine.has(d)).sort((p, q) => p[1] - q[1])[0][0]; used[dep]++; } mine.add(dep); ROOMS.push({ n: i + 1, world: recolour(WORLDS[w], j), w, dep, layout: (i + w) % 4, wide: [10, 11, 10.6, 9.6][(i + w * 2) % 4], swap: (i >> 1) % 2 }); } }
+  // after the hundred: three more rooms for every department and shared room in each of the five kinds of world
+  const all = [...ids, 'boss', 'meeting', 'reception', 'canteen'];
+  for (const group of GROUPS) { const own = WORLDS.map((k, w) => ({ k, w })).filter(o => o.k.group === group); all.forEach((dep, d) => { for (let v = 0; v < 3; v++) { const { k, w } = own[(d + v * 2) % own.length], i = ROOMS.length; ROOMS.push({ n: i + 1, world: recolour(k, (d + v) % 4), w, dep, layout: (d + v) % 4, wide: 10, swap: (d + v) % 2 }); } }); }
 }
 // the four rooms of a world share its things, not its colours
 function shift(hex, dh, ds, dl) { const [r, g, bl] = [1, 3, 5].map(q => parseInt(hex.slice(q, q + 2), 16) / 255), mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), d = mx - mn; let h = 0, l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0; if (d) h = 60 * (mx === r ? ((g - bl) / d + 6) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4); h = (h + dh + 360) % 360; s = Math.min(1, Math.max(0, s + ds)); l = Math.min(.97, Math.max(.06, l + dl)); const f = n => { const q = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(q - 3, 9 - q, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }

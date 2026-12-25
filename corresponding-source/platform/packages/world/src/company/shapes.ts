@@ -105,9 +105,15 @@ export function building(key, rooms) {
 const exact = ([x, y, z, w, h, d, color, material, { lean = 0, travel, crew, q = 0 }]) => ({ itemId: 'genvr.core.part.box', x, y, z, stretch: [w, h, d].map(v => +Math.max(.1, v).toFixed(3)), turn: q * 90, lean, params: { color, ...(material ? { material } : {}) }, ...(travel ? { travel } : {}), ...(crew ? { crew } : {}) });
 export const parts = (groups, X = 0, Z = 0, look = 0) => groups.flatMap(g => [...items(g.boxes.filter(q => !q[8]), true), ...g.boxes.filter(q => q[8]).map(exact)].map(o => { const [x, z] = turn(o.x, o.z, g.deg), [px, pz] = turn(x + g.x, z + g.z, look); return { ...o, room: g.room, x: +(px + X).toFixed(3), z: +(pz + Z).toFixed(3), turn: +(((o.turn + g.deg + look) % 360 + 360) % 360).toFixed(2) }; })).sort((p, q) => !!(p.travel || p.crew) - !!(q.travel || q.crew));
 const lum = c => [1, 3, 5].reduce((a, q, i) => a + parseInt(c.slice(q, q + 2), 16) * [.3, .59, .11][i], 0), bright = r => lum(r.world.f[0]) + lum(r.world.wall) * 1.2;
-/** Rooms for a real company: enough rooms of six desks for every department, and the shared rooms. */
-export function roomsFor(counts) {
-  const of = (d, i) => { const own = ROOMS.filter(r => r.dep === d), all = (own.length ? own : ROOMS.filter(r => r.dep === 'operations')).sort((p, q) => bright(q) - bright(p)); return all[i % all.length].n; }, people = Object.values(counts).reduce((a, n) => a + n, 0), res = [61, 8];
-  for (const [d, n] of Object.entries(counts)) for (let i = 0; i < Math.ceil(n / 6); i++) res.push(of(d, i));
-  res.splice(6, 0, 46); res.push(99); if (people > 60) res.push(8); return res;
+const MIXED = { reception: [61], canteen: [8], boss: [46], meeting: [99] };
+/** The look for the `nth` room of a department, or of a shared room, in one kind of rooms ('mixed': the hundred offices). */
+export function lookFor(dep, nth, style) {
+  const known = ROOMS.some(r => r.dep === dep), d = known ? dep : 'operations', kind = style[0].toUpperCase() + style.slice(1);
+  if (style === 'mixed' && MIXED[d]) return MIXED[d][0];
+  const all = (style === 'mixed' ? ROOMS.slice(0, 100) : ROOMS.filter(r => r.world.group === kind)).filter(r => r.dep === d).sort((p, q) => bright(q) - bright(p) || p.n - q.n);
+  // departments of the owner's own have no rooms of their own: each begins with another one
+  return all[(nth + (known ? 0 : [...dep].reduce((a, c) => a + c.charCodeAt(0), 0))) % all.length].n;
 }
+/** What the room of a look is for, and which kind of rooms it is one of. */
+export const lookOf = n => { const r = ROOMS[n - 1]; return { dep: r.dep, style: r.world.group.toLowerCase() }; };
+export const nameOf = dep => NAMES[dep]?.[0] ?? dep.replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());

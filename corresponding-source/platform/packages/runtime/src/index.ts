@@ -132,7 +132,7 @@ export { MOTION_CATEGORIES, motionCategories, type MotionCategory } from './avat
 /** The wall looks the Wall tool offers (BUILD-B6), the same textures as the draw_wall material names. */
 export { WALL_SURFACES, type WallSurface } from '@genvr/world';
 /** The company's building and its shapes, for the World panel. */
-export { BUILDING_NAMES, BUILDING_SHAPES, buildingCommands, companyBuilding, type BuildingShape, type CompanyBuilding } from '@genvr/world';
+export { BUILDING_NAMES, BUILDING_SHAPES, ROOM_STYLES, ROOM_STYLE_NAMES, buildingCommands, companyBuilding, type BuildingShape, type CompanyBuilding, type RoomStyle } from '@genvr/world';
 
 export * from './lab/index.js';
 export type { TravelPlace, TravelStation } from './travel.js';

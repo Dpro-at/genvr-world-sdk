@@ -27,7 +27,7 @@ import {
   WeatherPreset,
   WorldSeed,
 } from '@genvr/contracts';
-import { BUILDING_SHAPES, WALL_SURFACES, type WallSurface } from '@genvr/world';
+import { BUILDING_SHAPES, ROOM_STYLES, WALL_SURFACES, type WallSurface } from '@genvr/world';
 import { z } from 'zod';
 import { AvatarPresentationEvent } from './presentation.js';
 
@@ -710,11 +710,12 @@ export const TOOL_ARGS = {
       seat: z.number().min(0).max(CREW_LIMITS.seat).nullable().optional().describe("Height of the seat above the item's base in metres; null or absent: they stand"),
     })).min(1).max(100),
   }),
-  /** The company's building: another shape around the same rooms, or a first building for the departments. */
+  /** The company's building: another shape around the same rooms, another kind of rooms, or a first building for the departments. */
   change_building: z.object({
-    shape: z.enum(BUILDING_SHAPES).describe('round, rectangle, hexagon, pentagon, twins: two buildings with a bridge, corner: an L, tower: one narrow and high, mix: a round one joined to a long one'),
+    shape: z.enum(BUILDING_SHAPES).optional().describe('round, rectangle, hexagon, pentagon, twins: two buildings with a bridge, corner: an L, tower: one narrow and high, mix: a round one joined to a long one. Leave it out to keep the shape; a first building then gets the one that fits its size'),
+    rooms: z.enum(ROOM_STYLES).optional().describe('The kind of rooms: cool (neon, space, racing), cute (candy, cats, toys), scary (haunted house, pumpkins), nature (forest, snow, sea), world (offices from around the world), or mixed. Leave it out to keep them'),
     departments: z.record(z.string().trim().min(1).max(CREW_LIMITS.room), z.number().int().min(1).max(200)).optional()
-      .describe('Only for a place without a building: how many agents work in each department, by the name the agents carry, e.g. {"marketing": 19, "sales": 20}'),
+      .describe('How many agents work in each department, by the name the agents carry, e.g. {"marketing": 19, "sales": 20}. Needed for a first building; a building that stands gets the rooms that are missing for them and loses none'),
   }),
   /**
    * Any placed item can be ridden (movement modes): a movement model (the medium) and generic
@@ -963,7 +964,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   set_agent_spots:
     "Give the company's agents a desk and places to meet. Make placed items desks (with the department they belong to) and others spots to talk, play or rest: an agent with work sits at its desk and types, an agent without work walks there, meets the others and comes back. Each item serves one agent, who faces the way the item faces. Up to 100 items in one change.",
   change_building:
-    "Give the company's building another shape. The rooms, desks and departments stay, with everything the owner changed or put into them; floors, walls, stairs, slides and the yard are made new. It is one step, so one undo brings the old shape back. In a place without a building it makes one for the given departments. The answer names things of the owner that now stand inside the building.",
+    "Give the company's building another shape, another kind of rooms, or both at once. With a new shape the rooms, desks and departments stay, with everything the owner changed or put into them. With another kind of rooms every room gets new furniture and colours for the same department, and what the owner put into it stays. It is one step, so one undo brings all of it back. In a place without a building it makes one for the given departments. The answer names things of the owner that now stand inside the building.",
   set_ride:
     'Make a placed item a rideable item: players walk up to it, get on and move with it (model ground, water or air), change its numbers, or make it not rideable (model null). A new model starts from its starting numbers; give only what should change. tag names it for rules.',
   get_script_api:

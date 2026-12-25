@@ -11,7 +11,7 @@ import { VoicePanel } from './voice-panel';
 import { AvatarCatalogQuery } from '../src/avatar-catalog-query';
 import { placePlay } from '../src/place-play';
 import { ViewAgentArgs, agentMeant } from '../src/view-agent';
-import { BuildingNotice, noteBuilding } from '../../../apps/web/components/studio/company-building';
+import { BuildingNotice, moveIn, noteBuilding } from '../../../apps/web/components/studio/company-building';
 import { hostFor } from '../../../apps/web/components/studio/assistant-panel';
 import { setLibraryDetails } from '../../../apps/web/lib/library-details';
 import { CORE_ANIMATIONS, LIBRARY } from '@genvr/core-library';
@@ -34,7 +34,7 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Monitor, Share2, Clapperboard, Download, FolderOpen, FlaskConical, House, Save, Settings2, Mic, X, ChevronUp } from 'lucide-react';
 import { LAB_ROBOT_LEG, LabController, newLabData, runMotionLab, type MotionSharePublisher } from '../../../apps/web/lib/motion-lab';
-import { createRuntime, DEFAULT_BRUSH, DEFAULT_RIVER, type GenvrRuntime, type ToolStatus } from '@genvr/runtime';
+import { companyBuilding, createRuntime, DEFAULT_BRUSH, DEFAULT_RIVER, type GenvrRuntime, type ToolStatus } from '@genvr/runtime';
 import { runTool, TOOL_ARGS, EXPRESSIONS, type AssistantHost, type ChatModel } from '@genvr/assistant';
 import { CreateFlow, type CreationOptions } from '../../../apps/web/components/create-flow';
 import { NewLessonDialog, type LessonSetup } from '../../../apps/web/components/new-lesson-dialog';
@@ -286,7 +286,7 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     const filmInfo = { look: filmLook, seconds: filmSeconds, episodes: filmEpisodes };
     if (now.kind !== filmKind || JSON.stringify(now.filmInfo) !== JSON.stringify(filmInfo)) updateMetadata({ ...now, kind: filmKind, filmInfo });
   }, [filmKind, filmLook, filmSeconds, filmEpisodes]);
-  const snapshot = () => readStudioProject({ ...project.current, ...(runtime.current?.snapshot() ?? {}) }, { otherWorldsChecked: true });
+  const snapshot = () => readStudioProject({ ...project.current, ...(runtime.current?.snapshot() ?? {}), ...(project.current.company && runtime.current ? { company: { ...project.current.company, floors: companyBuilding(runtime.current.world)?.floors ?? 0 } } : {}) }, { otherWorldsChecked: true });
   const save = async (): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current); timer.current = null;
     try {
@@ -384,6 +384,16 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     void refresh(); const timer = setInterval(() => void refresh(), 5000);
     return () => { stopped = true; clearInterval(timer); };
   }, [ready]);
+  // The company's own building follows its agents: whoever is new gets a desk, and a notice says who moved in (board D5).
+  useEffect(() => {
+    const live = runtime.current, known = project.current.company;
+    if (!ready || testing || !live || !known || !agentRows.current.length || latestFilm.current.isBusy()) return;
+    const people: Record<string, number> = {};
+    for (const { department } of agentRows.current) people[department ?? ''] = (people[department ?? ''] ?? 0) + 1;
+    if (Object.keys({ ...people, ...known.people }).every(name => (people[name] ?? 0) === (known.people[name] ?? 0))) return;
+    if (companyBuilding(live.world)) moveIn(live, known.people, people);
+    updateMetadata({ ...project.current, company: { ...known, people } });
+  }, [presentationAgents, testing, ready]);
   // Boards V1–V4: testing shows the world alone. The people to look through, in the order of their departments.
   const wholeWorld = ready && testing && !preview.model && tab !== 'filming', [seeing, setSeeing] = useState(false);
   const viewRows = useMemo(() => !wholeWorld ? [] : [...agentRows.current].sort((a, b) => (a.department ?? '').localeCompare(b.department ?? '') || Number(b.lead ?? false) - Number(a.lead ?? false) || a.name.localeCompare(b.name)).map(row => ({
@@ -490,9 +500,10 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     // The open place's building tools over the live connection (an agent in the host's chat builds here).
     if (tool in TOOL_ARGS) {
       if (tab !== 'build' && tab !== 'items') { setTab('build'); await new Promise(resolve => setTimeout(resolve, 0)); }
+      const before = tool === 'change_building' ? companyBuilding(runtime.current.world) : null;
       const outcome = await runTool(tool, raw, hostFor(runtime.current, initial.id));
       if (!outcome.ok) throw new Error(outcome.result);
-      if (tool === 'change_building' && !outcome.result.includes('Nothing was changed')) noteBuilding(runtime.current);
+      if (tool === 'change_building' && !outcome.result.includes('Nothing was changed')) noteBuilding(runtime.current, before);
       return outcome.result;
     }
     throw new Error('Unsupported live Studio tool.');

@@ -1,13 +1,13 @@
 import { crewFromParams, travelFromParams, WorldDocument, type CommandPayload } from '@genvr/contracts';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_SHAPES, buildingCommands, buildingInside, CommandHistory, companyBuilding, createWorldState, type BuildingShape } from '../src/index.js';
+import { BUILDING_SHAPES, buildingCommands, buildingInside, CommandHistory, companyBuilding, createWorldState, PLACE_ITEMS, ROOM_STYLES, type BuildingShape } from '../src/index.js';
 
 const crew = { marketing: 19, sales: 20, support: 27, development: 34 };
 const place = () => {
   const state = createWorldState(WorldDocument.parse({ schemaVersion: 1, experienceId: 'exp-test', version: 0, style: { base: 'blocky' }, sizeTier: 'small', access: { mode: 'private' }, environment: { sky: { preset: 'day' }, weather: { preset: 'clear' } }, terrain: {}, spawn: { position: [0, 1, 0] } }));
   const history = new CommandHistory(state, 5);
   const run = (commands: CommandPayload[]) => { history.beginGroup(); for (const c of commands) history.execute(c); history.endGroup(); };
-  const change = (shape: BuildingShape, counts?: Record<string, number>) => { const made = buildingCommands(state.doc, shape, () => 0, counts); run(made.commands); return made; };
+  const change = (shape: BuildingShape, counts?: Record<string, number>) => { const made = buildingCommands(state.doc, { shape, people: counts }, () => 0); run(made.commands); return made; };
   return { state, history, run, change };
 };
 const desks = (doc: WorldDocument) => doc.instances.filter((i) => crewFromParams(i.params)?.use === 'desk');
@@ -76,10 +76,40 @@ describe('company building', () => {
     run(['building-r999999999-1-0', 'building-r998-1-0', 'building-r1-999-0', 'building-r1-0-0'].map((instanceId) => ({ type: 'place_item' as const, params: { instanceId, itemId: 'genvr.core.part.box', position: [-60, 0, -40] as [number, number, number] } })));
     expect(companyBuilding(state.doc)!.rooms).toEqual(rooms);
     expect(change('tower').shape).toBe('tower');
-    expect(() => buildingCommands({ ...place().state.doc }, 'round', () => 0, { sales: 1e6 })).toThrow(/too many|too small/);
+    expect(() => buildingCommands({ ...place().state.doc }, { shape: 'round', people: { sales: 1e6 } }, () => 0)).toThrow(/too many|too small/);
+  });
+  it('grows with the people: a small office first, then a room for each department, and it only ever adds', () => {
+    const { state, run } = place(), seats = (room?: string) => desks(state.doc).filter((i) => i.params.crewRoom === room).length;
+    const grow = (people: Record<string, number>) => { const made = buildingCommands(state.doc, { people }, () => 0); run(made.commands); return made; };
+    expect(grow({ '': 1 })).toMatchObject({ floors: 1, added: ['Office', 'Canteen'] });
+    expect(grow({ '': 1, sales: 4 }).commands).toEqual([]);
+    expect(grow({ '': 1, sales: 6, 'my-team': 3 }).added).toEqual(expect.arrayContaining(['Sales', 'My team']));
+    expect(seats('my-team')).toBe(6);
+    const before = companyBuilding(state.doc)!, chair = desks(state.doc).find((i) => i.params.crewRoom === 'sales')!.instanceId;
+    run([{ type: 'set_item_params', params: { instanceId: chair, params: { color: '#ff0000' } } }]);
+    expect(grow({ '': 1, sales: 7, 'my-team': 3, legal: 1 }).added).toEqual(expect.arrayContaining(['Sales 2', 'Legal']));
+    const now = companyBuilding(state.doc)!;
+    expect(now.rooms.slice(0, before.rooms.length)).toEqual(before.rooms);
+    expect(state.doc.instances.find((i) => i.instanceId === chair)!.params.color).toBe('#ff0000');
+    expect(grow({ '': 1 }).commands).toEqual([]);
+    for (const n of [40, 100, 200]) { grow({ '': 1, sales: n / 2, support: n / 2 }); expect(seats('sales')).toBeGreaterThanOrEqual(n / 2); expect(state.doc.instances.length).toBeLessThan(PLACE_ITEMS); }
+  });
+  it('keeps the shape the owner chose, and changes every room to another kind without losing desks or their things', () => {
+    const { state, run } = place(), go = (wish: Parameters<typeof buildingCommands>[1]) => { const made = buildingCommands(state.doc, wish, () => 0); run(made.commands); return made; };
+    go({ people: { sales: 8, support: 6 }, shape: 'tower' });
+    const count = desks(state.doc).length, desk = desks(state.doc).at(-1)!, [x, y, z] = desk.transform.position;
+    run([{ type: 'place_item', params: { instanceId: 'lamp', itemId: 'genvr.core.part.box', position: [x + 0.5, y + 1, z] } }]);
+    for (const style of ROOM_STYLES) {
+      go({ style });
+      const now = companyBuilding(state.doc)!;
+      expect(now).toMatchObject({ shape: 'tower', style, auto: false }); expect(desks(state.doc).length).toBe(count);
+      expect(new Set(state.doc.instances.map((i) => i.instanceId)).size).toBe(state.doc.instances.length);
+    }
+    expect(state.doc.instances.find((i) => i.instanceId === 'lamp')!.transform.position).toEqual([x + 0.5, y + 1, z]);
+    go({ people: { sales: 60, support: 6 } }); expect(companyBuilding(state.doc)!.shape).toBe('tower');
   });
   it('says so when the place is too small', () => {
     const { state } = place();
-    expect(() => buildingCommands({ ...state.doc, sizeTier: 'tiny' }, 'round', () => 0, crew)).toThrow(/too small/);
+    expect(() => buildingCommands({ ...state.doc, sizeTier: 'tiny' }, { shape: 'round', people: crew }, () => 0)).toThrow(/too small/);
   });
 });

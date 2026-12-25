@@ -468,6 +468,8 @@ export interface GenvrRuntime {
   travelStation(): TravelStation | null;
   /** Takes the player from the board or slide they stand at to a place by its id; false when that cannot be. */
   travelTo(placeId: string): boolean;
+  /** Puts the player at a place at once, without a board or a slide (a notice that shows what is new). */
+  visitPlace(placeId: string): boolean;
   /**
    * The agents of the company this place is the building of. Each gets a desk of their department and follows the
    * daily routine (crew.ts); `id` is a remote player's id. Returns the ids that have a desk here, the others are not shown.
@@ -3841,6 +3843,7 @@ export async function createRuntime({
     },
     travelPlaces: () => travelPlaces(travelNow()),
     travelStation: () => (simulating && !rideNow && !slideRide ? travelStationNear(travelNow(), character.feet) : null),
+    visitPlace: (placeId) => !rideNow && !slideRide && arriveAt(placeId),
     travelTo: (placeId) => {
       if (!simulating || rideNow || slideRide) return false;
       const rows = travelNow(), station = travelStationNear(rows, character.feet);
