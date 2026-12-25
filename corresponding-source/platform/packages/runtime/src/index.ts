@@ -133,3 +133,4 @@ export { MOTION_CATEGORIES, motionCategories, type MotionCategory } from './avat
 export { WALL_SURFACES, type WallSurface } from '@genvr/world';
 
 export * from './lab/index.js';
+export type { TravelPlace, TravelStation } from './travel.js';

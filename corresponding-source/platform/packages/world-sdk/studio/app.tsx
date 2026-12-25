@@ -19,6 +19,7 @@ import { browserMadeMotionStorage } from '../src/made-motion-library';
 import { MadeMovesController, madeMovesBridge, memoryMadeMotionStore } from '../../../apps/web/lib/made-moves';
 import { MadeMotionsPanel } from './made-motions-panel';
 import { MoveKeys } from '../../../apps/web/components/move-keys';
+import { TravelMenu } from '../../../apps/web/components/travel-menu';
 import { UserAvatarSession } from './user-avatar-session';
 import { DeleteConfirm, UserAvatarPanel } from './user-avatar-panel';
 import { DeleteConfirmGate, FALLBACK_BODY_NAME, deletable, deleteFromLibrary, deletePlan } from './user-avatar-delete';
@@ -650,6 +651,7 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
           : <BuildPanel runtime={runtime} status={status} studio={false} placeId={initial.id} onTest={() => test(true)} />) : null}
         {!desktop && testing ? <button className="absolute right-3 top-3 rounded-lg bg-surface px-3 py-2 font-bold" onClick={() => setTesting(false)}>Stop test</button> : null}
         {ready && !status.tool && (testing || (tab !== 'filming' && tab !== 'avatar' && tab !== 'lab')) && !preview.model ? <PlayControls runtime={runtime} raised={!desktop && !testing} forceTouch={!desktop} dash={testing && initial.play.view === 'side' && initial.play.moves.includes('dash')} /> : null}
+        {ready && testing && !preview.model && !settings ? <TravelMenu runtime={runtime} /> : null}
         {ready && testing && !preview.model ? <MoveKeys runtime={runtime} made={madeOnKeys} active /> : null}
         {!desktop && !testing && tab === 'filming' && ready ? <PhoneFilming filming={filming} onClose={() => setTab('build')} /> : null}
       </main>

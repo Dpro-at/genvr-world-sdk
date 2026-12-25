@@ -24,6 +24,7 @@ Platform tools take `place_id` from `list_places`; local SDK tools use the curre
 | `remove_items` | up to 100 instance ids at once | |
 | `place_items` (`items`) | up to 200 items in one change: `itemId`, `x`, `z`, optional `y` (exact; else it rests), `turn`, `size`, `stretch`, `lean` (degrees toward its front), `params` (generator parameters within the item's limits) | One write; nothing is placed when one item is refused. |
 | `set_zone` | make a placed item an `area` (inside it) or a `gate` (crossed going forward), with a `tag`; `visible` shows it while playing; `off` ends it | Any item can be a zone. The item's scale sets the zone size (see `sizes`). |
+| `set_travel` (`items`) | let players choose where to go: items as a `place` (name, icon, note), a `board` (stand at it, press E, pick, be there) or a `slide` (slides down its `path` first) | Up to 100 in one change. Put the place item flat on the floor where players should arrive, facing the way they should look. Works in Test world; online rooms do not carry it out yet. |
 | `set_ride` | make a placed item rideable: `model` ground, water or air; seats, max_speed, accel, turn, grip, climb, ceiling, camera, reach, exit, return_seconds, `tag` | `model: null` ends it. A new model starts from that model's preset numbers. |
 
 ## The place and its world

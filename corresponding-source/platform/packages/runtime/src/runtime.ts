@@ -1,3 +1,4 @@
+import { alongPath, slideDistance, travelItems, travelPath, travelPlaces, travelStationNear, type TravelPlace, type TravelStation } from './travel.js';
 import { SceneLighting } from './scene-lighting.js';
 import { avatarMotionEntry } from './avatar-motion-library.js';
 import { retargetAvatarMotion } from './avatar-motion.js';
@@ -453,6 +454,12 @@ export interface GenvrRuntime {
   ): boolean;
   /** Back to the spawn point of the place. */
   respawn(): void;
+  /** Travel inside the place: every named place a board or slide can take the player to. */
+  travelPlaces(): TravelPlace[];
+  /** The board or slide the player stands at, or null (also while building or sliding). */
+  travelStation(): TravelStation | null;
+  /** Takes the player from the board or slide they stand at to a place by its id; false when that cannot be. */
+  travelTo(placeId: string): boolean;
   /**
    * In a shared room the room puts the player back (R key, falling out): `ask` sends the request and returns true;
    * null (or false) puts the player back on this device. A respawn done here alone was corrected back by the room.
@@ -2474,7 +2481,28 @@ export async function createRuntime({
         items.setLivePose(id, null);
     sceneMotions.clear();
   };
+  // Travel (boards and slides): the list is read again at most four times a second.
+  let travelRows: ReturnType<typeof travelItems> = [], travelRead = -Infinity;
+  const travelNow = () => {
+    const now = performance.now();
+    if (now - travelRead > 250) { travelRows = travelItems(state.doc); travelRead = now; }
+    return travelRows;
+  };
+  let slideRide: { path: ReturnType<typeof travelPath>; seconds: number; to: string } | null = null;
+  const arriveAt = (placeId: string): boolean => {
+    const place = travelItems(state.doc).find((row) => row.id === placeId && row.travel.use === 'place');
+    if (!place) return false;
+    sitting = null;
+    emote = null;
+    character.teleport({ x: place.x, y: place.y + 0.1, z: place.z });
+    avatar.root.rotation.y = place.yaw;
+    swimMotion = createSwimMotion();
+    groundSpeed.reset();
+    terrainColliders.update(place.x, place.z);
+    return true;
+  };
   const toggleSit = () => {
+    if (slideRide) return;
     if (rideNow) return;
     emote = null;
     if (sitting) {
@@ -2631,7 +2659,20 @@ export async function createRuntime({
       }
     } else {
       // Moving or jumping stands the player up again and stops an animation.
-      if (sitting && (intent.speed > 0.1 || intent.jump)) sitting = null;
+      if (slideRide) {
+        slideRide.seconds += dt;
+        const at = alongPath(slideRide.path, slideDistance(slideRide.seconds));
+        if (at) {
+          sitting = { kind: 'seat', ...at };
+          character.teleport(at);
+        } else {
+          const to = slideRide.to;
+          slideRide = null;
+          sitting = null;
+          arriveAt(to);
+        }
+      }
+      if (sitting && !slideRide && (intent.speed > 0.1 || intent.jump)) sitting = null;
       if (emote && !emote.moving && (intent.speed > 0.1 || intent.jump)) emote = null;
 
       // Camera-relative movement on the ground plane; in the side view only left and right.
@@ -3568,9 +3609,21 @@ export async function createRuntime({
     },
     setGroundRing: (ring) => groundRing.set(ring),
     groundAt: (clientX, clientY) => tools?.groundAt(clientX, clientY) ?? null,
+    travelPlaces: () => travelPlaces(travelNow()),
+    travelStation: () => (simulating && !rideNow && !slideRide ? travelStationNear(travelNow(), character.feet) : null),
+    travelTo: (placeId) => {
+      if (!simulating || rideNow || slideRide) return false;
+      const rows = travelNow(), station = travelStationNear(rows, character.feet);
+      if (!station || !rows.some((row) => row.id === placeId && row.travel.use === 'place')) return false;
+      if (station.use === 'board') return arriveAt(placeId);
+      slideRide = { path: travelPath(rows.find((row) => row.id === station.id)!), seconds: 0, to: placeId };
+      emote = null;
+      return true;
+    },
     respawn: () => {
       // A rider gets off through the room first.
       if (rideNow) return;
+      slideRide = null;
       sitting = null;
       emote = null;
       if (askRespawn()) return;
@@ -3586,6 +3639,7 @@ export async function createRuntime({
     },
     setSimulating: (on) => {
       const enteringTest = on && !simulating && editable;
+      if (!on && slideRide) { slideRide = null; sitting = null; }
       simulating = on || !editable;
       items.setSimulating(on, state.doc);
       items.setMarkersVisible(!simulating, state.doc);

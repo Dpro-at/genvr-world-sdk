@@ -1,4 +1,9 @@
-import { MotionLabOperation, StudioShareRequest } from '@genvr/contracts';
+import { MotionLabOperation, StudioShareRequest,
+  TRAVEL_LIMITS,
+  TravelIcon,
+  TravelPath,
+  TravelUse,
+} from '@genvr/contracts';
 import {
   Counter,
   GAME_LIMITS,
@@ -682,6 +687,17 @@ export const TOOL_ARGS = {
       .describe('The name the rules use for this zone'),
     visible: z.boolean().optional().describe('true: players see the zone while playing'),
   }),
+  /** Boards, slides and the places they lead to, stored as params through `set_item_params`. */
+  set_travel: z.object({
+    items: z.array(z.object({
+      instance_id: z.string().max(128).describe('Instance id of a placed item (from get_world_summary)'),
+      use: TravelUse.nullable().describe('place: somewhere to go; board: takes the player at once; slide: they slide down its path first; null: none of these any more'),
+      name: z.string().trim().max(TRAVEL_LIMITS.name).optional().describe('The name in the list (a place needs one, each different)'),
+      icon: TravelIcon.optional().describe('The picture beside the name'),
+      note: z.string().trim().max(TRAVEL_LIMITS.note).optional().describe('A few small words under the name, e.g. the floor'),
+      path: TravelPath.optional().describe("A slide's points from top to bottom, [x, y, z] in metres from the item and in its own turn"),
+    })).min(1).max(100),
+  }),
   /**
    * Any placed item can be ridden (movement modes): a movement model (the medium) and generic
    * numbers, stored as the item's params through one `set_item_params`.
@@ -924,6 +940,8 @@ const DESCRIPTIONS: Record<ToolName, string> = {
     "Set the game's own rules, made from generic parts (a place without a game gets a new one first). counters are named numbers (scope player, team or global). Each rule: when an event (zone_entered, zone_exited, zone_crossed with the zone's tag; player_joined, player_left, hit, died, respawned, phase_changed, time_up, counter_changed with the counter, timer_fired, or a custom name raised by emit), if conditions (counter compared with a number or another counter, phase, team, riding with an optional ride tag), do actions (add_counter, set_counter, add_score, end_match, start_timer, damage, heal, teleport_to_zone, show_message, emit, dismount, set_speed with factor and seconds). mounted and dismounted (with a rideable item's tag) are events too; hud can show speed. A match that ends when time is up must be ended by a rule for time_up itself. ranking names the counter that orders players; hud what players see. To change a game that has rules, read it with get_game first and use add_rules, remove_rules (by index), add_counters, remove_counters, add_hud and remove_hud, which keep everything else; counters, rules and hud replace the whole list; remove takes parts away; highest_score_wins false turns off the highest score winning. Zones come from set_zone.",
   set_zone:
     'Make a placed item a zone for the rules, change its tag, or make it an ordinary item again (shape off). area: players are inside it; gate: players cross it going forward. The Zone Area and Zone Gate items from the catalog are zones by themselves and only need a tag.',
+  set_travel:
+    'Let players choose where to go. Make placed items places (each with its own name, and an icon), and make others a board or a slide: a player who stands at one presses E, picks a place from the list and is taken there. Up to 100 items in one change. Works in Test world and in the desktop Studio; an online room does not carry it out yet.',
   set_ride:
     'Make a placed item a rideable item: players walk up to it, get on and move with it (model ground, water or air), change its numbers, or make it not rideable (model null). A new model starts from its starting numbers; give only what should change. tag names it for rules.',
   get_script_api:

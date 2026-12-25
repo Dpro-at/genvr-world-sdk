@@ -13,6 +13,8 @@ import {
   AVAILABLE_WORLD_STYLES,
   supportsWorldStarter,
   ZONE_PARAMS,
+  travelFromParams,
+  travelToParams,
   zoneFromParams,
   type CommandPayload,
   type SideMove,
@@ -1722,6 +1724,28 @@ export function executeTool(
         host.apply([{ type: 'set_item_params', params: { instanceId: instance.instanceId, params } }]),
         `${instance.instanceId} is a zone ${shape} tagged "${tag}".`,
       );
+    }
+    case 'set_travel': {
+      const a = args as ToolArgs<'set_travel'>;
+      const names = new Map<string, string>();
+      for (const i of world.instances) { const now = travelFromParams(i.params); if (now?.use === 'place') names.set(i.instanceId, now.name); }
+      const commands: Parameters<typeof host.apply>[0] = [];
+      for (const row of a.items) {
+        const instance = world.instances.find((i) => i.instanceId === row.instance_id);
+        if (!instance) return { ok: false, result: `Error: no placed item "${row.instance_id}". Nothing was changed. Use get_world_summary for ids.` };
+        const now = travelFromParams(instance.params);
+        const name = row.name ?? now?.name ?? '', path = row.path ?? now?.path, note = row.note ?? now?.note;
+        if (row.use === 'place' && !name) return { ok: false, result: `Error: ${row.instance_id} needs a name to be a place. Nothing was changed.` };
+        if (row.use === 'slide' && !path) return { ok: false, result: `Error: ${row.instance_id} needs a path to be a slide. Nothing was changed.` };
+        names.delete(row.instance_id);
+        if (row.use === 'place') {
+          if ([...names.values()].includes(name)) return { ok: false, result: `Error: there is a place called "${name}" already. Nothing was changed.` };
+          names.set(row.instance_id, name);
+        }
+        const params = travelToParams(row.use === null ? null : { use: row.use, name, icon: row.icon ?? now?.icon ?? 'pin', ...(note ? { note } : {}), ...(row.use === 'slide' && path ? { path } : {}) });
+        commands.push({ type: 'set_item_params', params: { instanceId: instance.instanceId, params } });
+      }
+      return done(host.apply(commands), `Travel set on ${a.items.length} item${a.items.length === 1 ? '' : 's'}; the place has ${names.size} place${names.size === 1 ? '' : 's'} to go to.`);
     }
     case 'set_ride': {
       const a = args as ToolArgs<'set_ride'>;

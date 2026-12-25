@@ -2,6 +2,7 @@ import {
   rideFromParams,
   SIZE_TIERS,
   zoneFromParams,
+  travelFromParams,
   zoneSize,
   type Game,
   type ItemInstance,
@@ -106,7 +107,8 @@ export function worldSummary(world: WorldDocument, maxItems: number, fromItem = 
     const name = instance.name ?? getCoreItem(instance.itemId)?.manifest.name ?? instance.itemId;
     const zone = zoneFromParams(instance.params, zoneShapeOfItem(instance.itemId));
     const ride = rideFromParams(instance.params, getLibraryItem(instance.itemId)?.manifest.ride);
-    const line = `- ${instance.instanceId}: ${name} (${instance.itemId}) at (${r(x)}, ${r(z)})${zone ? describeZone(zone, instance) : ''}${ride ? `, rideable ${ride.model}${ride.tag ? ` "${ride.tag}"` : ''}` : ''}${instance.locked ? ', locked' : ''}${instance.groupId ? `, in ${instance.groupId}` : ''}${typeof instance.params.material === 'string' ? `, ${instance.params.material}` : ''}${typeof instance.params.color === 'string' ? `, ${instance.params.color}` : ''}`;
+    const travel = travelFromParams(instance.params);
+    const line = `- ${instance.instanceId}: ${name} (${instance.itemId}) at (${r(x)}, ${r(z)})${zone ? describeZone(zone, instance) : ''}${ride ? `, rideable ${ride.model}${ride.tag ? ` "${ride.tag}"` : ''}` : ''}${travel ? `, travel ${travel.use}${travel.name ? ` "${travel.name}"` : ''}` : ''}${instance.locked ? ', locked' : ''}${instance.groupId ? `, in ${instance.groupId}` : ''}${typeof instance.params.material === 'string' ? `, ${instance.params.material}` : ''}${typeof instance.params.color === 'string' ? `, ${instance.params.color}` : ''}`;
     if (index > fromItem && used + line.length + 1 > budget) {
       end = index;
       break;
