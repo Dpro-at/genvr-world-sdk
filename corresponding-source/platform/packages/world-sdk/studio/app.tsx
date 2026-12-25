@@ -433,6 +433,7 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     if (tool === 'place_play') { const { play, changed: moved } = placePlay(project.current.play, raw); if (moved) updateMetadata({ ...project.current, play }); return { play, saved: moved }; }
     // The worlds of the open film, like the world menu at the top of Filming.
     if (tool === 'film_worlds') return runFilmWorlds(raw);
+    if (tool === 'get_film_cast') return runFilmCast(null);
     if (tool === 'film_cast') return runFilmCast(raw);
     if(tool==='share_studio')return shareStudio(TOOL_ARGS.share_studio.parse(raw));
     if (tool === 'inspect_studio') return { availableWorlds:await storage.list(), projectId: initial.id, ...(project.current.kind === 'film' || project.current.kind === 'series' ? { filmWorlds: worldsIn(project.current) } : {}), world: { style: runtime.current.world.style.base, kind: runtime.current.world.terrain.world?.kind ?? 'empty', seed: runtime.current.world.terrain.world?.seed, spawn: runtime.current.world.spawn, itemCount: runtime.current.world.instances.length }, ...(args.include_checks === true ? { checks: runtime.current.checkWorld() } : {}), workspace: tab, lighting: runtime.current.world.environment.lighting ?? [], speech:speechPlayback.current?.snapshot(), avatar: liveStage.current?.info ?? presentationStage.current?.info ?? runtime.current.avatarState, camera: latestFilm.current.camera, spot: latestFilm.current.avatarSpot(), actorPosition: runtime.current.localPlayer, expressionSupported: liveStage.current?.info.expressionSupported ?? runtime.current.supportsAvatarExpression('self'), plan: latestFilm.current.studio.plan, avatarLive: presentation.snapshot().display, presentation: presentation.snapshot().lastAction };
@@ -551,22 +552,28 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     return answer({ opening: args.world });
   };
   const runFilmCast = async (raw: unknown) => {
-    const args = FilmCastArgs.parse(raw), host = filmCast.get();
+    const args = raw === null ? null : FilmCastArgs.parse(raw), host = filmCast.get();
     if (project.current.kind !== 'film' && project.current.kind !== 'series') throw new Error('Open a film or a series first.');
     if (!host) throw new Error('This Studio has no character library.');
     const studio = () => latestFilm.current.studio, people = await host.people(), known = (body?: string) => people.find(p => p.body === body)?.name ?? body;
     const body = async (id: string) => {
-      const person = people.find(p => p.id === id || p.body === id); if (!person) throw new Error(`There is no character “${id}” in the library. See film_cast characters.`);
+      const person = people.find(p => p.id === id || p.body === id); if (!person) throw new Error(`There is no character “${id}” in the library. See get_film_cast.`);
       const ready = person.body ?? await host.body(person.id); await host.load(ready); return ready;
     };
     const now = () => ({ main_characters: (studio().snapshot().project.cast ?? []).map(c => ({ cast: c.id, name: c.name, role: c.role, actor: c.actor, look: c.look ? known(c.look.body) : null })),
       groups: (studio().snapshot().project.groups ?? []).map(g => ({ ...g, looks: g.looks.map(known) })) });
-    if (args.operation === 'characters') return { ...now(), library: people.map(p => ({ id: p.id, name: p.name, ...(p.set ? { set: p.set.name } : {}), kind: animalKind(p) ?? 'person' })) };
+    if (!args) return { ...now(), library: people.map(p => ({ id: p.id, name: p.name, ...(p.set ? { set: p.set.name } : {}), kind: animalKind(p) ?? 'person' })) };
     if (latestFilm.current.isBusy() || studio().isRendering()) throw new Error('Wait for the studio to finish first.');
-    if (args.operation === 'look') {
-      const member = studio().snapshot().project.cast?.find(c => c.id === args.cast); if (!member) throw new Error('There is no main character with this id. See film_cast characters.');
-      const look = readCharacterRecipe({ ...(member.look ?? DEFAULT_CHARACTER_RECIPE), name: member.name, body: await body(args.character) });
-      studio().must('cast.set', { cast: member.id, look, actor: member.id }); return now();
+    if (args.operation === 'main') {
+      const members = studio().snapshot().project.cast ?? [], missing = args.main_characters.find(m => !members.some(c => c.id === m.cast));
+      if (missing) throw new Error(`There is no main character “${missing.cast}”. See get_film_cast.`);
+      // Every look is ready before anything changes, so an unknown character leaves the cast as it was.
+      const looks: (string | undefined)[] = []; for (const m of args.main_characters) looks.push(m.character ? await body(m.character) : undefined);
+      args.main_characters.forEach((m, i) => {
+        const member = studio().snapshot().project.cast!.find(c => c.id === m.cast)!, name = m.name ?? member.name;
+        studio().must('cast.set', { cast: member.id, ...(m.name ? { name } : {}), ...(looks[i] ? { look: readCharacterRecipe({ ...(member.look ?? DEFAULT_CHARACTER_RECIPE), name, body: looks[i] }), actor: member.id } : {}) });
+      });
+      return now();
     }
     const { operation: _operation, group, characters, x, z, kind, ...rest } = args;
     if ((x === undefined) !== (z === undefined)) throw new Error('Send x and z together.');

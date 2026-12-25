@@ -67,7 +67,7 @@ Example review message
 1. **Check the selected Studio.** Reuse `place_id` and `session_id` for every `studio_action`. Use `inspect_studio` for the current world, actor and camera.
    A film can hold several worlds: use [`film_worlds`](references/tools.md#worlds-of-a-film) to list them, add one, open one and choose the world of each scene. Open a scene's world before you film it.
 2. **[Plan and review](#plan-and-review).** Fit each live take within the host's recording limit (up to 30 s here). A longer planned duration does not extend that limit.
-3. **Cast.** Plan it before the first scene: main characters, extras and animals with [`film_cast`](references/tools.md#cast-of-a-film).
+3. **Cast.** Plan it before the first scene: main characters, extras and animals with [`get_film_cast` and `film_cast`](references/tools.md#cast-of-a-film).
    When My avatar plays a part, `user_avatar_library` `list` → `assign` the character to `self`. Change the actor
    only before recording; recorded video keeps its actor.
 4. **Choose actions.** `list_avatar_motions` (query by name/category). Preview with `present_avatar`

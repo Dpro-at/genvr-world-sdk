@@ -15,6 +15,11 @@ it('an independent agent creates, edits, saves and reopens a world through MCP s
     const listed = await client.listTools();
     expect(listed.tools.some(tool => tool.name === 'place_item')).toBe(true);
     expect(listed.tools.some(tool => tool.name === 'genvr_identity')).toBe(true);
+    // Reading never needs the owner's OK in a host; everything that can change something does.
+    const reads = listed.tools.filter(tool => tool.annotations?.readOnlyHint).map(tool => tool.name);
+    expect(reads).toContain('get_film_cast'); expect(reads).toContain('inspect_studio');
+    for (const name of ['film_cast', 'film_worlds', 'studio_action', 'place_item', 'user_avatar_library', 'avatar_voice']) expect(reads).not.toContain(name);
+    expect(new Set(listed.tools.map(tool => tool.name)).size).toBe(listed.tools.length);
     expect(listed.tools.some(tool => tool.name === 'genvr_publish_world')).toBe(false);
     expect((await client.callTool({ name: 'genvr_identity', arguments: {} })).isError).toBe(true);
     const capabilities = await client.callTool({ name: 'get_studio_capabilities', arguments: {} });

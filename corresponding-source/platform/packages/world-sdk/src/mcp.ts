@@ -33,11 +33,13 @@ const localTools = [
   { name: 'motion_lab', description: 'Motion lab in the live Studio (open a motion lab project first): build a measured course (step, ramp, gap, low wall, window, street with box cars), run the lab robot through it (fixed step + seed), read scores, keep motion versions, make a motion by pose and key frames (pose_new, pose_set joint by joint inside the joint law, key_add, limb_move a hand or foot, pin, pose_mirror, pose_test, pose_save_version), share a version with the GenVR community (share_prepare only prepares; share is owner only and refused for agents; unshare stops sharing). One operation per call; `{ operation: { kind: "commands" } }` lists them. Making a version the best waits for the owner. Read get_motion_lab_guide first.', inputSchema: { type: 'object' as const, properties: { operation: { type: 'object', properties: { kind: { type: 'string', enum: [...MOTION_LAB_KINDS] } }, required: ['kind'] } }, required: ['operation'], additionalProperties: false } },
   { name: 'get_motion_lab_guide', description: 'Read the motion lab skill: course sizes, runs, scores and how they are measured, versions and owner gates.', inputSchema: { type: 'object' as const, properties: {}, additionalProperties: false } },
 ];
+/** Tools that only read. A host may run these without asking; everything else may change something. */
+const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['get_film_cast', 'inspect_studio', 'list_studio_sessions', 'get_avatar_guide', 'get_design_guide', 'get_motion_lab_guide', 'get_studio_capabilities', 'list_avatar_motions', 'get_camera']);
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [ ...publication.tools(), ...localTools, ...LIVE_TOOLS, ...FILMING_TOOLS,
   // motion_lab is defined above with the live-Studio wording; skip the assistant copy so it is listed once.
   ...TOOL_DEFINITIONS.filter(tool => tool.function.name !== 'motion_lab').map(tool => ({ name: tool.function.name, description: tool.function.description,
     inputSchema: tool.function.parameters as { type: 'object' } })),
-] }));
+].map(tool => READ_ONLY_TOOLS.has(tool.name) ? { ...tool, annotations: { readOnlyHint: true } } : tool) }));
 server.setRequestHandler(CallToolRequestSchema, async request => {
   try {
     const args = request.params.arguments ?? {};

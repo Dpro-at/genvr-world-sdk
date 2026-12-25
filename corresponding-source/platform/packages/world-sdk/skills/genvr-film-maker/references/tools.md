@@ -7,7 +7,7 @@ At the start of a live Studio session, resolve these names together if the clien
 ```text
 get_studio_capabilities list_studio_sessions select_studio_session inspect_studio
 studio_action get_capture list_capture_sessions
-film_worlds film_cast user_avatar_library list_avatar_motions present_avatar avatar_voice
+film_worlds get_film_cast film_cast user_avatar_library list_avatar_motions present_avatar avatar_voice
 get_camera set_camera reset_camera capture_photo record_video
 get_design_guide get_avatar_guide
 ```
@@ -45,17 +45,16 @@ A film has main characters, extras and animals. Plan them before the first scene
 - **Main characters** have a name, a look, a voice and lines. They belong to the film, go into every world and keep the same look in every scene.
 - **Extras** and **animals** are groups. They belong to the world they were placed in, move by themselves, have no lines and never look into the camera. A shot filmed again shows them in the same places.
 
-Call the live tool `film_cast { operation, ... }` (the Avatar tab and Items › People and Animals):
+`get_film_cast` reads the main characters, the groups, and the owner's library: id, name, set, `person` or the kind of animal. `film_cast { operation, ... }` changes them (the Avatar tab and Items › People and Animals):
 
 | Operation | What it does |
 |---|---|
-| `characters` | the main characters, the groups, and the owner's library: id, name, set, `person` or the kind of animal |
-| `look { cast, character }` | gives a main character one of the library's characters. It then plays itself: use its cast id as `actor` in cues (`at`, `to`, action, `face:…`, voice) |
+| `main { main_characters: [{ cast, name?, character? }] }` | names the main characters and gives each one of the library's characters, all in one call. Each then plays itself: use its cast id as `actor` in cues (`at`, `to`, action, `face:…`, voice) |
 | `place { kind, characters, x, z, count?, act?, radius?, name? }` | puts a new group in the open world. People `walk`, `talk`, `sit`, `watch`; animals `fly`, `rest`, `wander`, `follow` |
 | `place { group, ...what changes }` | fills or changes a group, also one planned on the start page |
 
-1. `characters` first. The start page may already have made "Character 1…" and "Extras" that wait for looks: use them, do not add new ones.
-2. Name the main characters with `cast.set`, then `look`. An animal that talks is a main character too.
+1. `get_film_cast` first. The start page may already have made "Character 1…" and "Extras" that wait for looks: use them, do not add new ones.
+2. Name all main characters and give them their looks with one `main` call. An animal that talks is a main character too.
 3. Open the world, build it, then `place` its extras and animals. Up to 60 in a group and 80 in a world; about six different characters are enough, each one more makes the world slower to open.
 4. Say in each scene who is in it (`who`) and who is behind them (`groups`).
 5. When the library has no fitting character or animal, say so and name the Store's downloads. Do not use a person as an animal.

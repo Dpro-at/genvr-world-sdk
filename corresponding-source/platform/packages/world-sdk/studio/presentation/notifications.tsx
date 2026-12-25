@@ -2,35 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import type { PresentationNotification } from '@genvr/assistant';
 export type Notif = PresentationNotification & { id: string; repliedWith?: string };
 // Left-border accent color per type
-const NOTIF_BORDER: Record<Notif['type'], string> = {
-  msg:       'border-blue-500',
-  task:      'border-purple-500',
-  approval:  'border-yellow-500',
-  email:     'border-red-400',
-  whatsapp:  'border-green-500',
-  facebook:  'border-blue-600',
-  instagram: 'border-pink-500',
-  telegram:  'border-sky-400',
-  discord:   'border-indigo-400',
-  stripe:    'border-violet-500',
-  paypal:    'border-blue-400',
-  bank:      'border-emerald-500',
-  applepay:  'border-gray-400',
-  stock:     'border-green-400',
-  calendar:  'border-sky-400',
-  terminal:  'border-green-500',
-  gif:       'border-pink-400',
-  twitter:   'border-sky-400',
-  tiktok:    'border-pink-400',
-  linkedin:  'border-blue-500',
-  snapchat:  'border-yellow-400',
-  youtube:   'border-red-500',
-  reddit:    'border-orange-500',
-  twitch:    'border-purple-500',
-  otp:       'border-emerald-400',
-  faceid:    'border-blue-400',
-  sms_otp:   'border-violet-400',
-};
 
 // Real brand SVG icons with official colors
 function PlatformIcon({ type }: { type: Notif['type'] }) {
@@ -133,7 +104,7 @@ function FaceIdNotifCard({ notif, onDismiss, onApprove }: { notif: Notif; onDism
   const biometricName = isApple ? 'Face ID' : 'Fingerprint';
   const approve = () => { onApprove(); };
   return (
-    <div className="bg-gray-900/97 backdrop-blur border border-gray-700 border-l-4 border-l-blue-400 rounded-r-xl p-3 shadow-2xl w-72" style={{ animation: 'notif-slide 0.3s ease forwards' }}>
+    <div className="bg-gray-900/97 backdrop-blur border border-gray-700 rounded-xl p-3 shadow-2xl w-72" style={{ animation: 'notif-slide 0.3s ease forwards' }}>
       <div className="flex items-start gap-2 mb-3">
         <PlatformIcon type="faceid" />
         <div className="flex-1">
@@ -170,7 +141,7 @@ function SmsOtpNotifCard({ notif, onDismiss }: { notif: Notif; onDismiss: () => 
   const phone = notif.phoneNumber || '+•• ••• ••• ••••';
   const copy = () => { navigator.clipboard.writeText(code.replace(/\s/g,'')).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); };
   return (
-    <div className="bg-gray-900/97 backdrop-blur border border-gray-700 border-l-4 border-l-violet-400 rounded-r-xl p-3 shadow-2xl w-72" style={{ animation: 'notif-slide 0.3s ease forwards' }}>
+    <div className="bg-gray-900/97 backdrop-blur border border-gray-700 rounded-xl p-3 shadow-2xl w-72" style={{ animation: 'notif-slide 0.3s ease forwards' }}>
       <div className="flex items-start gap-2 mb-2">
         <PlatformIcon type="sms_otp" />
         <div className="flex-1">
@@ -194,7 +165,7 @@ function OtpNotifCard({ notif, onDismiss }: { notif: Notif; onDismiss: () => voi
   const code = notif.otpCode || '------';
   const copy = () => { navigator.clipboard.writeText(code.replace(/\s/g,'')).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); };
   return (
-    <div className="bg-gray-900/97 backdrop-blur border border-gray-700 border-l-4 border-l-emerald-400 rounded-r-xl p-3 shadow-2xl w-72" style={{ animation: 'notif-slide 0.3s ease forwards' }}>
+    <div className="bg-gray-900/97 backdrop-blur border border-gray-700 rounded-xl p-3 shadow-2xl w-72" style={{ animation: 'notif-slide 0.3s ease forwards' }}>
       <div className="flex items-start gap-2 mb-2">
         <PlatformIcon type="otp" />
         <div className="flex-1">
@@ -220,7 +191,7 @@ function GifNotifCard({ notif, onDismiss }: { notif: Notif; onDismiss: () => voi
 
   return (
     <div
-      className="bg-gray-900/97 backdrop-blur border border-gray-700 border-l-4 border-l-pink-400 rounded-r-xl shadow-2xl w-72 overflow-hidden"
+      className="bg-gray-900/97 backdrop-blur border border-gray-700 rounded-xl shadow-2xl w-72 overflow-hidden"
       style={{ animation: 'notif-slide 0.3s ease forwards' }}
     >
       {/* Header */}
@@ -263,7 +234,7 @@ function GifNotifCard({ notif, onDismiss }: { notif: Notif; onDismiss: () => voi
 
 // ── Terminal notification card ─────────────────────────────────────────────────
 function TerminalNotifCard({ notif, onDismiss, onApprove }: { notif: Notif; onDismiss: () => void; onApprove: () => void }) {
-  return <div className="bg-gray-950 border border-gray-800 border-l-4 border-l-green-500 rounded-r-xl shadow-2xl w-72 overflow-hidden font-mono" style={{ animation: 'notif-slide 0.3s ease forwards' }}>
+  return <div className="bg-gray-950 border border-gray-800 rounded-xl shadow-2xl w-72 overflow-hidden font-mono" style={{ animation: 'notif-slide 0.3s ease forwards' }}>
     <div className="flex justify-between px-3 py-2 bg-gray-900 text-gray-400 text-xs"><span>{notif.title}</span><button aria-label="Dismiss notification" onClick={onDismiss}>✕</button></div>
     <div className="p-3 space-y-2 text-xs"><pre className="whitespace-pre-wrap text-green-400">$ {notif.terminalCmd || notif.body}</pre>{notif.terminalOutput ? <pre className="whitespace-pre-wrap text-gray-300">{notif.terminalOutput}</pre> : null}
     {notif.needsApproval ? <button className="w-full rounded bg-green-700 text-white p-2" onClick={onApprove}>Approve</button> : null}</div>
@@ -288,7 +259,6 @@ function NotifCard({ notif, onDismiss, onApprove, onUpdate, onAiReply }: {
   if (notif.type === 'faceid')   return <FaceIdNotifCard   notif={notif} onDismiss={onDismiss} onApprove={onApprove} />;
   if (notif.type === 'sms_otp')  return <SmsOtpNotifCard   notif={notif} onDismiss={onDismiss} />;
 
-  const border = NOTIF_BORDER[notif.type];
   const canReply = notif.canReply && !notif.repliedWith;
 
   const sendReply = async () => {
@@ -305,7 +275,7 @@ function NotifCard({ notif, onDismiss, onApprove, onUpdate, onAiReply }: {
 
   return (
     <div
-      className={`bg-gray-900/96 backdrop-blur border border-gray-700 border-l-4 ${border} rounded-r-xl p-3 shadow-2xl w-72`}
+      className={`bg-gray-900/96 backdrop-blur border border-gray-700 rounded-xl p-3 shadow-2xl w-72`}
       style={{ animation: 'notif-slide 0.3s ease forwards' }}
     >
       <div className="flex items-start gap-2">
