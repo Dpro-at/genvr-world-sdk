@@ -17,6 +17,8 @@ export interface AvatarFilePreview {
   play(clip: string): void;
   turnView(degrees: number): void;
   zoomView(factor: number): void;
+  /** Shows the whole body, the upper half or the head, from the front. */
+  frame(framing: 'full' | 'bust' | 'face'): void;
   dispose(): void;
 }
 
@@ -47,6 +49,7 @@ export async function mountAvatarFilePreview(container: HTMLElement, options: Av
     play: clip => { if (!disposed && made.clips.includes(clip)) made.play(clip); },
     turnView: degrees => { if (!disposed) made.turnView(degrees); },
     zoomView: factor => { if (!disposed) made.zoomView(factor); },
+    frame: framing => { if (!disposed) { made.lookFrom('front'); made.frameAvatar(framing, 0.5); } },
     dispose: () => { if (disposed) return; disposed = true; made.dispose(); session.dispose(); },
   };
 }

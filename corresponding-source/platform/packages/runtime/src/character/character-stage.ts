@@ -1,3 +1,4 @@
+import { headBase, portraitSlice } from './portrait-framing.js';
 import { previewRGBA } from './readback.js';
 import { avatarMotionEntry, resolveAvatarLibraryMotion } from '../avatar-motion-library.js';
 import type { FaceUniforms } from './human/face.js';
@@ -359,6 +360,7 @@ export async function createCharacterStage({
   let base: Base | null = null;
   const sourceColors = new WeakMap<Material, Color>();
   let height = 1.8;
+  let jaw: number | null = null;
   let clips: AnimationClip[] = [];
   let clipName = recipe.animations.idle;
   const listeners = new Set<(info: CharacterStageInfo) => void>();
@@ -525,6 +527,9 @@ export async function createCharacterStage({
     let top = -Infinity;
     for (let i = 1; i < out.positions.length; i += 3) top = Math.max(top, out.positions[i]!);
     height = Number.isFinite(top) ? top - out.minY.after : 0;
+    const head = skeleton.bones.findIndex((bone) => /Head$/.test(bone.name));
+    jaw = headBase(out.positions, base.source.getAttribute('skinIndex').array, base.source.getAttribute('skinWeight').array, head, height,
+      out.bind[head] ? new Vector3().setFromMatrixPosition(out.bind[head]!).y : undefined);
     skeleton.bones.forEach((bone, i) => {
       bone.position.copy(out.rest[i]!);
       skeleton.boneInverses[i]!.copy(out.bind[i]!).invert();
@@ -675,11 +680,11 @@ export async function createCharacterStage({
   const frameAvatar = (framing: 'full' | 'bust' | 'face', horizontalAnchor = .5) => {
     portraitAnchor=Math.max(.2,Math.min(.8,horizontalAnchor));
     portrait = framing;
-    const fraction = framing === 'full' ? 1.12 : framing === 'bust' ? .60 : .27;
-    const center = height * (framing === 'full' ? .52 : framing === 'bust' ? .74 : .91);
+    const { fraction, center: middle } = portraitSlice(framing, jaw);
+    const center = height * middle;
     const half = height * fraction / 2;
     const tangent = Math.tan(camera.fov * Math.PI / 360);
-    const distance = Math.max(half / tangent, height * .30 / (tangent * Math.max(.15, camera.aspect)));
+    const distance = Math.max(half / tangent, (framing === 'face' ? half : height * .30) / (tangent * Math.max(.15, camera.aspect)));
     const w=Math.max(1,portraitSize?.width??container.clientWidth),h=Math.max(1,portraitSize?.height??container.clientHeight);
     camera.clearViewOffset();
     if(portraitAnchor!==.5)camera.setViewOffset(w,h,(.5-portraitAnchor)*w,0,w,h);

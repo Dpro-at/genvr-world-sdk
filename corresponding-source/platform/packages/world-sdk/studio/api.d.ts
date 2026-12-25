@@ -49,7 +49,7 @@ export interface MarketOptions { catalog: { list(): Promise<unknown[]> }; onAdd?
 export declare function mountMarket(container: HTMLElement, options: MarketOptions): { dispose(): void };
 /** A host's preview of a GLB/VRM file before it becomes an avatar: converted as an import is, GenVR's own moves, nothing saved. */
 export interface AvatarFilePreviewOptions { data: ArrayBuffer; name?: string; framing?: 'full' | 'bust' | 'face'; }
-export interface AvatarFilePreview { readonly clips: readonly string[]; play(clip: string): void; turnView(degrees: number): void; zoomView(factor: number): void; dispose(): void; }
+export interface AvatarFilePreview { readonly clips: readonly string[]; play(clip: string): void; turnView(degrees: number): void; zoomView(factor: number): void; frame(framing: 'full' | 'bust' | 'face'): void; dispose(): void; }
 export declare function mountAvatarFilePreview(container: HTMLElement, options: AvatarFilePreviewOptions): Promise<AvatarFilePreview>;
 /** GenVR's character stage for a host's avatar picture: one body, GenVR's lights and moves (loaded on first use). */
 export declare function createCharacterStage(options: Parameters<typeof import('@genvr/runtime/character').createCharacterStage>[0]): Promise<import('@genvr/runtime/character').CharacterStage>;
