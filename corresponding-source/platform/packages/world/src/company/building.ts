@@ -69,6 +69,17 @@ function roomOf(id: string): { room: number; look: number } | null {
   return found && room < ROOMS_LIMIT && look >= 1 && look <= LOOKS ? { room, look } : null;
 }
 
+/** Tells whether a point is inside the place's building, under its roof; null when there is none. */
+export function buildingInside(doc: Pick<WorldDocument, 'instances'>): ((x: number, y: number, z: number) => boolean) | null {
+  const now = companyBuilding(doc);
+  return now ? standing(now.shape, now.rooms, spotOf(doc) ?? { x: 0, y: 0, front: 8 }).contains : null;
+}
+/** Where the building was put, as its first part tells. */
+function spotOf(doc: Pick<WorldDocument, 'instances'>): Spot | null {
+  const at = doc.instances.find((i) => typeof i.params[AT] === 'string')?.params[AT], [x, y, front] = typeof at === 'string' ? at.split(' ').map(Number) : [];
+  return [x, y, front].every(Number.isFinite) ? { x: x!, y: y!, front: front! } : null;
+}
+
 const quat = (turnDeg: number, leanDeg: number): [number, number, number, number] => {
   const y = (turnDeg * Math.PI) / 360, x = (leanDeg * Math.PI) / 360, r = (v: number) => Math.round(v * 1e6) / 1e6;
   return [r(Math.cos(y) * Math.sin(x)), r(Math.sin(y) * Math.cos(x)), r(-Math.sin(y) * Math.sin(x)), r(Math.cos(y) * Math.cos(x))];
@@ -108,8 +119,7 @@ export function buildingCommands(doc: Pick<WorldDocument, 'instances' | 'sizeTie
   if (!old && !Object.values(departments ?? {}).some((n) => n > 0)) throw new Error('There is no building here yet. Give the departments with their number of people to make one.');
   const rooms = old?.rooms ?? (shapes.roomsFor as (counts: DepartmentCounts) => number[])(departments!);
   if (rooms.length > ROOMS_LIMIT) throw new Error('These are too many agents for one building.');
-  const at = doc.instances.find((i) => typeof i.params[AT] === 'string')?.params[AT], [ax, ay, af] = typeof at === 'string' ? at.split(' ').map(Number) : [];
-  const spot: Spot = [ax, ay, af].every(Number.isFinite) ? { x: ax!, y: ay!, front: af! } : { x: 0, y: near(heightAt(0, 8)), front: 8 };
+  const spot = spotOf(doc) ?? { x: 0, y: near(heightAt(0, 8)), front: 8 };
   const next = standing(shape, rooms, spot), half = SIZE_TIERS[doc.sizeTier].sideMeters / 2, { size } = next;
   if (Math.max(-size.minX, size.maxX, -size.minZ, size.maxZ) > half) throw new Error('This place is too small for that shape. Make the place larger or choose a smaller shape.');
   const commands: CommandPayload[] = [], moved: string[] = [], inside: string[] = [], was = old ? standing(old.shape, rooms, spot) : null;

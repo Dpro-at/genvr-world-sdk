@@ -1,6 +1,6 @@
 import { crewFromParams, travelFromParams, WorldDocument, type CommandPayload } from '@genvr/contracts';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_SHAPES, buildingCommands, CommandHistory, companyBuilding, createWorldState, type BuildingShape } from '../src/index.js';
+import { BUILDING_SHAPES, buildingCommands, buildingInside, CommandHistory, companyBuilding, createWorldState, type BuildingShape } from '../src/index.js';
 
 const crew = { marketing: 19, sales: 20, support: 27, development: 34 };
 const place = () => {
@@ -55,6 +55,18 @@ describe('company building', () => {
     const now = state.doc.instances.find((i) => i.instanceId === desk.instanceId)!, l = at('lamp'), d = now.transform.position;
     expect(Math.hypot(l[0] - d[0], l[2] - d[2])).toBeCloseTo(0.5, 2); expect(l[1] - d[1]).toBeCloseTo(1, 3); expect(now.params.color).toBe('#ff0000');
     expect(at('bench')).toEqual([-60, 0, -40]);
+  });
+  it('knows what is inside the building, after a change of shape too', () => {
+    const { state, change } = place();
+    expect(buildingInside(state.doc)).toBeNull();
+    change('round', { sales: 12 });
+    for (const shape of ['round', 'tower'] as const) {
+      change(shape);
+      const inside = buildingInside(state.doc)!, [x, y, z] = state.doc.instances.find((i) => i.params.travelUse === 'place' || i.params.travelName)!.transform.position;
+      expect(inside(x, y + 1, z)).toBe(true);
+      expect(inside(...state.doc.spawn.position)).toBe(false);
+      expect(inside(x, y + 200, z)).toBe(false);
+    }
   });
   it('is not led astray by made-up ids in a file from somebody else', () => {
     const { state, run, change } = place();

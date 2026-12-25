@@ -33,9 +33,12 @@ function shell(k, W, r, inside) {
   k.top(W, -D / 2 - .1);
   const t = String(r.n), sx = W / 2 - 1.2, sz = D / 2 + .7; b(sx, 0, sz, .12, .8, .12, '#5b6479'); b(sx, .7, sz, .5 + t.length * .48, 1, .12, '#1d2742'); word(t, sx, .85, sz + .08, .14, '#ffd34d', N);
 }
+// a room of a building is a place to work in: no floor or wall is darker than this
+const DARKEST = .42, light = hex => { const [r, g, bl] = [1, 3, 5].map(q => parseInt(hex.slice(q, q + 2), 16) / 255), l = (Math.max(r, g, bl) + Math.min(r, g, bl)) / 2; return l < DARKEST ? shift(hex, 0, -.08, DARKEST - l * .85) : hex; };
+const lit = k => ({ ...k, f: [light(k.f[0]), light(k.f[1]), ...k.f.slice(2)], wall: light(k.wall) });
 // inside: a room of a building, 9.6 m wide, with a door in the back wall and nothing above the walls
 export function room(i, x = 0, z = 0, turn = 0, inside = false) {
-  const r = ROOMS[i], k = r.world, W = inside ? 9.6 : r.wide, s = { ...k, accent: k.acc, drawer: k.desk, shirts: k.sh, frame: '#1a1f33' };
+  const r = ROOMS[i], k = inside ? lit(r.world) : r.world, W = inside ? 9.6 : r.wide, s = { ...k, accent: k.acc, drawer: k.desk, shirts: k.sh, frame: '#1a1f33' };
   begin(x, z, turn, 100 + i * 7); shell(k, W, r, inside);
   const who = q => ({ ...person(q + i, k.sh[(q + i) % k.sh.length], k.pants), ...(k.skin ? { skin: k.skin } : {}) });
   const seat = (px, pz, t, q) => at(px, pz, t, () => { desk(s, q + i, true); workIn(r.dep); sitter(who(q)); workIn(null); });

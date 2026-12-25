@@ -185,6 +185,7 @@ import {
   SOILS,
   TerrainFieldSampler,
   type Soil,
+  buildingInside,
 } from '@genvr/world';
 import { TerrainColliders } from './terrain-physics.js';
 import { TerrainView } from './terrain-view.js';
@@ -1934,8 +1935,10 @@ export async function createRuntime({
   /** Rebuilds what commands changed and reports them (e.g. to the save queue). */
   /** Rebuilds everything a change touched (terrain chunks and their neighbors, structures...). */
   let crewReady = false, crewDirty = 0;
+  let indoors = buildingInside(state.doc), indoorsDirty = false;
   const refresh = (changed: Iterable<string>) => {
     if (crewReady) crewDirty = 1.5;
+    indoorsDirty = true;
     // Ride settings and seats of items may have changed (movement modes).
     rideSeats.clear();
     // Shared border vertices: also rebuild the neighbors of every changed chunk. Block edits
@@ -3278,7 +3281,8 @@ export async function createRuntime({
     for (const [id, pose] of travelled) if (!sceneMotions.has(id)) items.setLivePose(id, pose, false);
     // Keep the shadow area around the player.
     const profileEnvironment = profileFrames ? performance.now() : 0;
-    environment.update(dt, p, time / 1000, camera.position, camera);
+    if (indoorsDirty) { indoors = buildingInside(state.doc); indoorsDirty = false; }
+    environment.update(dt, p, time / 1000, camera.position, camera, indoors?.(camera.position.x, camera.position.y, camera.position.z) ?? false);
     nightLights.update(camera.position, environment.night);
     if (environment.skyPhase !== audioSky) {
       audioSky = environment.skyPhase;
