@@ -25,6 +25,7 @@ import longJump from './animations/long-jump.js';
 import softLanding from './animations/soft-landing.js';
 import hardLanding from './animations/hard-landing.js';
 import slide from './animations/slide.js';
+import type_ from './animations/type.js';
 import cheer from './emotes/cheer.js';
 import clap from './emotes/clap.js';
 import dance from './emotes/dance.js';
@@ -34,6 +35,8 @@ import robotDance from './emotes/robot-dance.js';
 import salute from './emotes/salute.js';
 import sit from './emotes/sit.js';
 import stretch from './emotes/stretch.js';
+import talk from './emotes/talk.js';
+import kick from './emotes/kick.js';
 import think from './emotes/think.js';
 import wave from './emotes/wave.js';
 import type { AnimationItem } from './_animation.js';
@@ -80,6 +83,7 @@ export const MOVEMENT_ANIMATIONS: readonly AnimationItem[] = [
   softLanding,
   hardLanding,
   slide,
+  type_,
 ];
 
 /** Moves players choose from their library (the Avatar panel), in library order. */
@@ -95,6 +99,8 @@ export const CORE_EMOTES: readonly AnimationItem[] = [
   salute,
   laugh,
   stretch,
+  talk,
+  kick,
 ];
 
 /** Every Core animation: the clip set of the Genvr avatar. */

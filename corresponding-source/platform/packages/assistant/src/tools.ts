@@ -3,6 +3,8 @@ import { MotionLabOperation, StudioShareRequest,
   TravelIcon,
   TravelPath,
   TravelUse,
+  CrewUse,
+  CREW_LIMITS,
 } from '@genvr/contracts';
 import {
   Counter,
@@ -698,6 +700,15 @@ export const TOOL_ARGS = {
       path: TravelPath.optional().describe("A slide's points from top to bottom, [x, y, z] in metres from the item and in its own turn"),
     })).min(1).max(100),
   }),
+  /** Desks and meeting places for the company's agents, stored as params through `set_item_params`. */
+  set_agent_spots: z.object({
+    items: z.array(z.object({
+      instance_id: z.string().max(128).describe('Instance id of a placed item (from get_world_summary)'),
+      use: CrewUse.nullable().describe('desk: where one agent works; talk, play, rest: where agents without work go; ball: an item the agents at play spots within 6 m kick to each other; null: none of these any more'),
+      department: z.string().trim().max(CREW_LIMITS.room).optional().describe('The department a desk belongs to, as the agents carry it (e.g. marketing); without one the desk is for anyone'),
+      seat: z.number().min(0).max(CREW_LIMITS.seat).nullable().optional().describe("Height of the seat above the item's base in metres; null or absent: they stand"),
+    })).min(1).max(100),
+  }),
   /**
    * Any placed item can be ridden (movement modes): a movement model (the medium) and generic
    * numbers, stored as the item's params through one `set_item_params`.
@@ -942,6 +953,8 @@ const DESCRIPTIONS: Record<ToolName, string> = {
     'Make a placed item a zone for the rules, change its tag, or make it an ordinary item again (shape off). area: players are inside it; gate: players cross it going forward. The Zone Area and Zone Gate items from the catalog are zones by themselves and only need a tag.',
   set_travel:
     'Let players choose where to go. Make placed items places (each with its own name, and an icon), and make others a board or a slide: a player who stands at one presses E, picks a place from the list and is taken there. Up to 100 items in one change. Works in Test world and in the desktop Studio; an online room does not carry it out yet.',
+  set_agent_spots:
+    "Give the company's agents a desk and places to meet. Make placed items desks (with the department they belong to) and others spots to talk, play or rest: an agent with work sits at its desk and types, an agent without work walks there, meets the others and comes back. Each item serves one agent, who faces the way the item faces. Up to 100 items in one change.",
   set_ride:
     'Make a placed item a rideable item: players walk up to it, get on and move with it (model ground, water or air), change its numbers, or make it not rideable (model null). A new model starts from its starting numbers; give only what should change. tag names it for rules.',
   get_script_api:

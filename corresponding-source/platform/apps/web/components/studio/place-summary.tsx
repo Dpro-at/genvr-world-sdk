@@ -2,7 +2,7 @@
 
 import type { GenvrRuntime } from '@genvr/runtime';
 import { MousePointer2 } from 'lucide-react';
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject, useRef } from 'react';
 
 /**
  * What the right dock shows on Build and Items when nothing is selected (WORLD-W7, owner rule: no empty panel):
@@ -10,6 +10,7 @@ import { useEffect, useState, type RefObject } from 'react';
  */
 export function PlaceSummary({ runtime }: { runtime: RefObject<GenvrRuntime | null> }) {
   const [, redraw] = useState(0);
+  const checked = useRef<{ runtime: GenvrRuntime | null; next: number; warnings: number }>({ runtime: null, next: 0, warnings: 0 });
   useEffect(() => {
     const timer = window.setInterval(() => redraw((n) => n + 1), 1500);
     return () => window.clearInterval(timer);
@@ -17,12 +18,19 @@ export function PlaceSummary({ runtime }: { runtime: RefObject<GenvrRuntime | nu
   const rt = runtime.current;
   if (!rt) return null;
   const world = rt.world;
-  let warnings = 0;
-  try {
-    warnings = rt.checkWorld().findings.filter((finding) => finding.level === 'warning').length;
-  } catch {
-    warnings = 0;
+  // The check looks at every item: in a big building it takes a while, so it runs seldom enough to stay below 5 % of the time.
+  const check = checked.current;
+  if (check.runtime !== rt || performance.now() >= check.next) {
+    const start = performance.now();
+    try {
+      check.warnings = rt.checkWorld().findings.filter((finding) => finding.level === 'warning').length;
+    } catch {
+      check.warnings = 0;
+    }
+    check.runtime = rt;
+    check.next = performance.now() + (performance.now() - start) * 20;
   }
+  const warnings = check.warnings;
   const kinds = new Set(world.instances.map((i) => i.itemId)).size;
   const roadMetres = Math.round(world.roads.reduce((sum, road) => sum + road.points.reduce((len, p, i) => (i ? len + Math.hypot(p[0] - road.points[i - 1]![0], p[1] - road.points[i - 1]![1]) : 0), 0), 0));
   const openings = world.walls.reduce((sum, wall) => sum + wall.openings.length, 0);

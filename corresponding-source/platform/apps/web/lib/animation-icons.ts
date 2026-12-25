@@ -1,4 +1,6 @@
 import {
+  MessageCircle,
+  Volleyball,
   Armchair,
   Bot,
   Hand,
@@ -26,6 +28,8 @@ export const ANIMATION_ICONS: Record<string, LucideIcon> = {
   'genvr.core.animation.salute': Medal,
   'genvr.core.animation.laugh': Laugh,
   'genvr.core.animation.stretch': Move,
+  'genvr.core.animation.talk': MessageCircle,
+  'genvr.core.animation.kick': Volleyball,
 };
 
 export const animationIcon = (id: string): LucideIcon => ANIMATION_ICONS[id] ?? Music;

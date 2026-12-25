@@ -1623,7 +1623,7 @@ export function lockFeet(clip: AnimationClip, body: AvatarBody, loop: boolean, s
 }
 
 /** Carried by a seat, a wall or the air: their weight is not over the feet. */
-const CARRIED_CLIPS = new Set(['Sit', 'SitGround', 'Climb', 'Jump']);
+const CARRIED_CLIPS = new Set(['Sit', 'Type', 'SitGround', 'Climb', 'Jump']);
 /** Rough body-segment weights (the motion check uses the same): [joint, second joint for a segment's middle, weight]. */
 const MASS_PARTS: ReadonlyArray<readonly [string, string | null, number]> = [['Spine2', null, 0.3], ['Hips', null, 0.15], ['Head', null, 0.08],
   ['LeftUpLeg', 'LeftLeg', 0.1], ['RightUpLeg', 'RightLeg', 0.1], ['LeftLeg', 'LeftFoot', 0.06], ['RightLeg', 'RightFoot', 0.06], ['LeftForeArm', null, 0.05], ['RightForeArm', null, 0.05]];

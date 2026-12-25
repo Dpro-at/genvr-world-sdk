@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import { listAvatarMotions } from '../src/mcp-avatar-catalog.js';
 it('lists native motion IDs without claiming a live viewport', async () => {
   const result = await listAvatarMotions({ category: 'Running', limit: 2 });
-  expect(result.total).toBe(38); expect(result.matched).toBeGreaterThan(0); expect(result.entries.length).toBeLessThanOrEqual(2);
+  expect(result.total).toBe(41); expect(result.matched).toBeGreaterThan(0); expect(result.entries.length).toBeLessThanOrEqual(2);
   expect(result.expressions).toContain('smile'); expect(result.viewportConnected).toBe(false);
 });
 it('filters supplied metadata while keeping source files private', async () => {

@@ -1,0 +1,59 @@
+import { crewFromParams, crewToParams, type CrewAgent, type CrewSpot } from '@genvr/contracts';
+import { describe, expect, it } from 'vitest';
+import { assignDesks, Crew, crewPlaces, type CrewPlace } from '../src/crew.js';
+import { WalkField, WalkMap, type Solid } from '../src/walk-map.js';
+
+const area = { minX: -12, maxX: 12, minZ: -12, maxZ: 12 };
+const box = (x: number, y: number, z: number, w: number, h: number, d: number): Solid => ({ x, y, z, qx: 0, qy: 0, qz: 0, qw: 1, min: [-w / 2, 0, -d / 2], max: [w / 2, h, d / 2] });
+const stairs = Array.from({ length: 14 }, (_, i) => box(-2.1 + i * 0.3, (i + 1) * 0.2 - 0.2, 5, 0.32, 0.2, 1.4));
+const place = (id: string, x: number, y: number, z: number, spot: CrewSpot): CrewPlace => ({ id, x, y, z, yaw: 0, spot });
+const agent = (id: string, more: Partial<CrewAgent> = {}): CrewAgent => ({ id, name: id, look: '', ...more });
+
+describe('walk map', () => {
+  it('goes round a wall, not through it, and only through a gap a person fits in', () => {
+    const map = new WalkMap([box(0, 0, -6.5, 0.3, 3, 11), box(0, 0, 6.5, 0.3, 3, 11)], area, () => 0);
+    const field = new WalkField(map, map.near({ x: 6, y: 0, z: 9 }, 1));
+    expect(field.advance(10)).toBe(false); field.advance(1e9);
+    const way = field.from(map.near({ x: -6, y: 0, z: 9 }, 1))!;
+    expect(way.some((p) => Math.abs(p.x) < 0.6 && Math.abs(p.z) < 1)).toBe(true);
+    const shut = new WalkMap([box(0, 0, 0, 0.3, 3, 24)], area, () => 0), side = new WalkField(shut, shut.near({ x: 6, y: 0, z: 9 }, 1));
+    side.advance(1e9); expect(shut.near({ x: -6, y: 0, z: 9 }, 1, (n) => side.reached(n))).toBe(-1);
+  });
+  it('climbs stairs to a floor above and never steps up a table', () => {
+    const map = new WalkMap([...stairs, box(6.2, 2.6, 5, 8, 0.2, 6), box(-6, 0, 0, 1, 0.8, 1)], area, () => 0);
+    const field = new WalkField(map, map.near({ x: 6, y: 2.8, z: 5 }, 1)); field.advance(1e9);
+    const way = field.from(map.near({ x: -8, y: 0, z: 0 }, 1))!;
+    expect(way.at(-1)!.y).toBeCloseTo(2.8);
+    for (let i = 1; i < way.length; i++) if (Math.abs(way[i]!.y - way[i - 1]!.y) > 0.05) expect(Math.abs(way[i]!.z - 5)).toBeLessThan(1);
+    expect(way.some((p) => p.y > 0.5 && p.x < -3)).toBe(false);
+  });
+});
+
+describe('crew', () => {
+  const places = [place('d1', -8, 0, 0, { use: 'desk', room: 'Sales', seat: 0.5 }), place('d2', -8, 0, 3, { use: 'desk', room: 'sales', seat: 0.5 }), place('d3', -8, 0, 6, { use: 'desk', seat: 0.5 }),
+    place('t1', 6, 0, 0, { use: 'talk' }), place('t2', 6, 0, 1.6, { use: 'talk' })];
+  it('stores its settings', () => {
+    const spot = { use: 'desk' as const, room: 'sales', seat: 0.5 };
+    expect(crewFromParams(crewToParams(spot))).toEqual(spot);
+    expect(crewFromParams({ crew: 'sleep' })).toBeNull();
+    expect(crewPlaces({ instances: [{ instanceId: 'a', params: { crew: 'talk' }, transform: { position: [1, 2, 3], rotation: [0, 1, 0, 0], scale: [1, 1, 1] } }] } as never)[0]).toMatchObject({ x: 1, yaw: Math.PI, spot: { use: 'talk' } });
+  });
+  it('gives the lead the first desk of the department and others a desk for anyone', () => {
+    const desks = assignDesks([agent('a', { room: 'sales' }), agent('b', { room: 'Sales', lead: true }), agent('c', { room: 'legal' }), agent('d', { room: 'legal' })], places);
+    expect([...desks].map(([id, p]) => [id, p.id])).toEqual([['b', 'd1'], ['a', 'd2'], ['c', 'd3']]);
+  });
+  it('keeps who works at the desk, lets the others meet, and calls them back for work', () => {
+    const crew = new Crew(); crew.setPlace(places, new WalkMap([], area, () => 0));
+    const people = [agent('a', { room: 'sales', working: true }), agent('b', { room: 'sales' }), agent('c')];
+    expect(crew.setAgents(people).size).toBe(3);
+    const clips = new Map<string, Set<string>>(), at = new Map<string, { x: number; z: number }>(); let jump = 0;
+    const run = (seconds: number) => { for (let i = 0; i < seconds * 10; i++) crew.update(0.1, (id, s) => { const old = at.get(id); if (old && Math.hypot(s.x - old.x, s.z - old.z) > 1.5) jump++; at.set(id, s); if (!clips.has(id)) clips.set(id, new Set()); clips.get(id)!.add(s.clip); }); };
+    run(400);
+    expect([...clips.get('a')!]).toEqual(['Type']);
+    for (const id of ['b', 'c']) for (const clip of ['Walk', 'Sit', 'Idle']) expect(clips.get(id)).toContain(clip);
+    expect(clips.get('b')).toContain('Talk');
+    crew.setAgents(people.map((p) => ({ ...p, working: true }))); run(60); clips.clear(); run(5);
+    for (const id of ['a', 'b', 'c']) expect([...clips.get(id)!]).toEqual(['Type']);
+    expect(jump).toBe(0);
+  });
+});

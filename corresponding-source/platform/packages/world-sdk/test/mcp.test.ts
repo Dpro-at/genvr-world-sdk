@@ -25,7 +25,7 @@ it('an independent agent creates, edits, saves and reopens a world through MCP s
     const capabilities = await client.callTool({ name: 'get_studio_capabilities', arguments: {} });
     expect(JSON.parse((capabilities.content as Array<{ text: string }>)[0]!.text)).toMatchObject({ liveViewport: false, accountUploads: false });
     const motions = await client.callTool({ name: 'list_avatar_motions', arguments: { category: 'Running', limit: 5 } });
-    expect(JSON.parse((motions.content as Array<{ text: string }>)[0]!.text)).toMatchObject({ total: 38, viewportConnected: false });
+    expect(JSON.parse((motions.content as Array<{ text: string }>)[0]!.text)).toMatchObject({ total: 41, viewportConnected: false });
     const guide = await client.callTool({ name: 'get_avatar_guide', arguments: {} });
     expect(guide.isError).toBeUndefined();
     expect((guide.content as Array<{ text: string }>)[0]!.text).toContain('present_avatar');

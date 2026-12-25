@@ -1,3 +1,5 @@
+import { Crew, crewPlaces } from './crew.js';
+import { WalkMap, type Solid } from './walk-map.js';
 import { alongPath, slideDistance, travelItems, travelPath, travelPlaces, travelStationNear, type TravelPlace, type TravelStation } from './travel.js';
 import { SceneLighting } from './scene-lighting.js';
 import { avatarMotionEntry } from './avatar-motion-library.js';
@@ -21,6 +23,7 @@ import {
   type Ride,
   type RideModel,
   type CommandPayload,
+  type CrewAgent,
   type ItemInstance,
   type SideMove,
   type VoiceLine,
@@ -460,6 +463,11 @@ export interface GenvrRuntime {
   travelStation(): TravelStation | null;
   /** Takes the player from the board or slide they stand at to a place by its id; false when that cannot be. */
   travelTo(placeId: string): boolean;
+  /**
+   * The agents of the company this place is the building of. Each gets a desk of their department and follows the
+   * daily routine (crew.ts); `id` is a remote player's id. Returns the ids that have a desk here, the others are not shown.
+   */
+  setCrew(agents: readonly CrewAgent[]): Set<string>;
   /**
    * In a shared room the room puts the player back (R key, falling out): `ask` sends the request and returns true;
    * null (or false) puts the player back on this device. A respawn done here alone was corrected back by the room.
@@ -1908,7 +1916,9 @@ export async function createRuntime({
 
   /** Rebuilds what commands changed and reports them (e.g. to the save queue). */
   /** Rebuilds everything a change touched (terrain chunks and their neighbors, structures...). */
+  let crewReady = false, crewDirty = 0;
   const refresh = (changed: Iterable<string>) => {
+    if (crewReady) crewDirty = 1.5;
     // Ride settings and seats of items may have changed (movement modes).
     rideSeats.clear();
     // Shared border vertices: also rebuild the neighbors of every changed chunk. Block edits
@@ -2488,6 +2498,29 @@ export async function createRuntime({
     if (now - travelRead > 250) { travelRows = travelItems(state.doc); travelRead = now; }
     return travelRows;
   };
+  // The company's agents (crew.ts). The map of walkable floor is made again when the place stood still after a change.
+  const crew = new Crew();
+  let crewShown = new Set<string>(), crewBalls: string[] = [];
+  const crewMap = () => {
+    const places = crewPlaces(state.doc);
+    if (!places.length) { crew.setPlace([], null); return; }
+    const solids: Solid[] = [], area = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+    for (const p of places) { area.minX = Math.min(area.minX, p.x - 14); area.maxX = Math.max(area.maxX, p.x + 14); area.minZ = Math.min(area.minZ, p.z - 14); area.maxZ = Math.max(area.maxZ, p.z + 14); }
+    for (const { itemId, params, transform } of state.doc.instances) {
+      const [x, y, z] = transform.position, shape = params.crew === 'ball' ? null : itemShape(itemId);
+      if (!shape?.solid || x < area.minX - 30 || x > area.maxX + 30 || z < area.minZ - 30 || z > area.maxZ + 30) continue;
+      const [qx, qy, qz, qw] = transform.rotation, size = transform.scale;
+      solids.push({ x, y, z, qx, qy, qz, qw, min: shape.min.map((v, i) => v * size[i]!), max: shape.max.map((v, i) => v * size[i]!) });
+    }
+    crew.setPlace(places, new WalkMap(solids, area, heightAt));
+  };
+  const updateCrew = (dt: number) => {
+    if (crewDirty > 0 && (crewDirty -= dt) <= 0) { crewMap(); crewDirty = 0; crewShown = crew.ids(); }
+    if (!crewShown.size) return;
+    const balls = crew.update(dt, (id, player) => remotePlayers.upsert(id, player));
+    for (const { id, x, y, z } of balls) items.setLivePose(id, { x, y, z, yaw: 0 }, false);
+    crewBalls = balls.map((b) => b.id);
+  };
   let slideRide: { path: ReturnType<typeof travelPath>; seconds: number; to: string } | null = null;
   const arriveAt = (placeId: string): boolean => {
     const place = travelItems(state.doc).find((row) => row.id === placeId && row.travel.use === 'place');
@@ -2631,6 +2664,7 @@ export async function createRuntime({
     interactHeld = Boolean(intent.interact);
     const side = sideView();
     if (interactPressed && simulating && !side) onInteract?.();
+    updateCrew(dt);
     // Other players first: an item someone else steers moves before a rider is put on it.
     steeredNow.clear();
     // Through a film camera the others are seen from there, not from the player.
@@ -3609,6 +3643,14 @@ export async function createRuntime({
     },
     setGroundRing: (ring) => groundRing.set(ring),
     groundAt: (clientX, clientY) => tools?.groundAt(clientX, clientY) ?? null,
+    setCrew: (agents) => {
+      if (!crewReady && agents.length) { crewMap(); crewReady = true; crewDirty = 0; }
+      const shown = crew.setAgents(agents);
+      for (const id of crewShown) if (!shown.has(id)) remotePlayers.remove(id);
+      if (!shown.size) for (const id of crewBalls) items.setLivePose(id, null, false);
+      crewShown = shown;
+      return new Set(shown);
+    },
     travelPlaces: () => travelPlaces(travelNow()),
     travelStation: () => (simulating && !rideNow && !slideRide ? travelStationNear(travelNow(), character.feet) : null),
     travelTo: (placeId) => {

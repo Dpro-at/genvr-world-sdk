@@ -23,8 +23,8 @@ The Island starter uses matching Realistic resources and an original wooden rowb
 | environment/ground | 59 | 59 not needed | 59 not needed | 59 not needed | 59 own | Real ground materials exist only in Realistic places; other styles draw the soil colors (P2-37). |
 | environment/blocks | 13 | 13 not needed | 13 own | 13 not needed | 13 not needed | Ground blocks exist only in Voxel places (decision 99). |
 | styles/style-packs | 4 | 1 own, 3 not needed | 1 own, 3 not needed | 1 own, 3 not needed | 1 own, 3 not needed | Each style pack is the look of one style. |
-| avatar-appearance/animations | 27 | 27 shared | 27 shared | 27 shared | 27 shared | Moves are the same in every style (the skeleton does not change). |
-| avatar-appearance/emotes | 11 | 11 shared | 11 shared | 11 shared | 11 shared | Moves are the same in every style (the skeleton does not change). |
+| avatar-appearance/animations | 28 | 28 shared | 28 shared | 28 shared | 28 shared | Moves are the same in every style (the skeleton does not change). |
+| avatar-appearance/emotes | 13 | 13 shared | 13 shared | 13 shared | 13 shared | Moves are the same in every style (the skeleton does not change). |
 | avatar-appearance/clothing | 8 | 8 own | 8 shared | 8 MISSING | 8 MISSING | Made per body fit; cube avatars in Voxel places wear the blocky fit (decision 104). |
 | avatar-appearance/accessories | 9 | 9 own | 9 shared | 9 MISSING | 9 MISSING | Made per body fit; cube avatars in Voxel places wear the blocky fit (decision 104). |
 | avatar-appearance/bodies | 8 | 8 shared | 8 shared | 8 shared | 8 shared | One body in every style; cube avatars change only the material (decision 104). |

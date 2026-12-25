@@ -42,3 +42,4 @@ export * from './motion-style.js';
 
 export * from './film-start.js';
 export * from './travel.js';
+export * from './crew.js';
