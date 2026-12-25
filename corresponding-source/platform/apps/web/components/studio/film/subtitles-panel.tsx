@@ -1,10 +1,10 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Languages, Mic, Square } from 'lucide-react';
 import { DEFAULT_SUBTITLE_STYLE, subtitleLines, toSrt, toVtt } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { DOWNLOAD_NOTE, SUBTITLE_LANGUAGES, buildSubtitles, languageOf } from '../../../lib/video-studio/subtitles';
-import { VOICES, speak } from '../../../lib/video-studio/dubbing';
+import { VOICES, chooseFilmVoice, type VoiceLibrary } from '../../../lib/video-studio/dubbing';
 
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-paper px-2.5 py-1.5 text-xs font-semibold hover:bg-ink/10 disabled:opacity-35';
 const heading = 'flex items-center gap-1.5 px-1 pb-1 text-[11px] font-bold tracking-wide text-ink/60 uppercase';
@@ -26,6 +26,10 @@ export function SubtitlesSection({ filming }: { filming: StudioFilming }) {
   const [chosen, setChosen] = useState<string[]>(['en', 'ar']);
   const [working, setWorking] = useState(false);
   const cancel = useRef<AbortController | null>(null);
+  // Voices of the host's library (Girru: Settings › Voice). '' = automatic: the cast's voice, the chosen one, then a free one.
+  const [library, setLibrary] = useState<VoiceLibrary>({ voices: [], models: [] }), [speaker, setSpeaker] = useState('');
+  useEffect(() => { let on = true; if (filming.voiceAvailable) void filming.voiceLibrary().then((found) => { if (on) setLibrary(found); }, () => {}); return () => { on = false; }; }, [filming.voiceAvailable, studio.identity]);
+  const usable = library.voices.filter((v) => library.models.some((m) => m.id === v.model && m.installed !== false));
   const tracks = studio.project.tracks.filter((t) => t.kind === 'caption' && t.lang);
   const shown = tracks.find((t) => !t.hidden)?.lang ?? null;
   const toggle = (code: string) => setChosen((list) => list.includes(code) ? list.filter((c) => c !== code) : list.length >= MAX_LANGUAGES ? list : [...list, code]);
@@ -44,16 +48,15 @@ export function SubtitlesSection({ filming }: { filming: StudioFilming }) {
     } finally { setWorking(false); cancel.current = null; }
   };
 
-  /** Speaks one language's subtitles with its free voice and puts them on its voice track (FILM-12b). */
+  /** Speaks one language's subtitles with the chosen voice, or the one that fits, and puts them on its voice track (FILM-12b). */
   const voice = async (lang: string) => {
     const controller = new AbortController(); cancel.current = controller; setWorking(true);
     const report = (text: string) => studio.setMessage(text);
     try {
       const language = languageOf(lang), lines = subtitleLines(studio.snapshot().project, lang);
       if (!lines.length) throw new Error('Make the subtitles of this language first.');
-      const blob = await speak(lines, lang, report, controller.signal);
-      await studio.addVoice(lang, `Voice · ${language?.native ?? lang}`, blob);
-      report(`${language?.label ?? lang} voice added; it plays when ${language?.label ?? lang} is the shown language. Mute the original voice track if both should not play.`);
+      const who = await filming.voiceLanguage(lang, lines, controller.signal, speaker || undefined);
+      report(`${language?.label ?? lang} voice added (${who}); it plays when ${language?.label ?? lang} is the shown language. Mute the original voice track if both should not play.`);
     } catch (error) { report(error instanceof Error ? error.message : 'The voice failed.'); }
     finally { setWorking(false); cancel.current = null; }
   };
@@ -78,14 +81,20 @@ export function SubtitlesSection({ filming }: { filming: StudioFilming }) {
         <Languages className="size-3" />Make subtitles</button>}
     <SubtitleLook filming={filming} />
     {tracks.length ? <div className="space-y-1">
+      {usable.length ? <label className="flex items-center justify-between gap-2 text-xs text-ink/60"><span className="flex items-center gap-1.5"><Mic className="size-3" />Spoken by</span>
+        <select aria-label="Voice for the languages" data-film-id="film.subtitles.speaker" value={speaker} disabled={off || working} onChange={(e) => setSpeaker(e.target.value)}
+          className="min-w-0 max-w-[65%] rounded-md border border-ink/10 bg-paper px-2 py-1 text-xs">
+          <option value="">The voice that fits</option>
+          {usable.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+        </select></label> : null}
       {tracks.map((t) => {
         const language = languageOf(t.lang!), lines = () => subtitleLines(studio.project, t.lang!);
         return <div key={t.id} className="flex items-center gap-1 text-xs">
           <label className="flex min-w-0 flex-1 items-center gap-1.5"><input type="radio" name="film-subtitle-shown" checked={shown === t.lang} disabled={off || working}
             data-film-id={`film.subtitles.show.${t.lang}`} onChange={() => studio.run('subtitles.show', { lang: t.lang })} />
             <span className="truncate" dir={language?.rtl ? 'rtl' : undefined}>{language?.native ?? t.lang} · {t.clips.length}</span></label>
-          {VOICES[t.lang!] ? <button type="button" className={button} disabled={off || working} data-film-id={`film.subtitles.voice.${t.lang}`}
-            title={`Speak these lines with a free ${language?.label ?? ''} voice (${VOICES[t.lang!]!.licence}${VOICES[t.lang!]!.check ? '; licence to check before release' : ''})`}
+          {chooseFilmVoice(t.lang!, library, { asked: speaker || undefined }) ? <button type="button" className={button} disabled={off || working} data-film-id={`film.subtitles.voice.${t.lang}`}
+            title={speaker ? `Speak these lines with ${usable.find((v) => v.id === speaker)?.name ?? 'this voice'}` : `Speak these lines with the voice that fits${VOICES[t.lang!] ? ` (free voice: ${VOICES[t.lang!]!.licence}${VOICES[t.lang!]!.check ? '; licence to check before release' : ''})` : ''}`}
             onClick={() => void voice(t.lang!)}><Mic className="size-3" />Voice</button> : null}
           <button type="button" className={button} title="Save as .srt" onClick={() => save(toSrt(lines()), `subtitles-${t.lang}.srt`, 'application/x-subrip')}><Download className="size-3" />srt</button>
           <button type="button" className={button} title="Save as .vtt" onClick={() => save(toVtt(lines()), `subtitles-${t.lang}.vtt`, 'text/vtt')}><Download className="size-3" />vtt</button>

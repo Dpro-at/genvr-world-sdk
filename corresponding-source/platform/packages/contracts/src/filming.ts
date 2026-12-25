@@ -50,7 +50,9 @@ const studioId = z.string().min(1).max(120);
 /** A timed avatar/object action and dialogue line, in seconds of its recording (media time). */
 /** A spot on the ground of the world, in world metres (FILM-10). */
 export const FilmSceneSpot = z.object({ x: z.number().finite().min(-100000).max(100000), z: z.number().finite().min(-100000).max(100000) }).strict();
-export const FilmCueVoice = z.object({ id: z.string().uuid(), name: z.string().max(80), language: z.string().max(8), voiceType: z.enum(['male', 'female', 'child']).optional(), model: z.string().max(80) }).strict();
+/** A voice of the host's voice library: a saved voice (UUID) or a ready voice of an installed engine (`supertonic-m1`). */
+export const LibraryVoiceId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,99}$/);
+export const FilmCueVoice = z.object({ id: LibraryVoiceId, name: z.string().max(80), language: z.string().max(8), voiceType: z.enum(['male', 'female', 'child']).optional(), model: z.string().max(80) }).strict();
 export type FilmCueVoice = z.infer<typeof FilmCueVoice>;
 export const FilmSceneCue = z.object({
   id: studioId, actor: studioId, label: z.string().max(120), action: studioId,
@@ -81,7 +83,7 @@ export const FilmStudioOperation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('sound'), action: z.enum(['match_loudness', 'fit_music']), clip: studioId.optional() }).strict(),
   /** Subtitles from the film's voice (FILM-12): one track per language code; `spoken` the language spoken (absent: found by ear). */
   z.object({ kind: z.literal('subtitles'), languages: z.array(z.string().regex(/^[a-z]{2,3}$/)).min(1).max(15), spoken: z.string().regex(/^[a-z]{2,3}$/).optional(),
-    /** Also speak each language that has a free voice (FILM-12b). */
+    /** Also speak each language that has a voice, from the library or free (FILM-12b). */
     voice: z.boolean().optional() }).strict(),
   /** What the person sees (workspace, playhead, selection); `workspace` switches it. */
   z.object({ kind: z.literal('ui'), workspace: FilmWorkspace.optional() }).strict(),
@@ -112,10 +114,11 @@ export const FilmStudioOperation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('picture_import'), name: z.string().min(1).max(120), mime: z.enum(['image/png', 'image/jpeg', 'image/webp']),
     data: z.string().min(4).max(11184812).regex(/^[A-Za-z0-9+/]+={0,2}$/), move: z.enum(['in', 'out', 'left', 'right', 'still']).default('in'),
     seconds: z.number().finite().min(1).max(30).default(4), scene_id: studioId.optional(), plan_id: studioId.optional() }).strict(),
-  z.object({ kind: z.literal('dialogue_voice'), cue_id: studioId, voice_id: z.string().uuid(), language: z.string().max(8), shot_id: studioId.optional() }).strict(),
+  z.object({ kind: z.literal('dialogue_voice'), cue_id: studioId, voice_id: LibraryVoiceId, language: z.string().max(8), shot_id: studioId.optional() }).strict(),
   z.object({ kind: z.literal('dialogue_track'), cue_id: studioId, shot_id: studioId, language: z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/), start: z.number().min(0).max(3600).optional(), append: z.boolean().default(false) }).strict(),
   z.object({ kind: z.literal('dialogue_preview'), cue_id: studioId, shot_id: studioId.optional() }).strict(),
-  z.object({ kind: z.literal('voice'), language: z.string().regex(/^[a-z]{2,3}$/) }).strict(),
+  /** Speak one language's captions onto its voice track; `voice_id` a voice of the library (absent: chosen, see `chooseFilmVoice`). */
+  z.object({ kind: z.literal('voice'), language: z.string().regex(/^[a-z]{2,3}$/), voice_id: LibraryVoiceId.optional() }).strict(),
   /** One language's subtitles as .srt or .vtt text (FILM-12). */
   z.object({ kind: z.literal('subtitle_file'), language: z.string().regex(/^[a-z]{2,3}$/), format: z.enum(['srt', 'vtt']).default('srt') }).strict(),
   /**

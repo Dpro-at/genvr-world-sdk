@@ -8,8 +8,10 @@ picture; Sound and Captions → Scene language switches which one plays and is e
 The owner may choose the languages when the film or series is made, the main one first. They are in `film.settings.languages`:
 `text_voice` means captions and a voice, `text` captions only. Read them before you write lines; write the story in the main
 language and make only what each language asks for. Change them with `project.settings { languages }`, up to 15. The captions and
-the voice of a language do not count toward the 8 tracks of a kind. A language without a free voice (it, zh, hi, ja, tr, ur)
-needs a saved voice for each character who speaks.
+the voice of a language do not count toward the 8 tracks of a kind. The voices are those of
+the host's library (`avatar_voice voices`: saved, cloned and ready engine voices). A language is spoken by its cast
+voice, else the voice chosen for the owner, else a free browser voice (en, de, es, ru, pt, fa, fr, nl, ar), else an
+installed engine that speaks it. `voice` with `voice_id` picks one. With none of these the language is skipped.
 
 ## Caption-only projects
 

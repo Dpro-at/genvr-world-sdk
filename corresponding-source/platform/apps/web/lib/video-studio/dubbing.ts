@@ -18,6 +18,29 @@ export const VOICES: Readonly<Record<string, Voice>> = {
   ar: { id: 'ar_JO-kareem-medium', licence: 'dataset licence not stated', check: true },
 };
 
+export interface LibraryVoice { id: string; name: string; language?: string; model: string; authorization?: string }
+export interface LibraryModel { id: string; languages: string[]; installed?: boolean }
+/** The voice library of the host (Girru: Settings › Voice), as `avatar_voice` lists it. */
+export interface VoiceLibrary { voices: LibraryVoice[]; models: LibraryModel[] }
+
+/** True when the voice's engine is on this computer and speaks the language. */
+export const speaksLanguage = (voice: LibraryVoice, lang: string, library: VoiceLibrary): boolean =>
+  library.models.some((m) => m.id === voice.model && m.installed !== false && m.languages.includes(lang));
+
+/**
+ * Who speaks a language of the film: the voice asked for, else the one a character of the cast has for it, else the
+ * voice chosen for the person's own avatar, else the free browser voice (`'free'`), else a ready voice of an installed
+ * engine, else a saved one. `null`: nobody speaks it.
+ */
+export function chooseFilmVoice(lang: string, library: VoiceLibrary, wish: { asked?: string | undefined; cast?: string[]; selected?: string | undefined } = {}): LibraryVoice | 'free' | null {
+  const able = library.voices.filter((v) => speaksLanguage(v, lang, library)), byId = (id?: string) => able.find((v) => v.id === id);
+  if (wish.asked) return byId(wish.asked) ?? null;
+  for (const id of [...(wish.cast ?? []), wish.selected]) { const voice = byId(id); if (voice) return voice; }
+  if (VOICES[lang]) return 'free';
+  const ready = able.filter((v) => v.authorization === 'built-in');
+  return ready.find((v) => v.language === lang) ?? ready[0] ?? able.find((v) => v.language === lang) ?? able[0] ?? null;
+}
+
 /** A WAV file (16-bit mono) of samples. */
 export function wav(samples: Float32Array, rate: number): Blob {
   const data = new DataView(new ArrayBuffer(44 + samples.length * 2));
@@ -44,12 +67,19 @@ export function layLines(spoken: Array<{ start: number; samples: Float32Array }>
 let worker: Worker | null = null, next = 1;
 
 /** The whole film's lines spoken in one language, as one WAV from the film's start. */
-export async function speak(lines: Line[], lang: string, report: (text: string) => void, signal: AbortSignal): Promise<Blob> {
+export async function speak(lines: Line[], lang: string, report: (text: string) => void, signal: AbortSignal,
+  /** Speaks one line with a voice of the library (a WAV file); absent: the free voice in this browser. */
+  say?: (text: string) => Promise<ArrayBuffer>): Promise<Blob> {
   const voice = VOICES[lang];
-  if (!voice) throw new Error('No free voice for this language yet.');
+  if (!voice && !say) throw new Error('No free voice for this language yet.');
   const said = lines.filter((l) => l.text.trim());
   if (!said.length) throw new Error('No lines to speak.');
-  const wavs = await new Promise<ArrayBuffer[]>((resolve, reject) => {
+  const wavs: ArrayBuffer[] = [];
+  if (say) for (const [i, line] of said.entries()) {
+    if (signal.aborted) throw new Error('Cancelled.');
+    report(`Speaking line ${i + 1} of ${said.length}…`);
+    wavs.push(await say(line.text));
+  } else wavs.push(...await new Promise<ArrayBuffer[]>((resolve, reject) => {
     worker ??= new Worker(new URL('./dubbing-worker.ts', import.meta.url), { type: 'module', name: 'genvr-voices' });
     const id = next++, w = worker, out: ArrayBuffer[] = [];
     const stop = () => { w.removeEventListener('message', listen); signal.removeEventListener('abort', abort); };
@@ -63,8 +93,8 @@ export async function speak(lines: Line[], lang: string, report: (text: string) 
       else if (data.kind === 'error') { stop(); reject(new Error(String(data.message))); }
     };
     w.addEventListener('message', listen); signal.addEventListener('abort', abort);
-    w.postMessage({ id, voiceId: voice.id, texts: said.map((l) => l.text) });
-  });
+    w.postMessage({ id, voiceId: voice!.id, texts: said.map((l) => l.text) });
+  }));
   const rate = 22050, context = new OfflineAudioContext(1, 1, rate), spoken: Array<{ start: number; samples: Float32Array }> = [];
   for (const [i, data] of wavs.entries()) spoken.push({ start: said[i]!.start, samples: (await context.decodeAudioData(data)).getChannelData(0).slice() });
   return wav(layLines(spoken, rate), rate);

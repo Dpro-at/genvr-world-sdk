@@ -206,7 +206,7 @@ export const filmSettings = (project: { settings?: FilmSettings | undefined }): 
  * records it (a voice actor invited into the project).
  */
 export const CastVoice = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('ai'), voiceId: z.string().uuid(), name: z.string().min(1).max(80) }).strict(),
+  z.object({ kind: z.literal('ai'), voiceId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,99}$/), name: z.string().min(1).max(80) }).strict(),
   z.object({ kind: z.literal('person'), name: z.string().min(1).max(80) }).strict(),
 ]);
 export type CastVoice = z.infer<typeof CastVoice>;

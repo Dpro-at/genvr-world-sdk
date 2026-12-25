@@ -10,7 +10,7 @@ import { fitMusicSteps, loudnessSteps } from './video-studio/sound-jobs';
 import { SUBTITLE_LANGUAGES, buildSubtitles } from './video-studio/subtitles';
 import { filmRoom } from './film-room';
 import type { FilmVoiceEvent } from '@genvr/contracts';
-import { VOICES, speak } from './video-studio/dubbing';
+import { chooseFilmVoice, speak, type VoiceLibrary } from './video-studio/dubbing';
 import { EXPRESSIONS, type AssistantHost } from '@genvr/assistant';
 import { fitCaptureViewport } from './video-studio/capture-viewport';
 import { SceneSpeech } from './video-studio/scene-speech';
@@ -366,6 +366,44 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     const film = latestStudio.current.film, target = film.historyTarget(id, args);
     if (target && ownerStateChanged(film.project, target)) throw new Error('That step changes something only the owner decides (a line approval, who writes a character, the owner\'s characters, or a lesson part the teacher checks). Ask the owner to undo it in the Studio.');
   };
+  /** The host's voice library: its saved voices, the ready voices of installed engines, and the engines. */
+  const voiceLibrary = async (): Promise<VoiceLibrary> => {
+    if (!voice.current) return { voices: [], models: [] };
+    const [library, catalog] = await Promise.all([voice.current({ action: 'voices', target: 'self', projectId: place }), voice.current({ action: 'models', target: 'self' })]);
+    return { voices: (library as VoiceLibrary).voices, models: (catalog as VoiceLibrary).models };
+  };
+  const selectedVoice = async (target = 'self') => {
+    if (!voice.current) return '';
+    const library = await voice.current({ action: 'voices', target: 'self' }) as { assignments?: Record<string, string> };
+    return library.assignments?.[`${place}:${target}`] ?? '';
+  };
+  /** Who speaks a language of this film (see `chooseFilmVoice`); without a voice library, the free voice or nobody. */
+  const filmVoice = async (lang: string, asked?: string) => {
+    const [library, selected] = await Promise.all([voiceLibrary(), selectedVoice()]).catch(() => [{ voices: [], models: [] } as VoiceLibrary, ''] as const);
+    const cast = latestStudio.current.snapshot().project.cast ?? [];
+    return chooseFilmVoice(lang, library, { asked, selected, cast: cast.flatMap((member) => { const v = member.voices[lang]; return v?.kind === 'ai' ? [v.voiceId] : []; }) });
+  };
+  /** One line spoken by a voice of the library, as a WAV file. */
+  const sayLine = async (who: { id: string; model: string }, language: string, text: string, signal: AbortSignal) => {
+    let job = await voice.current!({ action: 'speak', model: who.model, voiceId: who.id, language, text, target: 'self', preview: false }) as { id: string; status: string; error?: string; result?: { audioId: string } };
+    while (job.status === 'running') {
+      if (signal.aborted) throw new Error('Cancelled.');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      job = await voice.current!({ action: 'job', jobId: job.id, target: 'self' }) as typeof job;
+    }
+    if (job.status !== 'done' || !job.result) throw new Error(job.error ?? 'The voice could not speak this line.');
+    const audio = await voice.current!({ action: 'audio', audioId: job.result.audioId, target: 'self' }) as { data: string };
+    return Uint8Array.from(atob(audio.data), (ch) => ch.charCodeAt(0)).buffer;
+  };
+  /** Speaks one language's captions and puts them on its voice track; returns the name of who spoke. */
+  const voiceLanguage = async (lang: string, lines: Parameters<typeof speak>[0], signal: AbortSignal, asked?: string) => {
+    const who = await filmVoice(lang, asked), name = SUBTITLE_LANGUAGES.find((l) => l.code === lang)?.native ?? lang;
+    if (!who) throw new Error(asked ? `This voice does not speak ${lang}, or its engine is not on this computer.` : `No voice speaks ${lang} yet. Add a voice engine for it in the voice settings.`);
+    const blob = await speak(lines, lang, report, signal, who === 'free' ? undefined : (text) => sayLine(who, lang, text, signal));
+    if (signal.aborted) throw new Error('Cancelled.');
+    await latestStudio.current.addVoice(lang, `Voice · ${name}`, blob);
+    return who === 'free' ? 'Free voice' : who.name;
+  };
   /** MCP studio operations: the same command session as the editor's buttons and keys. */
   const handleStudio = async (operation: FilmStudioOperation, signal: AbortSignal): Promise<Blob> => {
     const s = latestStudio.current, current = epoch.current, identity = s.identity;
@@ -466,8 +504,8 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         const result = s.film.withAuthor('agent', () => s.film.batch(made.map((one, i) => ({ id: 'subtitles.set', args: { ...one, show: i === 0 } })), { label: 'Make subtitles' }));
         if (!result.ok) throw new Error(result.failed.reason);
         const voiced: string[] = [];
-        if (operation.voice) for (const one of made) if (VOICES[one.lang] && one.lines.length) {
-          await latestStudio.current.addVoice(one.lang, `Voice · ${one.name}`, await speak(one.lines, one.lang, report, signal)); fresh(); voiced.push(one.lang);
+        if (operation.voice) for (const one of made) if (one.lines.length && await filmVoice(one.lang)) {
+          await voiceLanguage(one.lang, one.lines, signal); fresh(); voiced.push(one.lang);
         }
         return reply({ result: made.map((one) => ({ lang: one.lang, lines: one.lines.length, voice: voiced.includes(one.lang) })) });
       }
@@ -489,7 +527,7 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         const done: Array<{ lang: string; made: string }> = [], skipped: Array<{ lang: string; reason: string }> = [];
         if (captions.length) { await handleStudio({ kind: 'subtitles', languages: captions }, signal); fresh(); captions.forEach((lang) => done.push({ lang, made: 'captions' })); }
         for (const lang of voices) {
-          if (!VOICES[lang]) { skipped.push({ lang, reason: `No free voice for ${lang} yet; give the characters a saved voice and use dialogue_voice.` }); continue; }
+          if (!await filmVoice(lang)) { skipped.push({ lang, reason: `No voice speaks ${lang} yet; add a voice engine for it in the host's voice settings, or give the characters a saved voice and use dialogue_voice.` }); continue; }
           if (!subtitleLines(latestStudio.current.snapshot().project, lang).length) { skipped.push({ lang, reason: 'Make the captions of this language first.' }); continue; }
           await handleStudio({ kind: 'voice', language: lang }, signal); fresh(); done.push({ lang, made: 'voice' });
         }
@@ -536,12 +574,10 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         return reply();
       }
       case 'voice': {
-        if (!VOICES[operation.language]) throw new Error(`No free voice for ${operation.language} yet; voices: ${Object.keys(VOICES).join(', ')}.`);
         const lines = subtitleLines(s.snapshot().project, operation.language);
         if (!lines.length) throw new Error('Make the subtitles of this language first (kind "subtitles").');
-        const name = SUBTITLE_LANGUAGES.find((l) => l.code === operation.language)?.native ?? operation.language;
-        await s.addVoice(operation.language, `Voice · ${name}`, await speak(lines, operation.language, report, signal)); fresh();
-        return reply({ result: { language: operation.language, lines: lines.length } });
+        const speaker = await voiceLanguage(operation.language, lines, signal, operation.voice_id); fresh();
+        return reply({ result: { language: operation.language, lines: lines.length, voice: speaker } });
       }
       case 'subtitle_file': {
         const lines = subtitleLines(project, operation.language);
@@ -697,8 +733,8 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
     prepare(); return captureFilm(canvas, { kind: 'photo', settings: FilmPhoto.parse(raw) }, signal, subscribe, () => {}, () => {});
   };
   return { startManual, endManual, manualRecording, shotRecording, assignSavedVoice: async (voiceId: string, target = 'self') => { if (!voice.current) throw new Error('Voice service unavailable.'); return voice.current({ action: 'assign', voiceId, target, projectId: place }); },
-    selectedVoice: async (target = 'self') => { if(!voice.current)return ''; const library = await voice.current({action:'voices',target:'self'}) as {assignments?:Record<string,string>}; return library.assignments?.[place+':'+target] ?? ''; },
-    previewSavedVoice: async (voiceId: string) => { if (!voice.current) throw new Error('Voice service unavailable.'); return voice.current({ action: 'preview', voiceId, target: 'self' }); }, voiceAvailable: Boolean(voiceService), voiceLibrary: async () => { if (!voice.current) return { voices: [], models: [] }; const [library, catalog] = await Promise.all([voice.current({ action: 'voices', target: 'self' }), voice.current({ action: 'models', target: 'self' })]); return { ...(library as { voices: Array<{ id: string; name: string; language?: string; voiceType?: string; model: string }> }), ...(catalog as { models: Array<{ id: string; languages: string[] }> }) }; }, handleStudio: runLocalStudioOperation, sceneActors: () => actors().filter((a) => a.id !== SCENE_ACTOR), capturePhoto, camera, studio, output, setOutput, busy, connected, message, onFilmFrame, onRendered, releaseRuntime, apply, preset, reset, connect, take,
+    selectedVoice, voiceLanguage,
+    previewSavedVoice: async (voiceId: string) => { if (!voice.current) throw new Error('Voice service unavailable.'); return voice.current({ action: 'preview', voiceId, target: 'self' }); }, voiceAvailable: Boolean(voiceService), voiceLibrary, handleStudio: runLocalStudioOperation, sceneActors: () => actors().filter((a) => a.id !== SCENE_ACTOR), capturePhoto, camera, studio, output, setOutput, busy, connected, message, onFilmFrame, onRendered, releaseRuntime, apply, preset, reset, connect, take,
     previewStory, cameraView,
     actors, actions, pauseForPlayback,
     sceneLights: () => runtime.current?.world.environment.lighting ?? [],

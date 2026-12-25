@@ -50,7 +50,7 @@ export interface UserAvatarStorage {
    * target. Resolves to a character id of this library, or the host id of a 3D file not converted yet (see `waiting`),
    * or null when the picker was closed. With it, My characters shows only the character in use and a Change button.
    */
-  choose?(request: { target: string; name: string }): Promise<string | null>;
+  choose?(request: { target: string; name: string; /** The character in use, so the picker can mark it. */ current?: string }): Promise<string | null>;
   /** Host libraries: characters saved in the avatar editor (recipes), newest first. */
   recipes?(): Promise<Array<{ avatar: string; name: string; recipe: unknown; savedAt: number }>>;
   /** Host libraries: Save in the avatar editor. The same character (`avatar`, else the same name) gets a new version. */

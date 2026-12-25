@@ -149,7 +149,7 @@ export function UserAvatarPanel({ storage, section, search = '', agents, assign,
       setStatus(''); setUndo(null);
       const before = { id: inUse ?? null, name };
       const who = target === 'self' ? 'My avatar' : agents.find(agent => agent.id === target)?.name ?? 'My avatar';
-      const picked = await storage.choose!({ target, name: who });
+      const picked = await storage.choose!({ target, name: who, ...(inUse ? { current: inUse } : {}) });
       if (!picked || !alive.current) return;
       // One of GenVR's own bodies, picked in the host's window.
       if (picked.startsWith('builtin:')) {
