@@ -11,8 +11,10 @@ export async function chosenCharacter(storage: UserAvatarStorage, picked: string
   let list = await storage.list();
   const match = () => list.find(item => item.kind === 'character' && (item.id === picked || item.avatar === picked || (item.avatar === undefined && `own-${item.sha256.slice(0, 10)}` === picked)));
   let found = match();
-  if (!found && storage.waiting && storage.waitingFile) {
-    const wait = (await storage.waiting()).find(item => item.avatar === picked);
+  if (!found && storage.waitingFile) {
+    // The host leaves a file out of the waiting list after one try, also when that try was cut off; choosing it tries again.
+    const again = async () => { const person = (await storage.people?.())?.find(item => item.id === picked && !item.body); return person && { avatar: person.id, name: person.name, format: person.format }; };
+    const wait = (await storage.waiting?.())?.find(item => item.avatar === picked) ?? await again();
     if (wait) {
       preparing(wait.name);
       const file = new File([await storage.waitingFile(wait.avatar)], `${wait.name.replace(/[\\/]/g, ' ').slice(0, 140)}.${wait.format === 'VRM' ? 'vrm' : 'glb'}`);

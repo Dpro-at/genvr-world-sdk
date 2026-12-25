@@ -558,7 +558,7 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     const studio = () => latestFilm.current.studio, people = await host.people(), known = (body?: string) => people.find(p => p.body === body)?.name ?? body;
     const body = async (id: string) => {
       const person = people.find(p => p.id === id || p.body === id); if (!person) throw new Error(`There is no character “${id}” in the library. See get_film_cast.`);
-      const ready = person.body ?? await host.body(person.id); await host.load(ready); return ready;
+      const ready = person.body ?? await host.body(person.id); await host.load(ready); person.body = ready; return ready;
     };
     const now = () => ({ main_characters: (studio().snapshot().project.cast ?? []).map(c => ({ cast: c.id, name: c.name, role: c.role, actor: c.actor, look: c.look ? known(c.look.body) : null })),
       groups: (studio().snapshot().project.groups ?? []).map(g => ({ ...g, looks: g.looks.map(known) })) });
