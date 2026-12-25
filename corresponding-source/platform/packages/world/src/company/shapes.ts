@@ -15,6 +15,7 @@ const rows = (cols, x0 = 0) => [...Array.from({ length: cols }, (_, i) => ({ x: 
 const DEEP = 3 + AWAY + RD / 2 + .5;
 const round = (n, sides) => { const a = inner(n) + RD + .7, v = inner(n) - 2.2; return { slots: slotsAround(n), floor: [ring(sides, sides === n ? a : a + .7)], hole: [ring(n, v)], walls: edges(ring(sides, sides === n ? a : a + .7)), ...Object.fromEntries([['stair', n === 5 ? 144 : 180, v - .8], ['slide', 0, v - .8], ['board', n === 5 ? 72 : n === 6 ? 60 : 90, v + .4]].map(([name, deg, far]) => { const [x, z] = turn(0, far, deg); return [name, { x, z, deg }]; })), rail: [n, v], yard: true }; };
 const block = (cols, x0 = 0) => { const w = cols * RW / 2 + .4; return { slots: rows(cols, x0), floor: [box(x0 - w, -DEEP, x0 + w, DEEP)], hole: [box(x0 - 2.45, -1.55, x0 + 2.45, 1.55)], walls: edges(box(x0 - w, -DEEP, x0 + w, DEEP)), stair: { x: x0, z: -.78, deg: 0 }, slide: { x: x0, z: .78, deg: 0 }, board: { x: x0 - w + .9, z: 0, deg: 90 } }; };
+export const ROOM_LOOKS = ROOMS.length;
 export { F as FLOOR_HEIGHT, RW as ROOM_WIDTH, RD as ROOM_DEPTH, turn };
 export const SHAPES = {
   round: () => ({ name: 'Round', c: '#f6f8fc', t: '#2f6bff', ...round(8, 24) }),

@@ -90,7 +90,7 @@ const hour = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(
 const compass = (deg: number) => ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'][Math.round((((deg % 360) + 360) % 360) / 45) % 8]!;
 
 /** The world's parts in one list with their value (WORLD-W1; the World panel of the Build left dock, W10). */
-export function WorldPartsList({ runtime }: { runtime: RefObject<GenvrRuntime | null> }) {
+export function WorldPartsList({ runtime, here = false }: { runtime: RefObject<GenvrRuntime | null>; /** The parts open in place of this list. */ here?: boolean }) {
   useWorldVersion(runtime);
   const part = useWorldPart();
   const world = runtime.current?.world;
@@ -120,7 +120,7 @@ export function WorldPartsList({ runtime }: { runtime: RefObject<GenvrRuntime | 
           <ChevronRight className="size-3.5 shrink-0 opacity-60" aria-hidden />
         </button>
       ))}
-      <p className="mt-2 px-1 text-[11px] text-ink/50">Each part opens on the right. Changes are live and undoable; Filming uses the same lights and sky.</p>
+      <p className="mt-2 px-1 text-[11px] text-ink/50">{here ? '' : 'Each part opens on the right. '}Changes are live and undoable; Filming uses the same lights and sky.</p>
     </div>
   );
 }
@@ -130,7 +130,7 @@ function Head({ Icon, title, sub }: { Icon: LucideIcon; title: string; sub: stri
     <div className="flex items-center gap-2">
       <span className="flex size-8 items-center justify-center rounded-lg bg-paper"><Icon className="size-4" aria-hidden /></span>
       <span className="min-w-0 flex-1"><b className="block text-sm">{title}</b><span className="block truncate text-[11px] text-ink/55">{sub}</span></span>
-      <button type="button" aria-label="Back to the summary" title="Back to the summary" onClick={() => setWorldPart(null)} className="rounded-lg p-1 text-ink/60 hover:bg-ink/10"><X className="size-4" aria-hidden /></button>
+      <button type="button" aria-label="Back" title="Back" onClick={() => setWorldPart(null)} className="rounded-lg p-1 text-ink/60 hover:bg-ink/10"><X className="size-4" aria-hidden /></button>
     </div>
   );
 }

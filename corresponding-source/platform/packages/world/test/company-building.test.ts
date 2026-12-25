@@ -56,6 +56,15 @@ describe('company building', () => {
     expect(Math.hypot(l[0] - d[0], l[2] - d[2])).toBeCloseTo(0.5, 2); expect(l[1] - d[1]).toBeCloseTo(1, 3); expect(now.params.color).toBe('#ff0000');
     expect(at('bench')).toEqual([-60, 0, -40]);
   });
+  it('is not led astray by made-up ids in a file from somebody else', () => {
+    const { state, run, change } = place();
+    change('round', { sales: 3 });
+    const rooms = companyBuilding(state.doc)!.rooms;
+    run(['building-r999999999-1-0', 'building-r998-1-0', 'building-r1-999-0', 'building-r1-0-0'].map((instanceId) => ({ type: 'place_item' as const, params: { instanceId, itemId: 'genvr.core.part.box', position: [-60, 0, -40] as [number, number, number] } })));
+    expect(companyBuilding(state.doc)!.rooms).toEqual(rooms);
+    expect(change('tower').shape).toBe('tower');
+    expect(() => buildingCommands({ ...place().state.doc }, 'round', () => 0, { sales: 1e6 })).toThrow(/too many|too small/);
+  });
   it('says so when the place is too small', () => {
     const { state } = place();
     expect(() => buildingCommands({ ...state.doc, sizeTier: 'tiny' }, 'round', () => 0, crew)).toThrow(/too small/);

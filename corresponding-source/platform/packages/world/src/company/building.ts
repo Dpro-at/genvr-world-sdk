@@ -35,7 +35,9 @@ const spin = shapes.turn as (x: number, z: number, deg: number) => [number, numb
 const FLOOR: number = shapes.FLOOR_HEIGHT, WIDE: number = shapes.ROOM_WIDTH, DEEP: number = shapes.ROOM_DEPTH;
 
 const PREFIX = 'building-', AT = 'buildingAt';
-const ROOM_ID = /^building-r(\d+)-(\d+)-/, SHELL_ID = /^building-s-([a-z]+)-/;
+/** A file can come from anybody: room numbers and looks that no building has are the owner's own items. */
+const ROOMS_LIMIT = 600, LOOKS: number = shapes.ROOM_LOOKS;
+const ROOM_ID = /^building-r(\d{1,3})-(\d{1,3})-/, SHELL_ID = /^building-s-([a-z]+)-/;
 /** The entrance looks at the start of the place: everything is turned half round. */
 const LOOK = 180;
 interface Spot { x: number; y: number; front: number }
@@ -46,8 +48,8 @@ export function companyBuilding(doc: Pick<WorldDocument, 'instances'>): CompanyB
   const rooms: number[] = [];
   for (const { instanceId: id } of doc.instances) {
     if (!id.startsWith(PREFIX)) continue;
-    const room = ROOM_ID.exec(id), shell = room ? null : SHELL_ID.exec(id);
-    if (room) rooms[Number(room[1])] = Number(room[2]);
+    const room = roomOf(id), shell = room ? null : SHELL_ID.exec(id);
+    if (room) rooms[room.room] = room.look;
     else if (shell) shape ??= BUILDING_SHAPES.find((s) => s === shell[1]);
   }
   if (!shape || !rooms.length) return null;
@@ -59,6 +61,12 @@ function slotsOf(shape: BuildingShape): number {
   let n = perFloor.get(shape);
   if (!n) perFloor.set(shape, (n = ((shapes.SHAPES as Record<string, () => { slots: Slot[] }>)[shape]!()).slots.length));
   return n;
+}
+
+/** The room an item belongs to, by its id. */
+function roomOf(id: string): { room: number; look: number } | null {
+  const found = ROOM_ID.exec(id), room = Number(found?.[1]), look = Number(found?.[2]);
+  return found && room < ROOMS_LIMIT && look >= 1 && look <= LOOKS ? { room, look } : null;
 }
 
 const quat = (turnDeg: number, leanDeg: number): [number, number, number, number] => {
@@ -99,6 +107,7 @@ export function buildingCommands(doc: Pick<WorldDocument, 'instances' | 'sizeTie
   const old = companyBuilding(doc);
   if (!old && !Object.values(departments ?? {}).some((n) => n > 0)) throw new Error('There is no building here yet. Give the departments with their number of people to make one.');
   const rooms = old?.rooms ?? (shapes.roomsFor as (counts: DepartmentCounts) => number[])(departments!);
+  if (rooms.length > ROOMS_LIMIT) throw new Error('These are too many agents for one building.');
   const at = doc.instances.find((i) => typeof i.params[AT] === 'string')?.params[AT], [ax, ay, af] = typeof at === 'string' ? at.split(' ').map(Number) : [];
   const spot: Spot = [ax, ay, af].every(Number.isFinite) ? { x: ax!, y: ay!, front: af! } : { x: 0, y: near(heightAt(0, 8)), front: 8 };
   const next = standing(shape, rooms, spot), half = SIZE_TIERS[doc.sizeTier].sideMeters / 2, { size } = next;
@@ -121,8 +130,8 @@ export function buildingCommands(doc: Pick<WorldDocument, 'instances' | 'sizeTie
   const shell = doc.instances.filter((i) => SHELL_ID.test(i.instanceId)).reverse();
   for (const { instanceId } of shell) commands.push({ type: 'remove_item', params: { instanceId } });
   for (const item of doc.instances) {
-    const id = item.instanceId, own = ROOM_ID.exec(id), [x, y, z] = item.transform.position;
-    if (own) { if (was && old!.shape !== shape) carry(item, Number(own[1])); continue; }
+    const id = item.instanceId, own = roomOf(id), [x, y, z] = item.transform.position;
+    if (own) { if (was && old!.shape !== shape) carry(item, own.room); continue; }
     if (SHELL_ID.test(id)) continue;
     const i = roomAt(x, y, z);
     if (i >= 0) { if (old!.shape !== shape) carry(item, i); moved.push(id); } else if (next.contains(x, y, z)) inside.push(id);

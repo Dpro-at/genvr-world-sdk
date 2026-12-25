@@ -30,7 +30,7 @@ import { ExplorerPanel } from './explorer-panel';
 import { PropertiesPanel } from './properties-panel';
 import { OPTION_TOOLS, ToolOptionsPanel } from './tool-options-panel';
 import { ItemsSidePanel } from './items-side-panel';
-import { setWorldPart, WorldPartsList, WorldSidePanel } from './world-panel';
+import { setWorldPart, useWorldPart, WorldPartsList, WorldSidePanel } from './world-panel';
 import { setStructureFocus } from '../../lib/structure-focus';
 import { SnapBar } from './snap-bar';
 import { GenvrMark } from '../genvr-mark';
@@ -232,6 +232,7 @@ export function StudioChrome({
   // The World panel only belongs to Build (WORLD-W10): Items, Avatar and Lab keep their left dock as it was.
   const visiblePanel = (id: DockPanel) => id !== 'world' || tab === 'build';
   const worldOpen = !testing && tab === 'build' && layout.mode === 'build' && panelShown(layout, 'world', visiblePanel);
+  const worldPart = useWorldPart();
   // World has no tools in the view (WORLD-W9): opening it puts the tool away, leaving it gives Select back.
   const worldWas = useRef(worldOpen);
   useEffect(() => {
@@ -317,6 +318,19 @@ export function StudioChrome({
   useEffect(() => {
     runtime.current?.setSnap({ grid: layout.snapGrid, angle: (layout.snapAngle * Math.PI) / 180 });
   }, [runtime, layout.snapGrid, layout.snapAngle]);
+  const worldSide = (
+    <WorldSidePanel
+      runtime={runtime}
+      placeId={placeId}
+      busy={filming.busy || filming.studio.rendering}
+      actors={filming.sceneActors()}
+      message={filming.studio.setMessage}
+      onStyle={() => onStyle?.(runtime.current?.world.style.base ?? 'blocky')}
+      fallback={status.selected || status.water ? (
+        <PropertiesPanel placeId={isOwner && host.platform ? placeId : undefined} runtime={runtime} status={status} grid={layout.snapGrid} angle={layout.snapAngle} />
+      ) : undefined}
+    />
+  );
   const panelContent = (id: DockPanel): ReactNode => {
     if (id === 'output') return <ConsolePanel runtime={runtime} logs={logs} onClear={onClearLogs} />;
     if (id === 'timeline') return <DockedTimeline filming={filming} />;
@@ -351,28 +365,17 @@ export function StudioChrome({
     if (id === 'assistant') return <AssistantPanel runtime={runtime} placeId={placeId} />;
     if (id === 'properties' && tab === 'build' && status.tool && OPTION_TOOLS.has(status.tool))
       return <ToolOptionsPanel runtime={runtime} status={status} placeId={placeId} />;
+    // With no side panel in sight (a host's chat beside a narrow Studio) the picked part opens here, in place of the list.
+    if (id === 'world' && worldPart && !panelShown(layout, 'properties', visiblePanel)) return <div className="pt-1">{worldSide}</div>;
     if (id === 'world')
       return (
         <div className="px-2 pb-2">
-          <WorldPartsList runtime={runtime} />
+          <WorldPartsList runtime={runtime} here={!panelShown(layout, 'properties', visiblePanel)} />
         </div>
       );
     // The right dock on Build: the tool's options, else the picked world part while World is open, else the
     // selection's Properties or the place summary — never empty (WORLD-W7, W10).
-    if (id === 'properties' && worldOpen)
-      return (
-        <WorldSidePanel
-          runtime={runtime}
-          placeId={placeId}
-          busy={filming.busy || filming.studio.rendering}
-          actors={filming.sceneActors()}
-          message={filming.studio.setMessage}
-          onStyle={() => onStyle?.(runtime.current?.world.style.base ?? 'blocky')}
-          fallback={status.selected || status.water ? (
-            <PropertiesPanel placeId={isOwner && host.platform ? placeId : undefined} runtime={runtime} status={status} grid={layout.snapGrid} angle={layout.snapAngle} />
-          ) : undefined}
-        />
-      );
+    if (id === 'properties' && worldOpen) return worldSide;
     if (id === 'properties' && tab === 'items')
       return (
         <ItemsSidePanel
