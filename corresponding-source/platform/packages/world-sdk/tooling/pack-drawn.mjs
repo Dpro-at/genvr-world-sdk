@@ -9,7 +9,10 @@ import sharp from 'sharp';
 export const ITEMS = {
   'simple-small-plane': [/^Fuselage|^Windshield/, /^High wing/, /^Fin$/, /^Horizontal/, /^Propeller|^Spinner/, /^Wheel\.L/, /^Wheel\.R/, /^Wheel\.N/],
   'simple-passenger-plane': [/^Fuselage/, /^Wing$/, /^Fin$/, /^Tailplane$/, /^Engine$/, /^Engine\.001$/, /^Main gear\.L/, /^Main gear\.R/, /^Nose gear/],
+  'simple-jet': [/^Fuselage/, /^Canopy/, /^Wing$|^Wing cap$/, /^Wing\.001|^Wing cap\.001/, /^Fin$/, /^Fin\.001/, /^Tailplane/, /^Intake$/, /^Intake\.001/, /^Tank$/, /^Tank\.001/, /^Main gear\.L/, /^Main gear\.R/, /^Nose gear/],
 };
+/** Parts the model file holds folded away, and how they stand on the ground: wheels down, axle across. */
+const GROUND = { 'simple-jet': { name: /gear/, rotation: [0, -Math.SQRT1_2, 0, Math.SQRT1_2] } };
 const root = fileURLToPath(new URL('../../../apps/web/public/models/drawn/', import.meta.url));
 const table = fileURLToPath(new URL('../../core-library/src/3d-models/cartoon/_drawn-sizes.ts', import.meta.url));
 const TYPES = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -36,8 +39,9 @@ function local(node) {
 }
 
 /** Everything in one level: painted parts, line parts and a box per part. */
-function gather(file) {
+function gather(file, ground) {
   const { json, accessor, picture } = read(file), out = [0, 1].map(() => ({ position: [], normal: [], uv: [], color: [], index: [] })), boxes = [];
+  if (ground) for (const node of json.nodes) if (ground.name.test(node.name ?? '')) node.rotation = ground.rotation;
   const walk = (i, parent, names) => {
     const node = json.nodes[i], m = multiply(parent, local(node)), path = [...names, node.name ?? ''];
     for (const p of node.mesh === undefined ? [] : json.meshes[node.mesh].primitives) {
@@ -51,8 +55,10 @@ function gather(file) {
         q.forEach((v, r) => { box.min[r] = Math.min(box.min[r], v); box.max[r] = Math.max(box.max[r], v); });
         if (!ink) { to.uv.push(uv ? uv.data[k * 2] : 0, uv ? uv.data[k * 2 + 1] : 0); for (let c2 = 0; c2 < 3; c2 += 1) to.color.push(col ? col.data[k * col.width + c2] : 1); }
       }
-      if (p.indices === undefined) for (let k = 0; k < pos.count; k += 1) to.index.push(base + k);
-      else for (const k of accessor(p.indices).data) to.index.push(base + k);
+      // A mirrored part (negative scale) turns its triangles inside out: turn them back.
+      const order = p.indices === undefined ? Array.from({ length: pos.count }, (_, k) => k) : accessor(p.indices).data;
+      const mirrored = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]) < 0;
+      for (let k = 0; k < order.length; k += 3) to.index.push(base + order[k], base + order[k + (mirrored ? 2 : 1)], base + order[k + (mirrored ? 1 : 2)]);
       boxes.push(box);
     }
     for (const child of node.children ?? []) walk(child, m, path);
@@ -92,7 +98,7 @@ for (const pair of process.argv.slice(2)) {
   let shift, bounds, solid;
   mkdirSync(root + slug, { recursive: true });
   for (const [i, file] of files.entries()) {
-    const { out, boxes, picture } = gather(file), around = (list) => ({ min: [0, 1, 2].map((r) => Math.min(...list.map((b) => b.min[r]))), max: [0, 1, 2].map((r) => Math.max(...list.map((b) => b.max[r]))) });
+    const { out, boxes, picture } = gather(file, GROUND[slug]), around = (list) => ({ min: [0, 1, 2].map((r) => Math.min(...list.map((b) => b.min[r]))), max: [0, 1, 2].map((r) => Math.max(...list.map((b) => b.max[r]))) });
     if (!i) {
       const all = around(boxes); shift = [-(all.min[0] + all.max[0]) / 2, -all.min[1], -(all.min[2] + all.max[2]) / 2];
       const move = (b) => ({ min: b.min.map((v, r) => round(v + shift[r])), max: b.max.map((v, r) => round(v + shift[r])) }); bounds = move(all);

@@ -6,6 +6,7 @@ import { DRAWN_SIZES } from './_drawn-sizes.js';
 const DRAWN: readonly { slug: string; family: string; name: string }[] = [
   { slug: 'simple-small-plane', family: 'aircraft', name: 'Small Plane' },
   { slug: 'simple-passenger-plane', family: 'aircraft', name: 'Passenger Plane' },
+  { slug: 'simple-jet', family: 'aircraft', name: 'Jet' },
 ];
 
 export const CARTOON_DRAWN: readonly CoreItem[] = DRAWN.map(({ slug, family, name }) => {
