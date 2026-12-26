@@ -81,7 +81,6 @@ export const TREE_SIZES: Readonly<Record<string, TreeSize>> = {
   'simple-timber-fence': { triangles: 2716, min: [-1.628, -0.003, -0.345], max: [1.675, 1.51, 0.35], blocks: { min: [-1.53, 0, -0.18], max: [1.53, 1.42, 0.18] } },
   'simple-fallen-branch': { triangles: 1041, min: [-1.203, -0.005, -1.002], max: [1.521, 0.322, 0.714] },
   'simple-daisies': { triangles: 3734, min: [-0.879, -0.005, -0.895], max: [1.043, 0.967, 0.849] },
-  'simple-biplane': { triangles: 18048, min: [-4.247, 0, -3.23], max: [4.247, 3.698, 3.23] },
   'simple-drone': { triangles: 14944, min: [-0.264, 0, -0.247], max: [0.264, 0.195, 0.247] },
   'simple-glider': { triangles: 5376, min: [-7.561, 0, -5.242], max: [7.561, 3.039, 5.242] },
   'simple-airship': { triangles: 16696, min: [-14.654, 0, -23.484], max: [14.654, 33.045, 23.484] },

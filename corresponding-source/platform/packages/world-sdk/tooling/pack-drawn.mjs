@@ -10,9 +10,13 @@ export const ITEMS = {
   'simple-small-plane': [/^Fuselage|^Windshield/, /^High wing/, /^Fin$/, /^Horizontal/, /^Propeller|^Spinner/, /^Wheel\.L/, /^Wheel\.R/, /^Wheel\.N/],
   'simple-passenger-plane': [/^Fuselage/, /^Wing$/, /^Fin$/, /^Tailplane$/, /^Engine$/, /^Engine\.001$/, /^Main gear\.L/, /^Main gear\.R/, /^Nose gear/],
   'simple-jet': [/^Fuselage/, /^Canopy/, /^Wing$|^Wing cap$/, /^Wing\.001|^Wing cap\.001/, /^Fin$/, /^Fin\.001/, /^Tailplane/, /^Intake$/, /^Intake\.001/, /^Tank$/, /^Tank\.001/, /^Main gear\.L/, /^Main gear\.R/, /^Nose gear/],
+  'simple-biplane': [/^Fuselage/, /^Cowling/, /^Upper/, /^Lower/, /^Stabilizer/, /^Propeller/, /^Pillar$/, /^Pillar\.001/, /^Pillar\.002/, /^Pillar\.003/, /^Wheel\.L/, /^Wheel\.R/],
 };
-/** Parts the model file holds folded away, and how they stand on the ground: wheels down, axle across. */
-const GROUND = { 'simple-jet': { name: /gear/, rotation: [0, -Math.SQRT1_2, 0, Math.SQRT1_2] } };
+/**
+ * How a model stands on the ground when its file shows it flying: `name` and `rotation` turn out folded parts
+ * (wheels down, axle across), `pitch` lifts the nose by that many degrees, for planes that rest on a tail skid.
+ */
+const GROUND = { 'simple-jet': { name: /gear/, rotation: [0, -Math.SQRT1_2, 0, Math.SQRT1_2] }, 'simple-biplane': { pitch: 18.7 } };
 const root = fileURLToPath(new URL('../../../apps/web/public/models/drawn/', import.meta.url));
 const table = fileURLToPath(new URL('../../core-library/src/3d-models/cartoon/_drawn-sizes.ts', import.meta.url));
 const TYPES = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -41,7 +45,7 @@ function local(node) {
 /** Everything in one level: painted parts, line parts and a box per part. */
 function gather(file, ground) {
   const { json, accessor, picture } = read(file), out = [0, 1].map(() => ({ position: [], normal: [], uv: [], color: [], index: [] })), boxes = [];
-  if (ground) for (const node of json.nodes) if (ground.name.test(node.name ?? '')) node.rotation = ground.rotation;
+  if (ground?.name) for (const node of json.nodes) if (ground.name.test(node.name ?? '')) node.rotation = ground.rotation;
   const walk = (i, parent, names) => {
     const node = json.nodes[i], m = multiply(parent, local(node)), path = [...names, node.name ?? ''];
     for (const p of node.mesh === undefined ? [] : json.meshes[node.mesh].primitives) {
@@ -63,7 +67,8 @@ function gather(file, ground) {
     }
     for (const child of node.children ?? []) walk(child, m, path);
   };
-  for (const i of json.scenes[json.scene ?? 0].nodes) walk(i, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], []);
+  const c = Math.cos((ground?.pitch ?? 0) * Math.PI / 180), d = Math.sin((ground?.pitch ?? 0) * Math.PI / 180);
+  for (const i of json.scenes[json.scene ?? 0].nodes) walk(i, [1, 0, 0, 0, 0, c, d, 0, 0, -d, c, 0, 0, 0, 0, 1], []);
   return { out, boxes, picture };
 }
 
