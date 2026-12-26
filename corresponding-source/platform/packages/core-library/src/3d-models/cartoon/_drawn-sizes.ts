@@ -4,16 +4,16 @@ export const DRAWN_SIZES: Record<string, DrawnSize> = {
  "simple-small-plane": {
   "levels": [
    {
-    "bytes": 711872,
+    "bytes": 710192,
     "triangles": 27573
    },
    {
-    "bytes": 398508,
+    "bytes": 399132,
     "triangles": 15773
    },
    {
-    "bytes": 203560,
-    "triangles": 7996
+    "bytes": 203404,
+    "triangles": 7995
    }
   ],
   "min": [
