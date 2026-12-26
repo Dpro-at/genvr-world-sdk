@@ -20,6 +20,8 @@ from the command line, so no window has to be open.
 | `draw` | `scripts/draw.py` | ways to build a shape: soft bodies, plates, tubes, rings |
 | `brush` | `scripts/brush.py` | ways to paint: colour runs, strokes, drawn feathers, outlines |
 | `quad` | `scripts/quad.py` | animals and other items drawn in three-quarter view: bodies, heads, limbs, paws, eyes, fur, fins |
+| `soft` | `scripts/soft.py` | clouds, foam, mist, anything heaped from soft rounds, and smooth balls |
+| `wet` | `scripts/wet.py` | places drawn from above: cut stones, planks, round walls, grass, flat and falling water |
 | `views` | `scripts/views.py` | drawing beside model, and eight other sides, in one picture |
 | `export` | `scripts/export.py` | three levels as `.glb` |
 
@@ -40,7 +42,8 @@ from the command line, so no window has to be open.
    as proof of a match. Compare with your eyes, part by part, and write down what differs.
 5. **All sides count.** A drawing shows one side; people walk round the item. Design the front, back and top in
    the same colours and marks.
-6. **No scenery.** Leave out grass, stones and ground of the drawing: the item must stand anywhere.
+6. **No scenery.** Leave out grass, stones and ground of the drawing: the item must stand anywhere. Exception: a place
+   that is itself the item (a pond with its stones, a bridge over its stream).
 7. **Only drawings the owner may use.** Do not copy a protected character or a brand.
 8. **Improve the skill on every item.** When a comparison reveals a reusable improvement, reproduce the
    problem, add the fix here or in the relevant helper, and verify both that item and an earlier one.
@@ -157,6 +160,42 @@ fur(a, x, z, [(820,480), ...], 'f0cfa0', 1, 4)          # a region with the outl
 - What is painted by picture place lands on both sides. Marks of the front only: multiply with `(t < 180)` or a side mask.
 - `spots`, `hair`, `stroke`: drawn marks, each at its own place. No random spots where the drawing has counted ones.
 
+## Clouds, foam and other soft heaps (`soft.py`)
+
+```python
+heap('Cloud', [(400,620,180,150), ...], front=[...], mass=[([(700,640,120), ...], -120, 760)])   # rounds read from the drawing, banks in front
+# PAINT
+a, x, y, z, M, g, t = heaped('Cloud', 1000, 1000, 'ffffff f4f8ff dce8fc b4ccf0')
+```
+
+- `heap` joins the rounds into one skin. `heaped` paints the light like a painter: the upper round first, then the next
+  one in front, each with a light upper edge and a shade thrown on the one behind. Light from the 3D shape alone looks
+  like a turtle shell (hard cells) or like plain fog (too smooth).
+- Put a few big filler rounds behind the drawn ones, or the sky shows through. `globe` for sun, moon and balloons.
+- `place(name, w, h)` gives every painted dot its spot and direction in space, for any part with its own unwrapping.
+
+## Water, stones, wood and walls (`wet.py`)
+
+Ground scenes are drawn from above: `EL` about 35 for ponds and rivers, 20 to 25 for waterfalls, wells and bridges.
+Run `draw.py`, `quad.py`, `soft.py`, then `wet.py`.
+
+```python
+sheet('Water', [(140,560), ...], 10.)                    # flat water with the drawn outline, 10 above the ground
+boulder('Rock', 440, 450, 310, 185); harden('Rock')      # each stone: drawn middle, foot row, width, height
+tussock('Blade', 600, 330, 290, 190); grow('Blade')      # one clump: root, width, height
+# PAINT
+facets('Rock', 1000, 430, STONE); lawn('Blade')          # flat facets with light edges; grass
+flow(b, x, z, LEFT, RIGHT, 90, ['84dcff', 'ffffff'], 6)  # marks that follow the stream between its two banks
+```
+
+- **Water is flat marks, not shapes.** Still water: `still` (short level strokes). A river: `flow`. A line of light with a dark
+  band beside it where water meets the bank. `ringmark` only where the drawing has a ring round a stone or post.
+- `drape` + `falling` for a fall, `puffs` + `heaped` for the foam at its foot. `slab`, `post`, `arc`, `ringwall`, `cut` for planks,
+  posts, blocks. Every plank and block is its own piece; all pieces of one name are joined by `harden`.
+- `crown` and `hang`: plants on top of a stone and down its side. `pads`, `padcol`: floating leaves.
+- **Look from the side before you finish.** A stone, a pool or a post can fit the drawing and still hang in the air behind it.
+  Put a cliff under whatever lies high, and stand posts at the corners of the deck as built, not only as drawn.
+
 ## When it looks wrong
 
 | You see | Do this |
@@ -189,3 +228,8 @@ fur(a, x, z, [(820,480), ...], 'f0cfa0', 1, 4)          # a region with the outl
 | `AssertionError` with a room name | the 1024 picture is full: smaller rooms, `fins(..., sc)` .4 |
 | Black toes or eyes | room missing or made after `finish` |
 | Water as balls, rings and even waves | sheets that bend and tear, a few drawn foam shapes, no repeats |
+| Stones look like cut glass | light edges only on the top, few facets, a warm front tone (`facets(..., front=.17)`) |
+| Built walls much darker than drawn | walls face the viewer, not the sky: `front=.28` to `.30` |
+| Tips of grass poke through a stone | the clump stands behind it: let its blades lean back, not to the viewer |
+| A lotus or crown of petals is a ball of spikes | fewer, wider petals (`blade(..., petal=True)`), each ring steeper than the one outside it |
+| Large items look cut open in the level picture | the check camera stands inside them: distance must grow with the size |

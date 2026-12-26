@@ -2,7 +2,7 @@
 import bpy,sys,os,bmesh,math
 from mathutils import Matrix,Vector
 a=sys.argv[sys.argv.index('--')+1:];nn=a[0];size=float(a[1]);share=[float(v) for v in a[2:5]];turn=math.radians(float(a[5])) if len(a)>5 else 0;here=os.path.dirname(bpy.data.filepath);S=bpy.context.scene
-base=[o for o in S.objects if o.type=='MESH' and not o.name.startswith(('Ink ','Rim '))];rims=[(o,o.data.copy()) for o in S.objects if o.name.startswith('Rim ')];ink={o.name[4:]:o for o in S.objects if o.name.startswith('Ink ')};line=next(iter(ink.values())).data.materials[0]
+base=[o for o in S.objects if o.type=='MESH' and not o.name.startswith(('Ink ','Rim '))];rims=[(o,o.data.copy()) for o in S.objects if o.name.startswith('Rim ')];ink={o.name[4:]:o for o in S.objects if o.name.startswith('Ink ')};line=next((q.data.materials[0] for q in ink.values()),None)
 src={o.name:o.data.copy() for o in base}
 for level,f in enumerate(share):
     tri=0
