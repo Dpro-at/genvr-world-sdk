@@ -139,6 +139,7 @@ are drawn with the same picture numbers: `mix(a, 'd9ccd9', soft(dist(curve(P), X
 | Feathers look glued on | let their roots sink into the body (lower lift towards the root) and fade the root to the body colour |
 | Tail or wing is a thin blade from above | lean each feather outwards like a roof: lift grows from the upper to the lower edge |
 | The drawing is a three-quarter view, side plates do not fit | build one whole symmetrical body in its own frame (forward, side, down); find the camera angle from pairs in the drawing (both eyes, both ears, both feet); carry every drawn point through that camera onto the body or wing surface and mirror it; compare with `views.py --azimuth A --elevation E` |
+| The corner of an open beak or mouth disappears in the cheek | the head is wider there than the beak: make the head a little narrower at the beak, write the beak colours as one function of the place in the drawing, and use it on the beak and on the head |
 | Corners on the head or beak | more points: `outline(..., 6)`, more rings |
 | Wide mouth or beak from the front | make the face narrower in `Yb`, and the parts with it |
 | Black toes or eyes | room missing or made after `finish` |
