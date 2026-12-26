@@ -5,6 +5,7 @@ import { DRAWN_SIZES } from './_drawn-sizes.js';
 /** Items of the Simple style modelled and painted in Blender after their drawing, brought in by `world-sdk/tooling/pack-drawn.mjs`. */
 const DRAWN: readonly { slug: string; family: string; name: string }[] = [
   { slug: 'simple-small-plane', family: 'aircraft', name: 'Small Plane' },
+  { slug: 'simple-passenger-plane', family: 'aircraft', name: 'Passenger Plane' },
 ];
 
 export const CARTOON_DRAWN: readonly CoreItem[] = DRAWN.map(({ slug, family, name }) => {

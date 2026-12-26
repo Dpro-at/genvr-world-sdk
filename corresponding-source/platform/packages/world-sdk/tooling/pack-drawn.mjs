@@ -8,6 +8,7 @@ import sharp from 'sharp';
 /** Slug → which boxes people bump into: node names, one box each around all that match. */
 export const ITEMS = {
   'simple-small-plane': [/^Fuselage|^Windshield/, /^High wing/, /^Fin$/, /^Horizontal/, /^Propeller|^Spinner/, /^Wheel\.L/, /^Wheel\.R/, /^Wheel\.N/],
+  'simple-passenger-plane': [/^Fuselage/, /^Wing$/, /^Fin$/, /^Tailplane$/, /^Engine$/, /^Engine\.001$/, /^Main gear\.L/, /^Main gear\.R/, /^Nose gear/],
 };
 const root = fileURLToPath(new URL('../../../apps/web/public/models/drawn/', import.meta.url));
 const table = fileURLToPath(new URL('../../core-library/src/3d-models/cartoon/_drawn-sizes.ts', import.meta.url));

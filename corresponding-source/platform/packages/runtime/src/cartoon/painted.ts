@@ -14,7 +14,7 @@ export function paintedModel(model: LoadedPackage): void {
     if (!next) {
       if (old.map) {
         const paint = new MeshStandardNodeMaterial({ roughness: 0.85, side: FrontSide });
-        const color = TSL.texture(old.map).rgb.mul(1.5);
+        const color = TSL.texture(old.map).rgb.mul(1.2);
         paint.colorNode = (mesh.geometry as BufferGeometry).hasAttribute('color') ? color.mul(TSL.vertexColor().rgb) : color;
         paint.normalNode = TSL.cameraViewMatrix.mul(TSL.vec4(0, 1, 0, 0)).xyz.normalize();
         paint.receivedShadowNode = TSL.Fn(() => TSL.float(1)) as never;
