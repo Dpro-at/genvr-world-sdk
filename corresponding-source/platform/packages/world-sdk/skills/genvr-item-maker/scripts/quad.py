@@ -162,3 +162,5 @@ def fins(name,fn,sc=.6):                                         # paints both f
 def across(cx):return lambda p:np.asarray(p)*np.array([-1.,1,1])+np.array([2*cx,0,0])      # mirror for items drawn from the front (AZ 0): left and right of px cx
 def swell(P,H_):                                                 # height function of a pillow card: how far its front stands out at px, row
     Q=curve(np.array(P,float),5);pf=Puff(Q,4,500);lo,hi=Q.min(0),Q.max(0);g=np.array([(a,b) for a in np.arange(lo[0]+7,hi[0],30) for b in np.arange(lo[1]+7,hi[1],30)]);g=g[dist(Q,g[:,0],g[:,1])>10];m=pf(g[:,0],g[:,1]).max();return lambda a,b:H_*float(pf(np.array([a*1.]),np.array([b*1.]))[0])/m
+def nape(a,H,xyz,back,u0=20.,w=60.):                              # colours painted from the drawing also land on the back of a head: put `back` (colours or a painter) where the point lies behind u0
+    p=np.stack(xyz,-1)-H.o;k=sm((u0-p@H.f)/w+.5);b=np.empty_like(a);b[:]=rgb(back) if type(back)==str else back;mix(a,b,k);return np.abs(p@H.s),p@H.d

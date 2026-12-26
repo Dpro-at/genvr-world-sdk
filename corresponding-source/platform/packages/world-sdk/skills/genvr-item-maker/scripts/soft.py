@@ -76,3 +76,13 @@ def knobs(L,k=.52,at_=.60,big=84,n=3):                           # smaller round
         if min(rx,rz)>big:
             for i in range(n):a=pi*(i+.5)/n;R.append((px+cos(a)*rx*at_,row-sin(a)*rz*at_,rx*k,rz*k,y+(-1)**i*rx*.20))
     return list(L)+R
+
+def wool(name,c0,R,n,r,ax=None,keep=None,p=2.5,seed=3,sink=.55,extra=(),**k):   # a fleece: rounds spread evenly over a rounded box (centre, three half sizes along `ax`), a solid core below; `keep(unit)` leaves places bare, `extra` = more rounds (point, radius)
+    ax=np.eye(3) if ax is None else np.array(ax,float);R=np.array(R,float);w=np.random.RandomState(seed);L=[]
+    for i in range(n):
+        z=1-2*(i+.5)/n;a=i*2.39996323;q=np.array([(1-z*z)**.5*cos(a),(1-z*z)**.5*sin(a),z]);s_=q/((np.abs(q)**p).sum()**(1/p));e=r*w.uniform(.82,1.2)
+        if keep is not None and not keep(s_):continue
+        c=np.array(c0)+(s_*(R-e*sink))@ax;L.append((c[0],c[2],e,e*.92,c[1],e))
+    for c,e in extra:L.append((c[0],c[2],e,e*.92,c[1],e))
+    C=R-r*.62;m=C if np.allclose(ax,np.eye(3)) else np.full(3,C.min());L.append((c0[0],c0[2],m[0],m[2],c0[1],m[1]))
+    return heap(name,L,back=False,out=1.,**k)

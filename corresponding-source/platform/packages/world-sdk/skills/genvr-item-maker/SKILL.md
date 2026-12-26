@@ -159,6 +159,15 @@ fur(a, x, z, [(820,480), ...], 'f0cfa0', 1, 4)          # a region with the outl
 - Limbs start **inside** the body with a small radius; feet with `flat_at` lie on the ground at any drawn place.
 - What is painted by picture place lands on both sides. Marks of the front only: multiply with `(t < 180)` or a side mask.
 - `spots`, `hair`, `stroke`: drawn marks, each at its own place. No random spots where the drawing has counted ones.
+- **Paint faces in head coordinates**, not in picture coordinates: `p = points - H.o; u = p @ H.f; side = abs(p @ H.s); w = p @ H.d`.
+  Both cheeks match and nothing shines through on the back of the head. Muzzle patches get an arched upper edge. Call
+  `nape` before `Under` when a mark still shows behind.
+- The far eye, ear or chin sinks into wool or a thick neck: `H.o = H.o + VIEW * 60` to `150` moves the head towards the
+  viewer and keeps its place in the drawing.
+- Legs end **inside** the hoof or paw (one more limb point about 40 lower), a collar is a ring round the cross-section of the
+  neck, nostrils are small parts of their own, and the normal of a turned ear contains `VIEW`, or the ear becomes a spike.
+- Birds: two wattles stand apart on the left and right of the beak; a neck cape follows the body and loses its line at the top.
+- `wool` (`soft.py`) makes a fleece of rounds on a rounded box, painted with `billow`.
 
 ## Clouds, foam and other soft heaps (`soft.py`)
 
