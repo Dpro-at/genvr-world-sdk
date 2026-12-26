@@ -9,7 +9,7 @@ The Island starter uses matching Realistic resources and an original wooden rowb
 |---|---|---|---|---|---|---|
 | 3d-models/parts | 4 | 4 shared | 4 shared | 4 shared | 4 shared | Plain shapes the builder sizes and colors: one look in every style. |
 | 3d-models/nature | 119 | 80 own, 39 not needed | 5 own, 114 not needed | 114 not needed, 5 MISSING | 44 own, 75 not needed | Each model has its own look per style (decision 101); real models only in Realistic (P2-38). |
-| 3d-models/props-and-decor | 22 | 17 own, 5 not needed | 6 own, 16 not needed | 16 not needed, 6 MISSING | 7 own, 11 not needed, 4 MISSING | Each model has its own look per style (decision 101); real models only in Realistic (P2-38). |
+| 3d-models/props-and-decor | 23 | 18 own, 5 not needed | 6 own, 17 not needed | 17 not needed, 6 MISSING | 7 own, 12 not needed, 4 MISSING | Each model has its own look per style (decision 101); real models only in Realistic (P2-38). |
 | 3d-models/structures | 8 | 3 own, 5 not needed | 3 own, 5 not needed | 5 not needed, 3 MISSING | 6 own, 2 MISSING | Each model has its own look per style (decision 101); real models only in Realistic (P2-38). |
 | 3d-models/building-blocks | 1 | 1 shared | 1 shared | 1 shared | 1 shared | A plain grid block the builder colors: one look in every style. |
 | 3d-models/gameplay | 4 | 4 shared | 4 shared | 4 shared | 4 shared | Game pieces are plain shapes: one look in every style. |

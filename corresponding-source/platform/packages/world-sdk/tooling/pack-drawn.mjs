@@ -18,6 +18,7 @@ export const ITEMS = {
   'simple-rocket': [/^Hull/, /^Skirt/, /^Nozzle/, /^Bezel/, /^Fin 1/, /^Fin 2/, /^Fin 3/, /^Fin 4/],
   'simple-sailing-boat': [/^(Keel|Waterline|Gunwale)/, /^Fore cabin/, /^Aft cabin/, /^Mast$/, /^Boom$/, /^Bowsprit$/],
   'simple-rowing-boat': [/^(Keel|Garboard|Gunwale|Lower plank|Upper plank|Sheer plank|Stem)/, /^Oar L$/, /^Oar R$/],
+  'simple-fishing-boat': [/^(Hull|Bulwark)$/, /^(Wheelhouse|Roof)$/, /^Crane$/, /^Mast$/, /^(Cord|Net|Float)/],
 };
 /**
  * How a model stands on the ground when its file shows it flying: `name` and `rotation` turn out folded parts
