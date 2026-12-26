@@ -69,7 +69,7 @@ def plate(name,P,yc,th,k,cap,side,step=21):                      # outline P; yc
     for fa in bm.faces:
         for l in fa.loops:l[L].uv=u[l.vert.index]
     bm.to_mesh(o.data);bm.free();FEATHER[name.split(' ')[0]]=(P,lo,hi)
-FEATHER={}
+FEATHER={};SWELL={}
 def wingbed(x0,x1,z0,z1,gap=40):                                 # smooth surface on which a folded wing lies
     global Yw
     nx,nz=int((x1-x0)/10)+1,int((z1-z0)/10)+1;g=np.meshgrid(x0+10*np.arange(nx),z0+10*np.arange(nz));w=np.hypot(Yb(*g),gap)
@@ -117,3 +117,13 @@ def tube(name,C,n=8):                                            # C: x, y, z, r
         for l in fa.loops:l[U].uv=((l.vert.index//n)/(len(C)-1),abs(((l.vert.index%n)/n*2)-1))
     bm.to_mesh(o.data);bm.free()
 def tuft(name,A,B,C,r):tube(name,[(*A,r*.8),(*B,r),((B[0]+C[0])/2,(B[1]+C[1])/2,(B[2]+C[2])/2,r*.6),(*C,1.)],6)
+def pillow(name,P,k=.9,cap=90,step=16,y0=0,n=5):                 # closed form in the middle of the item, both sides swelled from one drawn outline: hooked beaks, heads of tools, fruit
+    P=curve(P,n);pf=Puff(P,4,600);lo,hi=P.min(0),P.max(0);G=np.array([(a,b) for a in np.arange(lo[0]+5,hi[0],step) for b in np.arange(lo[1]+5,hi[1],step)]);d=dist(P,G[:,0],G[:,1]);G=G[d>step*.4]
+    A=np.concatenate([P,G]);m0=len(P);vv,_,ff,_,_,_=delaunay_2d_cdt([V(p) for p in A],[(i,(i+1)%m0) for i in range(m0)],[],1,1e-4);A=np.array([tuple(p) for p in vv]);m=len(A)
+    h=pf(A[:,0],A[:,1])*k;h=cap*(1-np.exp(-h/cap));h[:m0]=0;back={i:(i if i<m0 else i+m-m0) for i in range(m)}
+    SWELL[name]=lambda x,z:cap*(1-np.exp(-pf(x,z)*k/cap))           # half width of this form at a point of the drawing
+    v=[P3(a,y0+q,c) for (a,c),q in zip(A,h)]+[P3(a,y0-q,c) for (a,c),q in zip(A[m0:],h[m0:])];f=[tuple(t) for t in ff]+[tuple(back[i] for i in t[::-1]) for t in ff]
+    o=mesh(name,v,f);uu=[((a-lo[0])/(hi[0]-lo[0]),1-(c-lo[1])/(hi[1]-lo[1])) for a,c in A];uu+=uu[m0:];bm=bmesh.new();bm.from_mesh(o.data);L=bm.loops.layers.uv.new('at')
+    for fa in bm.faces:
+        for l in fa.loops:l[L].uv=uu[l.vert.index]
+    bm.to_mesh(o.data);bm.free();FEATHER[name.split(' ')[0]]=(P,lo,hi)

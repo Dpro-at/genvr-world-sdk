@@ -81,7 +81,9 @@ plate('W0 L', [(394,772), ...], lambda x, z: Yw(x, z) + 6, 8, .3, 5, 1)  # one f
 - `outline` + `body`: one soft form with exactly this side view. `plate`: flat drawn pieces, one per feather,
   scale or panel; raise each next layer by at least 3 or the layers cut into each other.
 - `tube`: legs, fingers, branches, ropes (centre points with radius). `horn`: beaks, horns, claws. `loft`:
-  rings along a line. `dome`: eyes. `tuft`: small hair or feather tips.
+  rings along a line. `dome`: eyes.
+  `pillow`: a closed form in the middle, swelled from its own outline (hooked beak, open jaw, fruit); `SWELL[name](x, z)`
+  is its half width, to draw a dark line where it leaves the body. `tuft`: small hair or feather tips.
 - For machines and buildings use plain Blender shapes with bevels for straight parts, and keep wheels, doors,
   rotors and wings as their own objects with the pivot at the real axle or hinge, so that they can move.
 - Name both sides (`Leg L`, `Leg R`). The first word of a name chooses its paint, so both sides share it.
@@ -109,6 +111,8 @@ are drawn with the same picture numbers: `mix(a, 'd9ccd9', soft(dist(curve(P), X
 | Feathers melt or have jagged edges | layers too close: raise each by 3 or more, swell less |
 | Marks smeared on the front | they were painted from the side: use `chest` |
 | Pattern looks like fish scales everywhere | keep only the marks the drawing has; let the base show between them |
+| Feathers look glued on | let their roots sink into the body (lower lift towards the root) and fade the root to the body colour |
+| Tail or wing is a thin blade from above | lean each feather outwards like a roof: lift grows from the upper to the lower edge |
 | Corners on the head or beak | more points: `outline(..., 6)`, more rings |
 | Wide mouth or beak from the front | make the face narrower in `Yb`, and the parts with it |
 | Black toes or eyes | room missing or made after `finish` |
