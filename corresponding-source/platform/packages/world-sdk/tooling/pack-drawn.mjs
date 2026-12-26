@@ -14,6 +14,7 @@ export const ITEMS = {
   'simple-helicopter': [/^Cabin/, /^Boom/, /^Shroud/, /^Fin/, /^Keel/, /^(Mast|Gearbox|Flange)/, /^(Blade|Dome)/, /^(Skid|Brace|Foot)(\.\d+)?$/],
   'simple-drone': [/^Canopy/, /^Undertray/, /^Camera pitch/, /^(Guard|Dome|Motor|Foot) FL/, /^(Guard|Dome|Motor|Foot) FR/, /^(Guard|Dome|Motor|Foot) BL/, /^(Guard|Dome|Motor|Foot) BR/],
   'simple-glider': [/^Fuselage/, /^Canopy/, /^Wing L/, /^Wing R/, /^Fin$/, /^Rudder/, /^Tailplane/, /^Belly wheel/],
+  'simple-airship': [/^Envelope/, /^Gondola/, /^Rail$/, /^Cabin/, /^Stabilizer$/, /^Stabilizer.?001/, /^Blade$/, /^Blade.?001/],
 };
 /**
  * How a model stands on the ground when its file shows it flying: `name` and `rotation` turn out folded parts
