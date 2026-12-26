@@ -2,5 +2,4 @@
 export interface AircraftItem { slug: string; name: string; kind: string }
 
 export const AIRCRAFT_ITEMS: readonly AircraftItem[] = [
-  { slug: 'simple-rocket', name: 'Rocket', kind: 'rocket' },
 ];

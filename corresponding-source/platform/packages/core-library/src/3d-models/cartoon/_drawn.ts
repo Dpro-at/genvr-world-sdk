@@ -12,6 +12,7 @@ const DRAWN: readonly { slug: string; family: string; name: string }[] = [
   { slug: 'simple-drone', family: 'aircraft', name: 'Drone' },
   { slug: 'simple-glider', family: 'aircraft', name: 'Glider' },
   { slug: 'simple-airship', family: 'aircraft', name: 'Airship' },
+  { slug: 'simple-rocket', family: 'aircraft', name: 'Rocket' },
 ];
 
 export const CARTOON_DRAWN: readonly CoreItem[] = DRAWN.map(({ slug, family, name }) => {
