@@ -36,7 +36,8 @@ const localTools = [
   { name: 'get_motion_lab_guide', description: 'Read the motion lab skill: course sizes, runs, scores and how they are measured, versions and owner gates.', inputSchema: { type: 'object' as const, properties: {}, additionalProperties: false } },
 ];
 /** Tools that only read. A host may run these without asking; everything else may change something. */
-const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['get_film_cast', 'inspect_studio', 'list_studio_sessions', 'get_avatar_guide', 'get_design_guide', 'get_item_guide', 'get_motion_lab_guide', 'get_studio_capabilities', 'list_avatar_motions', 'get_camera']);
+const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['get_film_cast', 'inspect_studio', 'list_studio_sessions', 'get_avatar_guide', 'get_design_guide', 'get_item_guide', 'get_motion_lab_guide', 'get_studio_capabilities', 'list_avatar_motions', 'get_camera',
+  'get_world_summary', 'get_game', 'search_catalog', 'list_library', 'get_resource_controls', 'get_script_api', 'get_scripts', 'get_script_logs', 'list_capture_sessions', 'get_capture']);
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [ ...publication.tools(), ...localTools, ...LIVE_TOOLS, ...FILMING_TOOLS,
   // motion_lab is defined above with the live-Studio wording; skip the assistant copy so it is listed once.
   ...TOOL_DEFINITIONS.filter(tool => tool.function.name !== 'motion_lab').map(tool => ({ name: tool.function.name, description: tool.function.description,
