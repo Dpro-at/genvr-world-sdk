@@ -1,4 +1,4 @@
-# Ways to build a shape, run with exec() from item.py: curves, soft bodies, plates, tubes. No shape in here belongs to any item.
+
 import bpy,bmesh,os,sys,math
 import numpy as np
 from math import sin,cos,pi
@@ -65,11 +65,12 @@ def plate(name,P,yc,th,k,cap,side,step=21):                      # outline P; yc
     h=np.minimum(pf(A[:,0],A[:,1])*k,cap*(1-np.exp(-pf(A[:,0],A[:,1])*k/cap)));base=yc(A[:,0],A[:,1]);h[:n]=0
     v=[P3(a,side*(b+th/2+q),c) for (a,c),b,q in zip(A,base,h)]+[P3(a,side*(b-th/2),c) for (a,c),b in zip(A,base)]
     f=[tuple(t) for t in ff]+[tuple(m+i for i in t[::-1]) for t in ff]+[(i,(i+1)%n,m+(i+1)%n,m+i) for i in range(n)]
+    RIM[name]=(P,side*(base[:n]+th/2),side)
     o=mesh(name,v,f);u=[((a-lo[0])/(hi[0]-lo[0]),1-(c-lo[1])/(hi[1]-lo[1])) for a,c in A]*2;bm=bmesh.new();bm.from_mesh(o.data);L=bm.loops.layers.uv.new('at')
     for fa in bm.faces:
         for l in fa.loops:l[L].uv=u[l.vert.index]
     bm.to_mesh(o.data);bm.free();FEATHER[name.split(' ')[0]]=(P,lo,hi)
-FEATHER={};SWELL={}
+FEATHER={};SWELL={};RIM={}
 def wingbed(x0,x1,z0,z1,gap=40):                                 # smooth surface on which a folded wing lies
     global Yw
     nx,nz=int((x1-x0)/10)+1,int((z1-z0)/10)+1;g=np.meshgrid(x0+10*np.arange(nx),z0+10*np.arange(nz));w=np.hypot(Yb(*g),gap)
@@ -123,6 +124,7 @@ def pillow(name,P,k=.9,cap=90,step=16,y0=0,n=5):                 # closed form i
     h=pf(A[:,0],A[:,1])*k;h=cap*(1-np.exp(-h/cap));h[:m0]=0;back={i:(i if i<m0 else i+m-m0) for i in range(m)}
     SWELL[name]=lambda x,z:cap*(1-np.exp(-pf(x,z)*k/cap))           # half width of this form at a point of the drawing
     v=[P3(a,y0+q,c) for (a,c),q in zip(A,h)]+[P3(a,y0-q,c) for (a,c),q in zip(A[m0:],h[m0:])];f=[tuple(t) for t in ff]+[tuple(back[i] for i in t[::-1]) for t in ff]
+    RIM[name]=(P,np.full(m0,float(y0)),0)
     o=mesh(name,v,f);uu=[((a-lo[0])/(hi[0]-lo[0]),1-(c-lo[1])/(hi[1]-lo[1])) for a,c in A];uu+=uu[m0:];bm=bmesh.new();bm.from_mesh(o.data);L=bm.loops.layers.uv.new('at')
     for fa in bm.faces:
         for l in fa.loops:l[L].uv=uu[l.vert.index]

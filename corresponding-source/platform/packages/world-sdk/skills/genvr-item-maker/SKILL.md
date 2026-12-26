@@ -2,7 +2,7 @@
 name: genvr-item-maker
 description: >-
   Turn a drawing into a 3D item for the Simple (cartoon) style with Blender: read the outlines from the
-  drawing, build each drawn part, paint it, compare it with the drawing from eight sides and export three
+  drawing, build each drawn part, paint it, compare it with the drawing from the reference view and eight more angles and export three
   light levels as .glb. Use when someone wants a new item, animal, plant, vehicle or prop that the catalog
   does not have, when a model does not look like its picture, or before judging a finished item. The same
   text and its scripts are served to outside agents by the MCP tool get_item_guide.
@@ -19,7 +19,7 @@ from the command line, so no window has to be open.
 | `grid` | `scripts/grid.py` | the drawing with numbered lines, to read outlines from |
 | `draw` | `scripts/draw.py` | ways to build a shape: soft bodies, plates, tubes, rings |
 | `brush` | `scripts/brush.py` | ways to paint: colour runs, strokes, drawn feathers, outlines |
-| `views` | `scripts/views.py` | drawing beside model, and seven other sides, in one picture |
+| `views` | `scripts/views.py` | drawing beside model, and eight other sides, in one picture |
 | `export` | `scripts/export.py` | three levels as `.glb` |
 
 **Needs:** Blender 4.2 or newer (free), and Python with Pillow for `grid.py`. Look for Blender first (macOS:
@@ -27,7 +27,7 @@ from the command line, so no window has to be open.
 **Not possible yet:** Studio takes imported characters, but not a person's own item in a place. The result is a
 `.glb` file. Say so before you start. Items of the built-in catalog go through `world-sdk/tooling/pack-drawn.mjs`.
 
-## Seven rules
+## Eight rules
 
 1. **One item at a time.** Show it, wait for the owner's yes, then start the next. No batches.
 2. **Every outline comes from this drawing.** Never start from a ready body, a kit of parts or the last item.
@@ -41,6 +41,21 @@ from the command line, so no window has to be open.
    the same colours and marks.
 6. **No scenery.** Leave out grass, stones and ground of the drawing: the item must stand anywhere.
 7. **Only drawings the owner may use.** Do not copy a protected character or a brand.
+8. **Improve the skill on every item.** When a comparison reveals a reusable improvement, reproduce the
+   problem, add the fix here or in the relevant helper, and verify both that item and an earlier one.
+   Record the evidence and remaining differences. Keep individual dimensions and designs in the item folder.
+
+## Comparing a turned pose
+
+For a three-quarter drawing, append `--azimuth 140 --elevation 10` to the comparison command, adjusting
+both angles in degrees to suit the drawing. Zero looks from negative Y, 90 from positive X. Positive
+elevation looks down. Set GROUND at the projected centre of the footprint. Keep planted feet on the
+same plane even when they end on different rows in the picture. Turn the head relative to the body
+in the mesh. Use the same camera options on clay and colour, checking the underside for paw contacts.
+Use `--clay` on the unpainted file for lit neutral geometry. For a painted file, optional `--cpu` uses
+Cycles with backface culling for ink shells. Both modes leave the source file untouched.
+Check bent tubes from below. If a tip looks hollow, orient each cross-section across the local path,
+then taper it before the end cap. Inspect the result from both sides with outlines enabled.
 
 ## The way
 
@@ -99,14 +114,24 @@ are drawn with the same picture numbers: `mix(a, 'd9ccd9', soft(dist(curve(P), X
 - Pick colours from the drawing, not from memory. Three to five tones per region; light from above.
 - Soft edges inside a region, clear edges between regions. Fill gaps between two regions with a colour between
   them, or the base shines through.
-- `finish(name, {'Body': .006, '*': .0016}, ink)`: outline thickness per part. Outer lines thick, inner lines
-  thin, and the ink is a very dark tint of the item, not black.
+- **A group is one thing.** Feathers, scales, leaves or roof tiles that lie together share one colour run and get
+  **no frame each**. Use `plume` (same colours as its neighbours, a soft seam in its own hue), not `feather`, which
+  is for a single feather standing alone. A dark line belongs only round the whole group.
+- `finish(name, {'Body': .006, 'B1': (.006, .014), '*': 0}, ink)`: outline thickness per part. A pair is
+  (thickness, how far to push the line under): give each part of a group its own lift plus a little, so all lines
+  lie under the group and only its outer contour shows. The ink is a very dark tint of the item, not black.
+- `Under(a, X, Z)` remembers the colours of a painted room; paint the root of a feather with it
+  (`a[:] = a + (under(x, z) - a) * k[..., None]`) and the root disappears into the plumage.
 - Make every room **before** `finish`; what comes later is missing and turns black.
 
 ## When it looks wrong
 
 | You see | Do this |
 |---|---|
+| Every feather has its own frame and its own shine, the wing falls apart | one `plume` colour run for the group, line pairs in `finish`, so one contour for all |
+| Black stripes seen from behind or above | full outline shells under a group: use the line pairs, they are flat rims |
+| Two thin lines side by side round a wing | the base plate and its line are apart: small push (.002) and a wider painted edge |
+| Pale or dark step at the root of a feather | root has another colour than what it grows from: use `Under` |
 | Generic, "like any bird" | outlines were guessed: read them again from close-ups |
 | Feathers melt or have jagged edges | layers too close: raise each by 3 or more, swell less |
 | Marks smeared on the front | they were painted from the side: use `chest` |
