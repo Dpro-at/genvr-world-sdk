@@ -1,12 +1,13 @@
 import { BackSide, DoubleSide, FrontSide, MeshBasicNodeMaterial, MeshStandardNodeMaterial, TSL } from 'three/webgpu';
 import type { GeneratedParam } from '@genvr/core-library';
+import { AIRCRAFT_KINDS, buildAircraft, type AircraftChoices } from './aircraft.js';
 import { buildGround, FENCES, GROUND_KINDS, type GroundChoices } from './ground.js';
 import { buildMountain, type MountainChoices } from './mountain.js';
 import { buildPlants, PLANT_COLORS, PLANT_KINDS, type PlantChoices, type PlantColor } from './plants.js';
 import { registerGenerator, registerGeneratorMaterial } from '../generators.js';
 import { buildTree, LEAF_COLORS, TREE_FINISHES, TREE_FRUITS, TREE_SHAPES, type LeafColor, type TreeChoices } from './trees.js';
 
-export const TREE_GENERATOR = 'cartoon.tree', PLANT_GENERATOR = 'cartoon.plant', MOUNTAIN_GENERATOR = 'cartoon.mountain', GROUND_GENERATOR = 'cartoon.ground';
+export const TREE_GENERATOR = 'cartoon.tree', PLANT_GENERATOR = 'cartoon.plant', MOUNTAIN_GENERATOR = 'cartoon.mountain', GROUND_GENERATOR = 'cartoon.ground', AIRCRAFT_GENERATOR = 'cartoon.aircraft';
 const GROUND = 'cartoon.ground', OUTLINE = 'cartoon.outline';
 const TREE = 'cartoon.tree', LIGHTS = 'cartoon.lights';
 
@@ -69,7 +70,11 @@ export function groundChoices(params: Readonly<Record<string, GeneratedParam>>):
   return { kind: one(params.kind, GROUND_KINDS), fence: one(params.fence, FENCES), width: number(params.width, 2.2), scale: number(params.scale, 1), seed: Math.floor(number(params.seed, 1)) };
 }
 
-/** Registers the trees and ground plants of the Simple style the mountain, stones, fences and lanes (four generators, many choices). */
+export function aircraftChoices(params: Readonly<Record<string, GeneratedParam>>): AircraftChoices {
+  return { kind: one(params.kind, AIRCRAFT_KINDS), scale: number(params.scale, 1) };
+}
+
+/** Registers the Simple style: trees, ground plants, the mountain, stones, fences, lanes and aircraft (five generators, many choices). */
 export function registerCartoonNature(): void {
   registerGeneratorMaterial(TREE, treeMaterial);
   registerGeneratorMaterial(LIGHTS, lightsMaterial);
@@ -78,5 +83,6 @@ export function registerCartoonNature(): void {
   registerGenerator(TREE_GENERATOR, { build: (params) => buildTree(treeChoices(params), TREE, LIGHTS) });
   registerGenerator(PLANT_GENERATOR, { build: (params) => buildPlants(plantChoices(params), TREE) });
   registerGenerator(GROUND_GENERATOR, { build: (params) => buildGround(groundChoices(params), GROUND, OUTLINE) });
+  registerGenerator(AIRCRAFT_GENERATOR, { build: (params) => buildAircraft(aircraftChoices(params), GROUND, OUTLINE) });
   registerGenerator(MOUNTAIN_GENERATOR, { build: (params) => buildMountain(mountainChoices(params), TREE) });
 }

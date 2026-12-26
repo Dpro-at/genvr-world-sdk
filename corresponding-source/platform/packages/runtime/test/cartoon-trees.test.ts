@@ -5,9 +5,12 @@ import { buildTree, LEAF_COLORS, TREE_FINISHES, TREE_SHAPES } from '../src/carto
 import { PLANT_ITEMS } from '../../core-library/src/3d-models/cartoon/_plant-kinds.js';
 import { PLANT_LIMITS } from '../../core-library/src/3d-models/cartoon/_plants.js';
 import { buildPlants, PLANT_COLORS, PLANT_KINDS } from '../src/cartoon/plants.js';
-import { groundChoices, mountainChoices, plantChoices, treeChoices } from '../src/cartoon/register.js';
+import { aircraftChoices, groundChoices, mountainChoices, plantChoices, treeChoices } from '../src/cartoon/register.js';
 import { buildGround, FENCES, GROUND_KINDS } from '../src/cartoon/ground.js';
 import { GROUND_LIMITS } from '../../core-library/src/3d-models/cartoon/_ground.js';
+import { AIRCRAFT_KINDS, buildAircraft } from '../src/cartoon/aircraft.js';
+import { AIRCRAFT_ITEMS } from '../../core-library/src/3d-models/cartoon/_aircraft-kinds.js';
+import { AIRCRAFT_LIMITS } from '../../core-library/src/3d-models/cartoon/_aircraft.js';
 import { buildMountain } from '../src/cartoon/mountain.js';
 import { itemSolid } from '../src/items.js';
 import { initPhysics, PhysicsWorld } from '../src/physics.js';
@@ -151,5 +154,42 @@ describe('stones, fences and lanes of the Simple style', () => {
   it('offers exactly the choices the generator knows', () => {
     expect(GROUND_LIMITS.kind.values).toEqual([...GROUND_KINDS]);
     expect(GROUND_LIMITS.fence.values).toEqual([...FENCES]);
+  });
+});
+
+describe('aircraft of the Simple style', () => {
+  const items = CORE_ITEMS.filter((one) => itemGeneratedLook(one, 'blocky')?.generated.generator === 'cartoon.aircraft');
+
+  it('match their recorded size, stand on the ground and get lighter with distance', () => {
+    expect(items.length).toBe(AIRCRAFT_ITEMS.length);
+    for (const item of items) {
+      const look = itemGeneratedLook(item, 'blocky')!.generated, { levels, solid } = buildAircraft(aircraftChoices(look.params), 'a', 'b');
+      expect(item.manifest.styles, item.manifest.id).toEqual(['blocky']);
+      expect(size(levels, 0), item.manifest.id).toBe(item.manifest.budget.triangles);
+      expect(size(levels, 0), item.manifest.id).toBeLessThan(30_000);
+      expect(size(levels, 2), item.manifest.id).toBeLessThan(size(levels, 0) / 2);
+      expect(look.bounds.min[1], item.manifest.id).toBeCloseTo(0, 2);
+      for (const name of ['position', 'normal', 'color']) for (const level of levels) for (const mesh of level) expect(mesh.geometry.getAttribute(name).array.every(Number.isFinite), `${item.manifest.id} ${name}`).toBe(true);
+      // What stops people stays inside what they see.
+      for (const { center, half } of solid!.boxes) for (const axis of [0, 1, 2]) {
+        expect(half[axis]!, `${item.manifest.id} ${axis}`).toBeGreaterThan(0);
+        expect(center[axis]! + half[axis]!, `${item.manifest.id} ${axis}`).toBeLessThan(look.bounds.max[axis]! + 0.01);
+        expect(center[axis]! - half[axis]!, `${item.manifest.id} ${axis}`).toBeGreaterThan(look.bounds.min[axis]! - 0.01);
+      }
+    }
+  });
+
+  it('points its nose along -Z', () => {
+    // The rounded nose of the glider is wide, its tail narrow.
+    const { levels } = buildAircraft({ kind: 'glider', scale: 1 }, 'a', 'b'), all = levels[0]![0]!.geometry.getAttribute('position');
+    let front = 0, back = 0, low = Infinity, high = -Infinity;
+    for (let i = 0; i < all.count; i += 1) { low = Math.min(low, all.getZ(i)); high = Math.max(high, all.getZ(i)); }
+    for (let i = 0; i < all.count; i += 1) { if (all.getZ(i) < low + 1) front = Math.max(front, all.getY(i)); if (all.getZ(i) > high - 1) back = Math.max(back, all.getY(i)); }
+    expect(back).toBeGreaterThan(front);
+  });
+
+  it('offers only finished kinds the generator knows', () => {
+    expect(AIRCRAFT_LIMITS.kind.values).toEqual(AIRCRAFT_ITEMS.map((item) => item.kind));
+    for (const kind of AIRCRAFT_LIMITS.kind.values) expect(AIRCRAFT_KINDS).toContain(kind);
   });
 });
