@@ -128,16 +128,16 @@ export const DRAWN_SIZES: Record<string, DrawnSize> = {
  "simple-passenger-plane": {
   "levels": [
    {
-    "bytes": 796932,
-    "triangles": 29148
+    "bytes": 809252,
+    "triangles": 29588
    },
    {
-    "bytes": 523372,
-    "triangles": 19764
+    "bytes": 537932,
+    "triangles": 20284
    },
    {
-    "bytes": 320200,
-    "triangles": 12136
+    "bytes": 336104,
+    "triangles": 12704
    }
   ],
   "min": [
@@ -225,24 +225,24 @@ export const DRAWN_SIZES: Record<string, DrawnSize> = {
    },
    {
     "min": [
-     0.977,
+     0.957,
      0,
      0.78
     ],
     "max": [
-     2.115,
+     2.137,
      2.727,
      2.053
     ]
    },
    {
     "min": [
-     -2.116,
+     -2.137,
      0,
      0.78
     ],
     "max": [
-     -0.978,
+     -0.957,
      2.727,
      2.053
     ]
