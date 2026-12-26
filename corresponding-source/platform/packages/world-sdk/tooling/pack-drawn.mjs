@@ -1,0 +1,105 @@
+// Turns the finished Blender files of the Simple style into item files: per level one painted mesh and one line mesh,
+// centred, on the ground, with a smaller picture for the levels further away. Writes the size table of the library too.
+//   node tooling/pack-drawn.mjs <folder with <slug>/01.glb, middle/, far/> ...   (see ITEMS below)
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+
+/** Slug → which boxes people bump into: node names, one box each around all that match. */
+export const ITEMS = {
+  'simple-small-plane': [/^Fuselage|^Windshield/, /^High wing/, /^Fin$/, /^Horizontal/, /^Propeller|^Spinner/, /^Wheel\.L/, /^Wheel\.R/, /^Wheel\.N/],
+};
+const root = fileURLToPath(new URL('../../../apps/web/public/models/drawn/', import.meta.url));
+const table = fileURLToPath(new URL('../../core-library/src/3d-models/cartoon/_drawn-sizes.ts', import.meta.url));
+const TYPES = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+
+function read(file) {
+  const all = readFileSync(file), jsonSize = all.readUInt32LE(12), json = JSON.parse(all.subarray(20, 20 + jsonSize)), bin = all.subarray(28 + jsonSize);
+  const accessor = (i) => {
+    const a = json.accessors[i], v = json.bufferViews[a.bufferView], T = TYPES[a.componentType], w = WIDTH[a.type], step = v.byteStride ?? w * T.BYTES_PER_ELEMENT;
+    const out = new Float64Array(a.count * w), view = new DataView(bin.buffer, bin.byteOffset + (v.byteOffset ?? 0) + (a.byteOffset ?? 0));
+    const get = { 5121: 'getUint8', 5123: 'getUint16', 5125: 'getUint32', 5126: 'getFloat32' }[a.componentType];
+    const scale = a.normalized ? 1 / (2 ** (8 * T.BYTES_PER_ELEMENT) - 1) : 1;
+    for (let k = 0; k < a.count; k += 1) for (let c = 0; c < w; c += 1) out[k * w + c] = view[get](k * step + c * T.BYTES_PER_ELEMENT, true) * scale;
+    return { data: out, count: a.count, width: w };
+  };
+  const image = json.images?.[0], iv = image && json.bufferViews[image.bufferView];
+  return { json, accessor, picture: iv ? bin.subarray(iv.byteOffset ?? 0, (iv.byteOffset ?? 0) + iv.byteLength) : null };
+}
+
+const multiply = (a, b) => { const o = Array(16).fill(0); for (let c = 0; c < 4; c += 1) for (let r = 0; r < 4; r += 1) for (let k = 0; k < 4; k += 1) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
+function local(node) {
+  if (node.matrix) return node.matrix;
+  const [x, y, z, w] = node.rotation ?? [0, 0, 0, 1], [sx, sy, sz] = node.scale ?? [1, 1, 1], [tx, ty, tz] = node.translation ?? [0, 0, 0];
+  return [(1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0, 2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0, 2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0, tx, ty, tz, 1];
+}
+
+/** Everything in one level: painted parts, line parts and a box per part. */
+function gather(file) {
+  const { json, accessor, picture } = read(file), out = [0, 1].map(() => ({ position: [], normal: [], uv: [], color: [], index: [] })), boxes = [];
+  const walk = (i, parent, names) => {
+    const node = json.nodes[i], m = multiply(parent, local(node)), path = [...names, node.name ?? ''];
+    for (const p of node.mesh === undefined ? [] : json.meshes[node.mesh].primitives) {
+      const ink = /ink/i.test(json.materials[p.material]?.name ?? ''), to = out[ink ? 1 : 0], base = to.position.length / 3;
+      const pos = accessor(p.attributes.POSITION), nor = accessor(p.attributes.NORMAL), uv = p.attributes.TEXCOORD_0 === undefined ? null : accessor(p.attributes.TEXCOORD_0), col = p.attributes.COLOR_0 === undefined ? null : accessor(p.attributes.COLOR_0);
+      const box = { path, ink, min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };
+      for (let k = 0; k < pos.count; k += 1) {
+        const [x, y, z] = pos.data.subarray(k * 3, k * 3 + 3), [a, b, c] = nor.data.subarray(k * 3, k * 3 + 3);
+        const q = [0, 1, 2].map((r) => m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]), n = [0, 1, 2].map((r) => m[r] * a + m[4 + r] * b + m[8 + r] * c), l = Math.hypot(...n) || 1;
+        to.position.push(...q); to.normal.push(...n.map((v) => v / l));
+        q.forEach((v, r) => { box.min[r] = Math.min(box.min[r], v); box.max[r] = Math.max(box.max[r], v); });
+        if (!ink) { to.uv.push(uv ? uv.data[k * 2] : 0, uv ? uv.data[k * 2 + 1] : 0); for (let c2 = 0; c2 < 3; c2 += 1) to.color.push(col ? col.data[k * col.width + c2] : 1); }
+      }
+      if (p.indices === undefined) for (let k = 0; k < pos.count; k += 1) to.index.push(base + k);
+      else for (const k of accessor(p.indices).data) to.index.push(base + k);
+      boxes.push(box);
+    }
+    for (const child of node.children ?? []) walk(child, m, path);
+  };
+  for (const i of json.scenes[json.scene ?? 0].nodes) walk(i, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], []);
+  return { out, boxes, picture };
+}
+
+function write(file, level, shift, picture) {
+  const chunks = [], views = [], accessors = [];
+  let size = 0;
+  const add = (array, target) => { const b = Buffer.from(array.buffer, array.byteOffset, array.byteLength), pad = (4 - (b.length % 4)) % 4; views.push({ buffer: 0, byteOffset: size, byteLength: b.length, ...(target ? { target } : {}) }); chunks.push(b, Buffer.alloc(pad)); size += b.length + pad; return views.length - 1; };
+  const attribute = (values, type, componentType, array, extra = {}) => { accessors.push({ bufferView: add(array, 34962), componentType, count: values.length / WIDTH[type], type, ...extra }); return accessors.length - 1; };
+  const meshes = level.map((part, i) => {
+    const position = Float32Array.from(part.position, (v, k) => v + shift[k % 3]), min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
+    position.forEach((v, k) => { min[k % 3] = Math.min(min[k % 3], v); max[k % 3] = Math.max(max[k % 3], v); });
+    const attributes = { POSITION: attribute(part.position, 'VEC3', 5126, position, { min, max }), NORMAL: attribute(part.normal, 'VEC3', 5126, Float32Array.from(part.normal)) };
+    if (!i) { attributes.TEXCOORD_0 = attribute(part.uv, 'VEC2', 5126, Float32Array.from(part.uv)); attributes.COLOR_0 = attribute(part.color, 'VEC3', 5126, Float32Array.from(part.color)); }
+    const wide = part.position.length / 3 > 65535;
+    accessors.push({ bufferView: add(wide ? Uint32Array.from(part.index) : Uint16Array.from(part.index), 34963), componentType: wide ? 5125 : 5123, count: part.index.length, type: 'SCALAR' });
+    return { name: i ? 'Line' : 'Paint', primitives: [{ attributes, indices: accessors.length - 1, material: i }] };
+  });
+  const image = add(new Uint8Array(picture)), unlit = { KHR_materials_unlit: {} };
+  const json = { asset: { version: '2.0', generator: 'Genvr' }, scene: 0, scenes: [{ nodes: [0, 1] }], nodes: [{ mesh: 0, name: 'Paint' }, { mesh: 1, name: 'Line' }], meshes, accessors, bufferViews: views, buffers: [{ byteLength: size }],
+    images: [{ bufferView: image, mimeType: 'image/png' }], samplers: [{ magFilter: 9729, minFilter: 9987 }], textures: [{ source: 0, sampler: 0 }], extensionsUsed: ['KHR_materials_unlit'],
+    materials: [{ name: 'Paint', extensions: unlit, pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 1 } }, { name: 'Line', extensions: unlit, pbrMetallicRoughness: { baseColorFactor: [0.018, 0.003, 0.006, 1], metallicFactor: 0, roughnessFactor: 1 } }] };
+  let text = Buffer.from(JSON.stringify(json)); text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 32)]);
+  const bin = Buffer.concat(chunks), head = Buffer.alloc(20), mid = Buffer.alloc(8);
+  head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + text.length + bin.length, 8); head.writeUInt32LE(text.length, 12); head.writeUInt32LE(0x4e4f534a, 16); mid.writeUInt32LE(bin.length, 0); mid.writeUInt32LE(0x004e4942, 4);
+  const all = Buffer.concat([head, text, mid, bin]); writeFileSync(file, all); return all.length;
+}
+
+const known = existsSync(table) ? JSON.parse(readFileSync(table, 'utf8').match(/= (\{[\s\S]*\});/)[1]) : {}, round = (v) => Math.round(v * 1000) / 1000;
+for (const pair of process.argv.slice(2)) {
+  const [slug, folder, number] = pair.split('='), files = [`${number}.glb`, `middle/${number}.glb`, `far/${number}.glb`].map((f) => `${folder}/${f}`), levels = [];
+  if (!ITEMS[slug]) throw new Error(`${slug}: add its boxes to ITEMS first`);
+  let shift, bounds, solid;
+  mkdirSync(root + slug, { recursive: true });
+  for (const [i, file] of files.entries()) {
+    const { out, boxes, picture } = gather(file), around = (list) => ({ min: [0, 1, 2].map((r) => Math.min(...list.map((b) => b.min[r]))), max: [0, 1, 2].map((r) => Math.max(...list.map((b) => b.max[r]))) });
+    if (!i) {
+      const all = around(boxes); shift = [-(all.min[0] + all.max[0]) / 2, -all.min[1], -(all.min[2] + all.max[2]) / 2];
+      const move = (b) => ({ min: b.min.map((v, r) => round(v + shift[r])), max: b.max.map((v, r) => round(v + shift[r])) }); bounds = move(all);
+      solid = ITEMS[slug].map((name) => { const hit = boxes.filter((b) => !b.ink && b.path.some((p) => name.test(p))); if (!hit.length) throw new Error(`${slug}: nothing is called ${name}`); return move(around(hit)); });
+    }
+    const small = await sharp(picture).resize(1024 >> i).png({ palette: true, quality: 95 }).toBuffer();
+    levels.push({ bytes: write(`${root}${slug}/lod${i}.glb`, out, shift, small), triangles: (out[0].index.length + out[1].index.length) / 3 });
+  }
+  known[slug] = { levels, ...bounds, solid }; console.log(slug, JSON.stringify(levels), JSON.stringify(bounds));
+}
+writeFileSync(table, `/** Written by world-sdk/tooling/pack-drawn.mjs: file sizes, triangles, bounds and the boxes people bump into. */\nexport interface DrawnSize { levels: { bytes: number; triangles: number }[]; min: number[]; max: number[]; solid: { min: number[]; max: number[] }[] }\nexport const DRAWN_SIZES: Record<string, DrawnSize> = ${JSON.stringify(known, null, 1)};\n`);

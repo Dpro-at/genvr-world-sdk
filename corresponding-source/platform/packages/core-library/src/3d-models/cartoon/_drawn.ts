@@ -1,0 +1,24 @@
+import type { CoreItem, ItemBounds } from '../_parts.js';
+import { defineDrawnModel } from '../_parts.js';
+import { DRAWN_SIZES } from './_drawn-sizes.js';
+
+/** Items of the Simple style modelled and painted in Blender after their drawing, brought in by `world-sdk/tooling/pack-drawn.mjs`. */
+const DRAWN: readonly { slug: string; family: string; name: string }[] = [
+  { slug: 'simple-small-plane', family: 'aircraft', name: 'Small Plane' },
+];
+
+export const CARTOON_DRAWN: readonly CoreItem[] = DRAWN.map(({ slug, family, name }) => {
+  const size = DRAWN_SIZES[slug]!;
+  return defineDrawnModel({
+    id: `genvr.core.${family}.${slug}`,
+    name,
+    look: { model: {
+      levels: size.levels.map((level, i) => ({ url: `/models/drawn/${slug}/lod${i}.glb`, ...level })),
+      bounds: { min: [...size.min], max: [...size.max] } as ItemBounds,
+      solid: size.solid as ItemBounds[],
+      painted: true,
+      picture: `/models/cartoon/${slug}.webp`,
+      source: { name: 'Genvr (own model)', page: 'https://github.com/9mtm/genvr', license: 'Proprietary' },
+    } },
+  });
+});

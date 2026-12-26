@@ -3,6 +3,7 @@ import partBall from './parts/ball.js';
 import partCylinder from './parts/cylinder.js';
 import partWedge from './parts/wedge.js';
 import { CARTOON_AIRCRAFT } from './cartoon/_aircraft.js';
+import { CARTOON_DRAWN } from './cartoon/_drawn.js';
 import { CARTOON_GROUND } from './cartoon/_ground.js';
 import { CARTOON_LAND } from './cartoon/_land.js';
 import { CARTOON_PLANTS } from './cartoon/_plants.js';
@@ -83,6 +84,7 @@ export const CORE_ITEMS: readonly CoreItem[] = [
   ...CARTOON_LAND,
   ...CARTOON_GROUND,
   ...CARTOON_AIRCRAFT,
+  ...CARTOON_DRAWN,
 ];
 
 /**

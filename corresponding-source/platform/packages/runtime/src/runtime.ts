@@ -34,6 +34,7 @@ import {
   DEFAULT_GROUND,
   findAnimation,
   getCoreItem,
+  itemModelLook,
   getGround,
   groundRef,
   resolveTerrainSurface,
@@ -93,6 +94,7 @@ import {
   type Pose4,
   type RideBounds,
 } from './ride.js';
+import { paintedModel } from './cartoon/painted.js';
 import { coreModelPackage, cutoutLeaves, ItemPackages, type PackageFetcher } from './item-packages.js';
 import {
   CLIMB_OVER,
@@ -1544,7 +1546,7 @@ export async function createRuntime({
     ? new ItemPackages(fetchPackage, { ...(dracoPath ? { dracoPath } : {}), ktx2: { renderer } })
     : undefined;
   // Real 3D models of Core items in Realistic places (P2-38), served with the web app.
-  const coreModels = new ItemPackages(async (itemId) => coreModelPackage(itemId), {
+  const coreModels = new ItemPackages(async (itemId) => coreModelPackage(itemId) ?? coreModelPackage(itemId, 'blocky'), {
     ...(dracoPath ? { dracoPath } : {}),
     ktx2: { renderer },
   });
@@ -1665,7 +1667,7 @@ export async function createRuntime({
   };
   coreModels.onLoaded((itemId) => {
     const loaded = coreModels.get(itemId);
-    if (loaded) cutoutLeaves(loaded);
+    if (loaded) (itemModelLook(getCoreItem(itemId)!, 'blocky')?.model.painted ? paintedModel : cutoutLeaves)(loaded);
     items.reload(itemId, state.doc);
     tools?.itemModelChanged(itemId);
   });

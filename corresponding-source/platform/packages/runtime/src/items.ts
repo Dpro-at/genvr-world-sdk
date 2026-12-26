@@ -250,7 +250,12 @@ export function resolveItem(
     const loaded = coreModels!.get(itemId);
     if (loaded) {
       const model = packageModel(itemId, loaded);
-      return modelLook.model.blocks ? { ...model, blocks: modelLook.model.blocks } : model;
+      const { blocks, solid } = modelLook.model;
+      return {
+        ...model,
+        ...(blocks ? { blocks } : {}),
+        ...(solid ? { solid: solidBoxes(solid) } : {}),
+      };
     }
     if (core.parts.length === 0) return { id: itemId, ...MISSING };
   }
@@ -261,6 +266,13 @@ export function resolveItem(
   }
   return coreModel(itemId, core, style);
 }
+
+/** The boxes of a model's parts, as the physics takes them. */
+const solidBoxes = (boxes: readonly ItemBounds[]): SolidShape => ({
+  positions: new Float32Array(),
+  indices: new Uint32Array(),
+  boxes: boxes.map(({ min, max }) => ({ center: min.map((v, i) => (v + max[i]!) / 2), half: min.map((v, i) => (max[i]! - v) / 2) })),
+});
 
 /** An uploaded package, or a Core item's real model, as the items view draws it. */
 function packageModel(itemId: string, loaded: LoadedPackage): ItemModel {

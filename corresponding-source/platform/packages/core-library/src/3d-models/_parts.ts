@@ -75,6 +75,10 @@ export interface ModelLook {
      * The collider and the overlap and spawn checks use it; resting still uses `bounds`.
      */
     blocks?: ItemBounds;
+    /** What people bump into, part by part (an aeroplane's body, wings and wheels), instead of one box around everything. */
+    solid?: readonly ItemBounds[];
+    /** Light and shade are painted on it (Simple style): the runtime adds only the light of the place. */
+    painted?: true;
     /** Picture for the library. */
     picture: string;
     source: { name: string; page: string; license: string };
@@ -385,6 +389,27 @@ export function defineRealisticModel(recipe: {
     group: GROUPS[recipe.subcategory]!,
     parts: [],
     looks: { realistic: recipe.look },
+  };
+}
+
+/** A Core model of the Simple style made from a painted 3D file (`3d-models/cartoon/_drawn.ts`). */
+export function defineDrawnModel(recipe: { id: string; name: string; look: ModelLook; collider?: 'none' | 'box' }): CoreItem {
+  const subcategory = 'props-and-decor', kind = KIND_PLACEMENT[subcategory];
+  return {
+    manifest: coreManifest({
+      id: recipe.id,
+      name: recipe.name,
+      type: 'model',
+      category: '3d-models',
+      subcategory,
+      styles: ['blocky'],
+      collider: recipe.collider ?? 'box',
+      triangles: recipe.look.model.levels[0]?.triangles ?? 0,
+      ...(kind ? { placement: { ...kind } } : {}),
+    }),
+    group: GROUPS[subcategory]!,
+    parts: [],
+    looks: { blocky: recipe.look },
   };
 }
 

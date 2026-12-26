@@ -1,5 +1,6 @@
 import { readdirSync, statSync } from 'node:fs';
 import { CARTOON_AIRCRAFT } from '../src/3d-models/cartoon/_aircraft.js';
+import { CARTOON_DRAWN } from '../src/3d-models/cartoon/_drawn.js';
 import { CARTOON_GROUND } from '../src/3d-models/cartoon/_ground.js';
 import { CARTOON_LAND } from '../src/3d-models/cartoon/_land.js';
 import { CARTOON_PLANTS } from '../src/3d-models/cartoon/_plants.js';
@@ -75,7 +76,7 @@ describe('core library layout', () => {
       expect(getLibraryItem(item.manifest.id), `${where} is not in the registry`).toBe(item);
     }
     // The trees and plants of the Simple style are tables of kinds (3d-models/cartoon), not a file each.
-    const tables = [...CARTOON_TREES, ...CARTOON_PLANTS, ...CARTOON_LAND, ...CARTOON_GROUND, ...CARTOON_AIRCRAFT];
+    const tables = [...CARTOON_TREES, ...CARTOON_PLANTS, ...CARTOON_LAND, ...CARTOON_GROUND, ...CARTOON_AIRCRAFT, ...CARTOON_DRAWN];
     for (const entry of tables) expect(getLibraryItem(entry.manifest.id)).toBe(entry);
     expect(LIBRARY.length).toBe(files.length + tables.length);
   });
