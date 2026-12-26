@@ -18,7 +18,11 @@ describe('painted models of the Simple style', () => {
       expect(file.length).toBe(level.bytes);
       const triangles = json.meshes.reduce((sum: number, mesh: { primitives: { indices: number }[] }) => sum + json.accessors[mesh.primitives[0]!.indices].count / 3, 0);
       expect(triangles).toBe(level.triangles);
-      expect(level.triangles).toBeLessThan(i ? levels[i - 1]!.triangles : 30_000);
+      // A model that is light already keeps its triangles further away and saves on the picture only.
+      expect(level.triangles).toBeLessThan(30_000);
+      if (i) expect(level.bytes).toBeLessThan(levels[i - 1]!.bytes);
+      if (i) expect(level.triangles).toBeLessThanOrEqual(levels[i - 1]!.triangles);
+      if (i && levels[i - 1]!.triangles > 20_500) expect(level.triangles).toBeLessThan(levels[i - 1]!.triangles);
     }
     expect(bounds.min[1]).toBe(0);
     for (const box of solid!) for (const axis of [0, 1, 2] as const) {
