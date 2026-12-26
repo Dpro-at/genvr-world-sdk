@@ -1,4 +1,4 @@
-
+# Painting tools shared by the one-by-one items (exec'd after the item's shape).
 T=1024;atlas=np.zeros((T,T,3));tiles={};shelf=[0,0,0];rn=np.random.default_rng(4);X=Z=Y=None
 rgb=lambda h:np.array(list(bytes.fromhex(h)))/255.
 def mix(a,c,k):a[:]=a+((rgb(c) if type(c)==str else c)-a)*np.clip(k,0,1)[...,None]
@@ -13,7 +13,7 @@ def tongue(a,x,z,l,w,ang,col,rim,k=.9,y=None):                     # one drawn b
     y0=float(Yb(x,z)) if y is None else y;dx,dz=X-x,Z-z;dy=Y-y0;ca,sa=np.cos(ang),np.sin(ang);p=dx*ca+dz*sa;b=np.sqrt(((-dx*sa+dz*ca))**2+dy*dy)
     w_=w*np.sqrt(np.clip(1-np.clip(p/l,0,1)**2.4,0,1));ins=np.where((p>-l*.4)&(p<l),w_-b,-99);fade=sm((p+l*.25)/(l*.7));mix(a,rim,k*soft(ins+7)*fade);mix(a,col,k*soft(ins)*fade)
 def chest(a,y,z,l,w,col,rim,k=.9,back=False,lean=0.,reach=62):             # the same feather on the front (or back), where the side view sees nothing: laid out over width and height
-    e=edge_x(z+l*.4,0,not back);p=Z-z;q=Y-y-p*lean;w_=w*np.sqrt(np.clip(1-np.clip(p/l,0,1)**2.4,0,1));ins=np.where((p>-l*.4)&(p<l)&(np.abs(X-e)<reach),w_-np.abs(q),-99)*1.;fade=sm((p+l*.25)/(l*.7));mix(a,rim,k*soft(ins+7)*fade);mix(a,col,k*soft(ins)*fade)
+    e=edge_x(z+l*.4,0,not back);p=Z-z;q=Y-y-p*lean;w_=w*np.sqrt(np.clip(1-np.clip(p/l,0,1)**2.4,0,1));ins=np.where((p>-l*.4)&(p<l)&(np.abs(X-e)<reach),w_-np.abs(q),-99)*1.;fade=sm((p+l*.25)/(l*.7))*sm((reach-np.abs(X-e))/(reach*.6));mix(a,rim,k*soft(ins+7)*fade);mix(a,col,k*soft(ins)*fade)
 def edge_x(z,y,front=True):                                      # where the front (or back) of the bird has half width y at height z
     xs=np.arange(BODY[:,0].max(),BODY[:,0].min(),-3.) if front else np.arange(BODY[:,0].min(),BODY[:,0].max(),3.);h=np.asarray(Yb(xs,np.full(xs.shape,float(z))));i=np.argmax(h>=max(y,1));return float(xs[i])
 def feather(n,cols,ang,line='451a1e',light='ffc98a',shaft=True,sc=.48,k_=1):
@@ -31,7 +31,8 @@ def plume(n,cols,ang,root=None,light=None,sc=.40,seam=.75,tip=.0):   # one feath
     return a,x,z,d
 def rim(name,k,back,INK):                                        # flat line along the outline of a plate, pushed under its whole group: neighbours hide it, only the outer contour of the group shows
     P,y,side=RIM[name];t=np.roll(P,-1,0)-np.roll(P,1,0);t/=np.linalg.norm(t,axis=1)[:,None]+1e-9;N=np.stack([t[:,1],-t[:,0]],1);area=np.sum(P[:,0]*np.roll(P[:,1],-1)-np.roll(P[:,0],-1)*P[:,1]);N*=1 if area>0 else -1
-    m=len(P);O=P+N*k*1000;I=P-N*k*500;y=y-side*back*1000;v=[P3(a,q,c) for (a,c),q in zip(O,y)]+[P3(a,q,c) for (a,c),q in zip(I,y)];f=[(i,(i+1)%m,m+(i+1)%m,m+i) for i in range(m)]
+    m=len(P);O=P+N*k*1000;I=P-N*k*500;y=y*0 if back>=1 else y-side*back*1000;   # back >= 1: on the middle plane, for tufts that only break the outline
+    v=[P3(a,q,c) for (a,c),q in zip(O,y)]+[P3(a,q,c) for (a,c),q in zip(I,y)];f=[(i,(i+1)%m,m+(i+1)%m,m+i) for i in range(m)]
     me=bpy.data.meshes.new('Rim');me.from_pydata([V(p) for p in v],[],f);me.update();want=side or -1
     if me.polygons[0].normal.y*want<0:me.flip_normals()
     if not side:
@@ -64,3 +65,6 @@ def finish(name,LINE,ink=(.020,.006,.014)):                       # picture, mat
             bmesh.ops.reverse_faces(bm,faces=bm.faces[:]);bm.to_mesh(m);bm.free();m.materials.clear();m.materials.append(INK);S.collection.objects.link(bpy.data.objects.new('Ink '+o.name,m))
     print('TRI',sum(len(q.vertices)-2 for o in S.objects for q in o.data.polygons),'picture used',shelf)
     bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=HERE+'/colour.blend',compress=True)
+def leaf_(n,stem,tip,cols='3f7a08 6fae10 a4d21c d0ee4a',sc=.55):          # green leaf (a pillow): middle vein from its stem to its tip, side veins, light half
+    P,lo,hi=FEATHER[n];w=(hi-lo)*sc;a,u,v=room(n,max(14,w[0]),max(14,w[1]));x=lo[0]+u*(hi[0]-lo[0]);z=lo[1]+(1-v)*(hi[1]-lo[1]);d=dist(P,x,z);t=np.array(tip,float)-np.array(stem,float);L=np.hypot(*t);t/=L;p=((x-stem[0])*t[0]+(z-stem[1])*t[1])/L;q=-(x-stem[0])*t[1]+(z-stem[1])*t[0];q=q+18*np.sin(p*np.pi)
+    s=np.sign(t[0]) or 1;a[:]=bands(np.clip(.60-.012*q*s-.10*sm((8-d)/8),0,1),cols);mix(a,cols.split()[0],.75*soft(2.6*(1.15-p)-np.abs(q),1.6)*(p<1));mix(a,cols.split()[0],.35*soft(1.6-np.abs(((p*5-np.abs(q)/L*4)%1)-.5)*L/5,1.6)*sm((d-4)/6));mix(a,cols.split()[-1],.6*soft(3-np.abs(q+10*s),3)*sm((p-.1)/.2)*sm((.85-p)/.2));return a,x,z,d

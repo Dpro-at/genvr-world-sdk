@@ -99,6 +99,10 @@ plate('W0 L', [(394,772), ...], lambda x, z: Yw(x, z) + 6, 8, .3, 5, 1)  # one f
   rings along a line. `dome`: eyes.
   `pillow`: a closed form in the middle, swelled from its own outline (hooked beak, open jaw, fruit); `SWELL[name](x, z)`
   is its half width, to draw a dark line where it leaves the body. `tuft`: small hair or feather tips.
+- `rod`: a tube rounded through a few points. `birdfoot`: toes with claws. `web`: a foot with skin between the toes.
+  `ball`: wattles, berries, knobs.
+- **Bent necks and tails:** `TOP` and `BOT` need the same number of points, and point n of one belongs to point n of
+  the other. Pair them so that the lines between them cross the body and never each other.
 - For machines and buildings use plain Blender shapes with bevels for straight parts, and keep wheels, doors,
   rotors and wings as their own objects with the pivot at the real axle or hinge, so that they can move.
 - Name both sides (`Leg L`, `Leg R`). The first word of a name chooses its paint, so both sides share it.
@@ -122,6 +126,7 @@ are drawn with the same picture numbers: `mix(a, 'd9ccd9', soft(dist(curve(P), X
   lie under the group and only its outer contour shows. The ink is a very dark tint of the item, not black.
 - `Under(a, X, Z)` remembers the colours of a painted room; paint the root of a feather with it
   (`a[:] = a + (under(x, z) - a) * k[..., None]`) and the root disappears into the plumage.
+- `leaf_(name, stem, tip)`: a green leaf with veins, for a `pillow`.
 - Make every room **before** `finish`; what comes later is missing and turns black.
 
 ## When it looks wrong
@@ -142,5 +147,10 @@ are drawn with the same picture numbers: `mix(a, 'd9ccd9', soft(dist(curve(P), X
 | The corner of an open beak or mouth disappears in the cheek | the head is wider there than the beak: make the head a little narrower at the beak, write the beak colours as one function of the place in the drawing, and use it on the beak and on the head |
 | Corners on the head or beak | more points: `outline(..., 6)`, more rings |
 | Wide mouth or beak from the front | make the face narrower in `Yb`, and the parts with it |
+| A line runs down the middle of the breast from the front | tufts there carry their own contour: paint breast feathers on the body (`tongue`, `chest`), keep plates for the wing, crest and tail |
+| Holes or slivers of the lower layer in a feather | two layers have the same or nearly the same lift: give every plate its own whole step, a wider one after the base plate |
+| A fan or raised wing is a thin blade from the front | let the lift grow with the distance from its root, like a half open umbrella, and put the folded wing outside it with `np.maximum` |
+| Many parallel feathers cost too many triangles | one sheet with a scalloped outline, the feathers painted as sectors from the root |
+| The drawing faces left | build it as drawn and give `export.py` 180 as the last number |
 | Black toes or eyes | room missing or made after `finish` |
 | Water as balls, rings and even waves | sheets that bend and tear, a few drawn foam shapes, no repeats |

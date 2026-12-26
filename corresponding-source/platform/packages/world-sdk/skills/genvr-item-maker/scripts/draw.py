@@ -1,4 +1,4 @@
-
+# Drawing tools shared by the one-by-one items (exec'd): curves, soft bodies, feathers, tubes. No shape in here belongs to any item.
 import bpy,bmesh,os,sys,math
 import numpy as np
 from math import sin,cos,pi
@@ -129,3 +129,36 @@ def pillow(name,P,k=.9,cap=90,step=16,y0=0,n=5):                 # closed form i
     for fa in bm.faces:
         for l in fa.loops:l[L].uv=uu[l.vert.index]
     bm.to_mesh(o.data);bm.free();FEATHER[name.split(' ')[0]]=(P,lo,hi)
+def web(name,x0,y,s,L=172,spread=.58,high=50):                         # flat foot: three toes with skin between them, high at the heel, thin in front
+    na,nt=25,8;v=[];uv=[];f=[]
+    for lay in(0,1):
+        for i in range(na):
+            q=i/(na-1)*2-1;toe=abs(cos(pi*q))**1.2;a=.08*s+q*spread
+            for j in range(nt):
+                t=j/(nt-1);R=L*(.80+.20*toe)*(1-.06*q*q)*t+6;w=1-.0*t;h=(high*(1-t)**1.25+7+10*toe*(1-t*.5))*(1-.86*abs(q)**3)*(1-.6*t**6)*min(1,.35+t*5)+2;v.append(P3(x0-44+R*cos(a)*1.12,y+R*sin(a)+(1-t)*22*q,GROUND-(h if lay==0 else 1)));uv.append((t,i/(na-1)))
+    m=na*nt;I=lambda l,i,j:l*m+i*nt+j
+    for i in range(na-1):
+        for j in range(nt-1):f+=[(I(0,i,j),I(0,i,j+1),I(0,i+1,j+1),I(0,i+1,j)),(I(1,i,j),I(1,i+1,j),I(1,i+1,j+1),I(1,i,j+1))]
+        f+=[(I(0,i,nt-1),I(1,i,nt-1),I(1,i+1,nt-1),I(0,i+1,nt-1)),(I(0,i,0),I(0,i+1,0),I(1,i+1,0),I(1,i,0))]
+    for i in(0,na-1):
+        for j in range(nt-1):f.append((I(0,i,j),I(1,i,j),I(1,i,j+1),I(0,i,j+1)))
+    o=mesh(name,v,f);bm=bmesh.new();bm.from_mesh(o.data);U=bm.loops.layers.uv.new('at')
+    for fa in bm.faces:
+        for l in fa.loops:l[U].uv=uv[l.vert.index]
+    bm.to_mesh(o.data);bm.free()
+def rod(name,C,n=10,k=4):tube(name,[tuple(q) for q in curve(C,k,False)],n)                  # a tube through few drawn points, rounded between them
+def ball(name,x,y,z,r,n=9,m=12):                                 # small ball, uv = (around, up)
+    v=[P3(x+r*sin(pi*j/n)*cos(2*pi*i/m),y+r*sin(pi*j/n)*sin(2*pi*i/m),z+r*cos(pi*j/n)) for j in range(n+1) for i in range(m)];uv=[(i/(m-1),1-j/n) for j in range(n+1) for i in range(m)];f=[(j*m+i,j*m+(i+1)%m,j*m+m+(i+1)%m,j*m+m+i) for j in range(n) for i in range(m)]
+    o=mesh(name,v,f);bm=bmesh.new();bm.from_mesh(o.data);L=bm.loops.layers.uv.new('at')
+    for fa in bm.faces:
+        for l in fa.loops:l[L].uv=uv[l.vert.index]
+    bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=.0002);bm.to_mesh(o.data);bm.free()
+def birdfoot(tag,x,y,s=1.,toes=((126,-.46),(148,.02),(118,.76)),back=82,fat=1.):          # three toes forward, one back, each with a claw
+    q=-1 if y<0 else 1;G=GROUND;f=s*fat
+    for k,(L,ang) in enumerate(toes):
+        d=(cos(ang)*s,q*sin(ang)*s)
+        tube(f'Toe {tag}{k}',[(x+d[0]*L*t,y+d[1]*L*t,G+z*f,r*f) for t,z,r in((0,-38,25),(.22,-43,23),(.46,-36,23),(.70,-31,21),(.90,-26,20),(1.,-24,17))],10)
+        tube(f'Claw {tag}{k}',[(x+d[0]*L*t,y+d[1]*L*t,G+z*f,r*f) for t,z,r in((.92,-30,17),(1.06,-36,16),(1.18,-31,12),(1.27,-15,6),(1.31,-1,1))])
+    if back:
+        tube(f'Toe {tag}b',[(x-4-t*back*s,y,G+z*f,r*f) for t,z,r in((0,-42,28),(.35,-43,24),(.65,-38,22),(.88,-34,21),(1.,-29,17))],10)
+        tube(f'Claw {tag}b',[(x-4-back*s*t,y,G+z*f,r*f) for t,z,r in((.90,-32,17),(1.08,-37,15),(1.24,-28,10),(1.34,-12,5),(1.37,-1,1))])
