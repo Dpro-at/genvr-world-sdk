@@ -1,4 +1,4 @@
-# 3D World SDK 0.3.0-preview.27
+# 3D World SDK 0.3.0-preview.28
 
 Account-link support in this version requires the matching Genvr host routes and database migration 0041.
 The host implementation is prepared for review; production account linking is not active until that rollout is verified.
@@ -7,7 +7,7 @@ Account activation is not part of this release. Local authoring works independen
 Standalone authoring with the same Genvr world contracts, command engine, Core Library and assistant tools.
 No Dpro dependency; Dpro (https://agent.dpro.at) is one host that uses this package. JavaScript is bundled; declaration dependencies are ordinary npm
 packages, not private workspace packages. Install with `npm install 3d-world-sdk@preview` (Node 24+), or download the standalone `.tgz` from the GitHub SDK prerelease
-and run `npm install /path/to/3d-world-sdk-0.3.0-preview.27.tgz`. Run `npx genvr-studio` to open
+and run `npm install /path/to/3d-world-sdk-0.3.0-preview.28.tgz`. Run `npx genvr-studio` to open
 the included Studio at http://127.0.0.1:3029. Bundled Genvr source retains AGPL-3.0-only;
 the included asset credits describe their separate licenses. This preview uses the shared engine and
 authoring tools and existing website Studio components. `genvr-world-demo` remains the legacy simplified
@@ -17,6 +17,7 @@ example on3028; `genvr-studio` is the creation/building/filming application.
 
 Each release has its own notes in this repository:
 
+- [0.3.0-preview.28](RELEASE-0.3.0-preview.28.md)
 - [0.3.0-preview.27](RELEASE-0.3.0-preview.27.md)
 - [0.3.0-preview.26](RELEASE-0.3.0-preview.26.md)
 - [0.3.0-preview.25](RELEASE-0.3.0-preview.25.md)
@@ -43,7 +44,12 @@ Each release has its own notes in this repository:
 - [0.3.0-preview.1](RELEASE-0.3.0-preview.1.md)
 - [0.2.0](RELEASE-0.2.0.md)
 
-## What's new in 0.3.0-preview.27
+## What's new in 0.3.0-preview.28
+
+- **100 more Simple items.** 20 birds, 20 wild animals, 20 sea animals and insects, 20 for the sky and 20 waters, each painted from its own drawing, with three levels of detail. They are still models: nothing flies, swims or flows by itself yet.
+- **Item maker.** `skills/genvr-item-maker` (tool `get_item_guide`) teaches an agent to turn a drawing into a Simple item with Blender on the same computer.
+
+## What was new in 0.3.0-preview.27
 
 - **Films.** Several video sizes and stories from one film, up to 15 languages, chapters, seasons and episodes, a Workflow board, several worlds in one film, and a cast of main characters, extras and animals.
 - **A building for the host's company.** `createCompany({ title, people })` makes a place with a desk for everybody; opened with `agents`, it grows by itself when people are added, and says who moved in. `companyPicture(project)` gives its boxes for a picture in the host.
