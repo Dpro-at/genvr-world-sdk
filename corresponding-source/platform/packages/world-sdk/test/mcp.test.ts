@@ -33,6 +33,10 @@ it('an independent agent creates, edits, saves and reopens a world through MCP s
     expect(worldGuide.isError).toBeUndefined();
     expect((worldGuide.content as Array<{ text: string }>)[0]!.text).toContain('Plan the layout');
     expect((await client.callTool({ name: 'get_design_guide', arguments: { part: '../outside' } })).isError).toBe(true);
+    for (const [part, word] of [['workflow', 'One item at a time'], ['grid', 'Pillow'], ['draw', 'def outline('], ['brush', 'def finish('], ['views', 'ortho_scale'], ['export', 'export_scene.gltf']] as const) {
+      expect(JSON.stringify(await client.callTool({ name: 'get_item_guide', arguments: { part } }))).toContain(word);
+    }
+    expect((await client.callTool({ name: 'get_item_guide', arguments: { part: '../outside' } })).isError).toBe(true);
     expect((await client.callTool({ name: 'create_world', arguments: { style: 'anime' } })).isError).toBe(true);
     const created = await client.callTool({ name: 'create_world', arguments: { title: 'MCP garden' } });
     const id = JSON.parse((created.content as Array<{ text: string }>)[0]!.text).id as string;

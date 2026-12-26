@@ -90,6 +90,10 @@ Earlier in 0.3.0: preview.15 moved the World tab into Build (Build · Items · A
 
 No method scans or uploads private libraries, voices or model weights. Local storage keys, project and library IDs and voice assignments are unchanged; older projects and layouts open as before.
 
+## Making items from a drawing
+
+`skills/genvr-item-maker` (MCP: `get_item_guide`, parts `workflow`, `grid`, `draw`, `brush`, `views`, `export`) teaches an agent to turn one drawing into one Simple-style item with Blender on the same computer: read the outlines, build each drawn part, paint, compare from all sides, export three levels as `.glb`. Blender is not bundled. Studio cannot place a person's own item yet.
+
 ## Motion lab
 
 The Lab tab opens a motion lab: its own Studio project that never changes a real world. Every change a person can make there is also available to agents, with the same owner rules.

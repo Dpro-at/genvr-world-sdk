@@ -21,8 +21,10 @@ let session: WorldSession | undefined;
 const publication = new GenvrPublicationTools({ ...(process.env.GENVR_API_URL ? { apiUrl: process.env.GENVR_API_URL } : {}), ...(process.env.GENVR_WEB_URL ? { webUrl: process.env.GENVR_WEB_URL } : {}), ...(process.env.GENVR_ACCOUNT_TOKEN ? { accessToken: process.env.GENVR_ACCOUNT_TOKEN } : {}), allowMutations: process.env.GENVR_MCP_PUBLICATION === '1' });
 const server = new Server({ name: '3d-world-sdk', version: SDK_VERSION }, { capabilities: { tools: {} } });
 const GUIDE_PARTS = ['workflow', 'tools', 'sizes', 'games', 'scripts', 'mistakes'] as const;
+const ITEM_PARTS = { workflow: 'SKILL.md', grid: 'scripts/grid.py', draw: 'scripts/draw.py', brush: 'scripts/brush.py', views: 'scripts/views.py', export: 'scripts/export.py' } as const;
 const localTools = [
   { name: 'get_design_guide', description: 'Read the bundled world-building skill: planning, available tools, distances, game rules, scripts and checks. Call capabilities first to distinguish local SDK features from platform-only tools.', inputSchema: { type: 'object' as const, properties: { part: { type: 'string', enum: [...GUIDE_PARTS], default: 'workflow' } }, additionalProperties: false } },
+  { name: 'get_item_guide', description: 'Read the item maker skill: turn a drawing into a 3D item of the Simple style with Blender, one item at a time, compared with its drawing from all sides. The parts grid, draw, brush, views and export are the scripts themselves; save them in one folder and run them with Blender on this computer.', inputSchema: { type: 'object' as const, properties: { part: { type: 'string', enum: Object.keys(ITEM_PARTS), default: 'workflow' } }, additionalProperties: false } },
   { name: 'get_studio_capabilities', description: 'Read actual standalone MCP capabilities and missing live Studio or account connections before attempting editor, filming or upload actions.', inputSchema: { type: 'object' as const, properties: {}, additionalProperties: false } },
   { name: 'list_avatar_motions', description: 'Find named native or operator-supplied motion IDs and facial expressions. Metadata only; catalog availability does not imply a connected viewport.', inputSchema: { type: 'object' as const, properties: { query: { type: 'string', maxLength: 200 }, category: { type: 'string', maxLength: 80 }, offset: { type: 'integer', minimum: 0 }, limit: { type: 'integer', minimum: 1, maximum: 100 } }, additionalProperties: false } },
   { name: 'get_avatar_guide', description: 'Read the SDK avatar presentation skill, capabilities, tool locations and live-host requirements.', inputSchema: { type: 'object' as const, properties: {}, additionalProperties: false } },
@@ -34,7 +36,7 @@ const localTools = [
   { name: 'get_motion_lab_guide', description: 'Read the motion lab skill: course sizes, runs, scores and how they are measured, versions and owner gates.', inputSchema: { type: 'object' as const, properties: {}, additionalProperties: false } },
 ];
 /** Tools that only read. A host may run these without asking; everything else may change something. */
-const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['get_film_cast', 'inspect_studio', 'list_studio_sessions', 'get_avatar_guide', 'get_design_guide', 'get_motion_lab_guide', 'get_studio_capabilities', 'list_avatar_motions', 'get_camera']);
+const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['get_film_cast', 'inspect_studio', 'list_studio_sessions', 'get_avatar_guide', 'get_design_guide', 'get_item_guide', 'get_motion_lab_guide', 'get_studio_capabilities', 'list_avatar_motions', 'get_camera']);
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [ ...publication.tools(), ...localTools, ...LIVE_TOOLS, ...FILMING_TOOLS,
   // motion_lab is defined above with the live-Studio wording; skip the assistant copy so it is listed once.
   ...TOOL_DEFINITIONS.filter(tool => tool.function.name !== 'motion_lab').map(tool => ({ name: tool.function.name, description: tool.function.description,
@@ -49,6 +51,11 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
       if (!GUIDE_PARTS.includes(part as typeof GUIDE_PARTS[number]) || Object.keys(args).some(key => key !== 'part')) throw new Error('Choose a supported design guide part.');
       const path = part === 'workflow' ? 'SKILL.md' : `references/${part}.md`;
       return { content: [{ type: 'text', text: await readFile(new URL(`../skills/genvr-world-builder/${path}`, import.meta.url), 'utf8') }] };
+    }
+    if (request.params.name === 'get_item_guide') {
+      const part = String(args.part ?? 'workflow');
+      if (!Object.hasOwn(ITEM_PARTS, part) || Object.keys(args).some(key => key !== 'part')) throw new Error('Choose a supported item guide part.');
+      return { content: [{ type: 'text', text: await readFile(new URL(`../skills/genvr-item-maker/${ITEM_PARTS[part as keyof typeof ITEM_PARTS]}`, import.meta.url), 'utf8') }] };
     }
     if (request.params.name === 'avatar_voice') { if (!live) throw new Error('Connect a local Studio with GENVR_STUDIO_CONNECTION first.'); return { content: [{type:'text', text:JSON.stringify(await callLiveStudio(live.connection, 'voice', {...TOOL_ARGS.avatar_voice.parse(args), sessionId:live.selected}))}] }; }
     if (isFilmingTool(request.params.name) && live) return { content: [{ type: 'text', text: JSON.stringify(await live.filming(request.params.name, args)) }] };
