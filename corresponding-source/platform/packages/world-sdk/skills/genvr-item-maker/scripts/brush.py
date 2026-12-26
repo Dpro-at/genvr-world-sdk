@@ -5,8 +5,9 @@ def mix(a,c,k):a[:]=a+((rgb(c) if type(c)==str else c)-a)*np.clip(k,0,1)[...,Non
 def bands(t,cols):c=cols.split();return np.stack([np.interp(t,np.linspace(0,1,len(c)),[rgb(q)[i] for q in c]) for i in range(3)],-1)
 def room(name,w,h):
     w,h=int(w),int(h)
-    if shelf[0]+w>T:shelf[:]=[0,shelf[1]+shelf[2]+3,0]
-    x,y=shelf[0],shelf[1];assert y+h<=T,(name,y+h);shelf[0]+=w+3;shelf[2]=max(shelf[2],h);tiles[name]=(x,y,w,h);yy,xx=np.mgrid[0:h,0:w];return atlas[y:y+h,x:x+w],xx/(w-1),yy/(h-1)
+    top=np.zeros(T+3,int)
+    for X_,Y_,W_,H_ in tiles.values():top[X_:X_+W_+3]=np.maximum(top[X_:X_+W_+3],Y_+H_+3)
+    y,x=min((int(top[q:q+w].max()),q) for q in range(0,T-w+1,2));assert y+h<=T,(name,y+h);tiles[name]=(x,y,w,h);yy,xx=np.mgrid[0:h,0:w];return atlas[y:y+h,x:x+w],xx/(w-1),yy/(h-1)
 def wob(x,z,a):return a*(np.sin(x*.051+z*.023)+.6*np.sin(x*.017-z*.071+2)+.4*np.sin(x*.13+z*.09))
 soft=lambda d,w=2.5:sm(d/w/2+.5)
 def tongue(a,x,z,l,w,ang,col,rim,k=.9,y=None):                     # one drawn breast feather: soft tip downwards, darker lower rim

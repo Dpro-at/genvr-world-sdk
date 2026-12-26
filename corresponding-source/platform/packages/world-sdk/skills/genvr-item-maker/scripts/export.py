@@ -1,4 +1,4 @@
-# Turns <item>/colour.blend into three levels: NN.glb, middle/NN.glb, far/NN.glb.  blender -b <item>/colour.blend -P export.py -- <NN> <metres per 1000 picture pixels> <near> <middle> <far share of triangles> [degrees to turn: 180 when the drawing faces left]
+# Turns <item>/colour.blend into three levels: NN.glb, middle/NN.glb, far/NN.glb.  blender -b <item>/colour.blend -P export.py -- <NN> <metres per 1000 picture pixels> <near> <middle> <far share of triangles> [degrees to turn: 180 when the drawing faces left, 90 when it faces the viewer]
 import bpy,sys,os,bmesh,math
 from mathutils import Matrix,Vector
 a=sys.argv[sys.argv.index('--')+1:];nn=a[0];size=float(a[1]);share=[float(v) for v in a[2:5]];turn=math.radians(float(a[5])) if len(a)>5 else 0;here=os.path.dirname(bpy.data.filepath);S=bpy.context.scene

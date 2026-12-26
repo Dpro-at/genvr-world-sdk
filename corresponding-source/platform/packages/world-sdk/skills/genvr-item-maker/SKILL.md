@@ -19,6 +19,7 @@ from the command line, so no window has to be open.
 | `grid` | `scripts/grid.py` | the drawing with numbered lines, to read outlines from |
 | `draw` | `scripts/draw.py` | ways to build a shape: soft bodies, plates, tubes, rings |
 | `brush` | `scripts/brush.py` | ways to paint: colour runs, strokes, drawn feathers, outlines |
+| `quad` | `scripts/quad.py` | animals and other items drawn in three-quarter view: bodies, heads, limbs, paws, eyes, fur, fins |
 | `views` | `scripts/views.py` | drawing beside model, and eight other sides, in one picture |
 | `export` | `scripts/export.py` | three levels as `.glb` |
 
@@ -129,6 +130,33 @@ are drawn with the same picture numbers: `mix(a, 'd9ccd9', soft(dist(curve(P), X
 - `leaf_(name, stem, tip)`: a green leaf with veins, for a `pillow`.
 - Make every room **before** `finish`; what comes later is missing and turns black.
 
+## Animals and turned drawings (`quad.py`)
+
+Most animals are drawn half from the front. Do not trace such an outline flat: build one symmetrical body in its own
+frame and look at it with the camera of the drawing. Set `AZ`, `EL`, `GROUND`, then run `draw.py` and `quad.py`:
+
+```python
+AZ, EL, GROUND = 32., 10., 1010.                       # turned to the viewer, camera above, row of the feet
+trunk('Body', [(318,860,40,36), ...], 24)               # middle line in the picture, half height, half width; tail to neck
+H = Frame(955, 335, 20, 8, 4)                           # head: middle in the picture, yaw, pitch, roll
+skull('Head', H, [(-196,-50,110,90), ...], 26)          # rings along the head: how far forward, top, bottom, half width
+eye3('Eye', 'Head', 920, 312, 54, 13, H.mir, look=H.f * .35)   # drawn place, size, bulge; the far eye comes by itself
+limb('Fore R', [(640,690,-140,62), ...])                # drawn place, side distance (negative: near side), radius
+# PAINT
+a, t, v, x, z, gx, gy, gz = tex('Body', 560, 400)       # colours; angle (0 back, 180 belly); share along; place in the picture
+fur(a, x, z, [(820,480), ...], 'f0cfa0', 1, 4)          # a region with the outline you read from the drawing
+```
+
+- **Find AZ** from pairs: both eyes, ears or feet. 0 is seen from the front (use `across(cx)` as mirror), about 30-35
+  is the usual three-quarter view. Compare with `views.py --azimuth AZ --elevation EL`.
+- `trunk` bodies, necks, tails in the middle · `swept` anything along a line in space · `snake` long bodies ·
+  `card` + `fins` flat drawn pieces (ears, fins, wings) · `skirt` manes · `paw`, `hoof`, `nails` feet ·
+  `ball` knobs · `hold(part, px, row)` a point on the skin with its direction, to put something on it.
+- `swept` parts that curl (tail tips, tentacles) need `face=(0,1,0)`, else they twist.
+- Limbs start **inside** the body with a small radius; feet with `flat_at` lie on the ground at any drawn place.
+- What is painted by picture place lands on both sides. Marks of the front only: multiply with `(t < 180)` or a side mask.
+- `spots`, `hair`, `stroke`: drawn marks, each at its own place. No random spots where the drawing has counted ones.
+
 ## When it looks wrong
 
 | You see | Do this |
@@ -151,6 +179,13 @@ are drawn with the same picture numbers: `mix(a, 'd9ccd9', soft(dist(curve(P), X
 | Holes or slivers of the lower layer in a feather | two layers have the same or nearly the same lift: give every plate its own whole step, a wider one after the base plate |
 | A fan or raised wing is a thin blade from the front | let the lift grow with the distance from its root, like a half open umbrella, and put the folded wing outside it with `np.maximum` |
 | Many parallel feathers cost too many triangles | one sheet with a scalloped outline, the feathers painted as sectors from the root |
-| The drawing faces left | build it as drawn and give `export.py` 180 as the last number |
+| The drawing faces left | build it as drawn (with a negative AZ) and give `export.py` 180 as the last number; 90 when it faces the viewer. Check in the level picture that all animals look the same way |
+| The far eye is missing or a black sliver | turn it a little to the front: `look=H.f * .5` to `1.2`, `lift` 6 to 8; on a knob give `eye3` a (point, direction) pair |
+| A part is one dark colour | it is inside out, only its outline shell shows: begin and end it with small rings, not with a flat end on the ground |
+| Wings or fins show big dark patches | several `card`s share one first word but have different outlines: give each its own word |
+| A mane looks like single leaves | layers of `skirt`, one inside the other, outline 0, instead of separate locks |
+| All legs stand in one plane, thin from the side | let the side distance grow towards the feet |
+| A spiral (shell, horn) shows no turns | radius of the tube about half its distance from the middle, inner turns nearer to the viewer, and a dark seam painted where one turn lies on the next |
+| `AssertionError` with a room name | the 1024 picture is full: smaller rooms, `fins(..., sc)` .4 |
 | Black toes or eyes | room missing or made after `finish` |
 | Water as balls, rings and even waves | sheets that bend and tear, a few drawn foam shapes, no repeats |
