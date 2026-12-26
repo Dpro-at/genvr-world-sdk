@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headBase, portraitSlice } from '../src/character/portrait-framing';
+import { headBase, portraitSlice } from '../src/character/portrait-framing.js';
 
 describe('portrait framing', () => {
   // Feet, belly, jaw and crown; the last two follow joint 2.

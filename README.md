@@ -1,4 +1,4 @@
-# 3D World SDK 0.3.0-preview.26
+# 3D World SDK 0.3.0-preview.27
 
 Account-link support in this version requires the matching Genvr host routes and database migration 0041.
 The host implementation is prepared for review; production account linking is not active until that rollout is verified.
@@ -7,7 +7,7 @@ Account activation is not part of this release. Local authoring works independen
 Standalone authoring with the same Genvr world contracts, command engine, Core Library and assistant tools.
 No Dpro dependency; Dpro (https://agent.dpro.at) is one host that uses this package. JavaScript is bundled; declaration dependencies are ordinary npm
 packages, not private workspace packages. Install with `npm install 3d-world-sdk@preview` (Node 24+), or download the standalone `.tgz` from the GitHub SDK prerelease
-and run `npm install /path/to/3d-world-sdk-0.3.0-preview.26.tgz`. Run `npx genvr-studio` to open
+and run `npm install /path/to/3d-world-sdk-0.3.0-preview.27.tgz`. Run `npx genvr-studio` to open
 the included Studio at http://127.0.0.1:3029. Bundled Genvr source retains AGPL-3.0-only;
 the included asset credits describe their separate licenses. This preview uses the shared engine and
 authoring tools and existing website Studio components. `genvr-world-demo` remains the legacy simplified
@@ -17,6 +17,7 @@ example on3028; `genvr-studio` is the creation/building/filming application.
 
 Each release has its own notes in this repository:
 
+- [0.3.0-preview.27](RELEASE-0.3.0-preview.27.md)
 - [0.3.0-preview.26](RELEASE-0.3.0-preview.26.md)
 - [0.3.0-preview.25](RELEASE-0.3.0-preview.25.md)
 - [0.3.0-preview.24](RELEASE-0.3.0-preview.24.md)
@@ -42,7 +43,18 @@ Each release has its own notes in this repository:
 - [0.3.0-preview.1](RELEASE-0.3.0-preview.1.md)
 - [0.2.0](RELEASE-0.2.0.md)
 
-## What's new in 0.3.0-preview.26
+## What's new in 0.3.0-preview.27
+
+- **Films.** Several video sizes and stories from one film, up to 15 languages, chapters, seasons and episodes, a Workflow board, several worlds in one film, and a cast of main characters, extras and animals.
+- **A building for the host's company.** `createCompany({ title, people })` makes a place with a desk for everybody; opened with `agents`, it grows by itself when people are added, and says who moved in. `companyPicture(project)` gives its boxes for a picture in the host.
+- **Change the building of a company.** World › Building (and the tool `change_building`) gives the company's building one of eight shapes and one of six kinds of rooms. Desks and departments stay, with what the owner put into the rooms; one undo brings the old building back.
+- **Named places and boards.** Players pick a named place at a board, or take a slide; agents use `set_travel`. Works in Test world; online rooms do not carry it out yet.
+- **See the place as an agent.** Test world fills the window; the You menu (and the live tool `view_agent`) shows it through an agent's eyes or from behind, and W A S D walks as that agent. A host passes `onAgentChat` to open an agent's chat from the place.
+- **Characters with their own moves.** A complete character file brings its moves, face shapes and part colours.
+- **Simple nature.** 34 trees, 20 ground plants, a mountain people can climb, and 20 stones, fences and dirt lanes.
+- **Aircraft and boats, first versions.** 14 painted models for Simple worlds: nine aircraft and five boats.
+
+## What was new in 0.3.0-preview.26
 
 Choose Games or Films when creating a project. Embedded hosts can set `showCreateFlow` for new projects while keeping their own project library.
 
@@ -50,7 +62,7 @@ This preview adds screen recordings with pointer and zoom controls, E-Learning l
 
 Example films and custom covers are separate assets. Without an example, a look starts a new film. Existing projects keep their content.
 
-## What's new in 0.3.0-preview.25
+## What was new in 0.3.0-preview.25
 
 - **The host picks the character.** When a host offers its own avatar picker, the Look tab shows only the character in use, with its picture, and one "Change avatar…" button that opens the host's window; Undo puts the previous character back. Imported characters keep their real height. A host's chat can sit beside the Studio, and inside a host with voice settings the Voice tab picks from the host's voices (Mine, Ready, Examples).
 
