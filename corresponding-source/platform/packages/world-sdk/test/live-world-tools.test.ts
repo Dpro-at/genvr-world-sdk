@@ -21,3 +21,10 @@ it('sends the Studio chat to the host when the host gives chat.send', () => {
   expect(panel).toMatch(/if \(services\.chat\?\.send\) \{\s*try \{\s*await services\.chat\.send\(text,/);
   expect(panel).toMatch(/if \(current\.length && \(!hostSends \|\| busy\)\) return current;/);
 });
+
+// A pond that was made came back as "Building is off here.": null means success and must not fall through to a message.
+it('reports a pond that was made as made', () => {
+  const runtime = readFileSync(new URL('../../runtime/src/runtime.ts', import.meta.url), 'utf8');
+  expect(runtime).toMatch(/addWater: \(x, z\) => \(tools \? tools\.addWater\(x, z\) : 'Building is off here\.'\)/);
+  expect(runtime).not.toMatch(/tools\?\.\w+\([^)]*\) \?\? '/);
+});

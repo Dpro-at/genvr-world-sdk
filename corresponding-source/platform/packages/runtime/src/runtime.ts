@@ -3589,7 +3589,8 @@ export async function createRuntime({
     rowItems: (count) => tools?.rowItems(count),
     deleteItem: () => tools?.deleteItem(),
     selectItems: (ids) => tools?.selectItems(ids),
-    addWater: (x, z) => tools?.addWater(x, z) ?? 'Building is off here.',
+    // null means the pond was made, so it must not fall through to the "off" message.
+    addWater: (x, z) => (tools ? tools.addWater(x, z) : 'Building is off here.'),
     finishDrawing: () => tools?.finish() ?? false,
     cancelDrawing: () => tools?.cancel(),
     removeLastPoint: () => tools?.removeLastPoint(),
