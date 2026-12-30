@@ -49,6 +49,8 @@ export interface StudioOptions {
   placeItem?: string;
   /** A16: a host with its own voice settings (with `liveBridge`): the Avatar Voice tab becomes a picker of the shared voice library and this opens the host's voice settings. */
   voiceSettings?: () => void;
+  /** A host with a content planner: the Export window offers each finished film to it. The host asks for the accounts; nothing is posted from here. */
+  sendFilm?: (film: Blob, name: string) => void;
 }
 /** How the picture moves on the desktop. */
 export type WallpaperMovement = 'still' | 'turns' | 'follows';

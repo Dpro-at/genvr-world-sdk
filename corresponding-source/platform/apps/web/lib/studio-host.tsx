@@ -65,6 +65,8 @@ export interface StudioHost {
   model?: ChatModel;
   /** A host's own chat (board W1): the open place, its folder and who answers. */
   chat?: import('./studio-chat').StudioChatPanel;
+  /** Gives one finished film to the host's content planner. */
+  sendFilm?: (film: Blob, name: string) => void;
   leave?: () => void;
   settings?: () => void;
 }

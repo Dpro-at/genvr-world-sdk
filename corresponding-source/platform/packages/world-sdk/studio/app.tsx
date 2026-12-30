@@ -105,6 +105,8 @@ export interface StudioOptions {
   placeItem?: string;
   /** A16: a host with its own voice settings (with `liveBridge`): the Avatar Voice tab becomes a picker of the shared voice library and this opens the host's voice settings. */
   voiceSettings?: () => void;
+  /** A host with a content planner: the Export window offers each finished film to it. The host asks for the accounts; nothing is posted from here. */
+  sendFilm?: (film: Blob, name: string) => void;
 }
 /** Options as the mounted Studio holds them: the host's latest chat info lives in a store. */
 type WallpaperStore = { get(): StudioWallpaperState; set(next: StudioWallpaperState): void; subscribe(listener: () => void): () => void };
@@ -701,6 +703,7 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     presentationTargets: () => presentationAgents,
     presentationOverlay: () => options.presentation?.enabled === false ? null : <PresentationViewport controller={presentation} />,
     shareStudio, share: openShare,
+    ...(options.sendFilm ? { sendFilm: options.sendFilm } : {}),
     avatarLive: () => { presentation.execute({kind:'display',open:true}); },
     ...(options.liveBridge ? { openVoice: () => setVoiceOpen(true) } : {}),
     ...(voicePicker ? { voicePicker } : {}),

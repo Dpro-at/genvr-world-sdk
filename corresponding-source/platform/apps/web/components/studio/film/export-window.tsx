@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Clapperboard, CopyCheck, Download, Film, Flag, Info, Layers, Lock, Pause, Play, Scissors, Settings2, X } from 'lucide-react';
+import { Check, Clapperboard, CopyCheck, Download, Film, Flag, Info, Layers, Lock, Pause, Play, Scissors, Send, Settings2, X } from 'lucide-react';
 import { filmSettings, isSeries, openPart, outputSizes, partLabel, partView, partWord, qualityOf, seasonOf, seasons, storyParts, flashWarnings, languageStatus, timelineLength, timelineOf, timelines, toSeconds } from '@genvr/film';
+import { useStudioHost } from '../../../lib/studio-host';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { makeFile, partFileName, type ExportFile } from '../../../lib/video-studio/export-work';
 import type { PlayControl } from '../../../lib/video-studio/render';
@@ -39,6 +40,7 @@ const save = (blob: Blob, name: string) => {
  * for each episode; making them can pause and go on.
  */
 export function ExportWindow({ filming, scope: initialScope, close }: { filming: StudioFilming; scope: 'film' | 'clip' | 'range'; close: () => void }) {
+  const { sendFilm } = useStudioHost();
   const dialog = useRef<HTMLDialogElement>(null), canvas = useRef<HTMLCanvasElement>(null), cancel = useRef<AbortController | null>(null);
   const studio = filming.studio, project = studio.project, settings = filmSettings(project);
   const series = isSeries(project), word = partWord(project), all = seasons(project).flatMap((s) => s.parts.map((p) => ({ ...p, season: s.season, seconds: toSeconds(timelineLength(timelineOf(project, p.part))) })));
@@ -131,6 +133,9 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
     ...(shot || scope === 'clip' ? [clipScope] : []), ...(marked || scope === 'range' ? [rangeScope] : [])];
   const time = (size: string) => targets.filter((t) => sizeKey(t.size) === size), joined = targets.some((t) => t.parts.length > 1);
 
+  const ready = files.filter((f) => f.blob);
+  /** The host opens its own sheet above the Studio, so this window gives way. */
+  const send = (film: Blob, name: string) => { sendFilm?.(film, name); if (!working) dialog.current?.close(); };
   return createPortal(<dialog ref={dialog} aria-label="Export" onClose={close} onCancel={(e) => { if (working) { e.preventDefault(); cancel.current?.abort(); } }}
     className="m-auto max-h-[90vh] w-[min(35rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-ink/20 bg-paper p-0 text-ink shadow-xl backdrop:bg-black/60">
     <div className="flex max-h-[90vh] flex-col">
@@ -214,6 +219,7 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
             <span className="inline-block h-1.5 w-28 overflow-hidden rounded-full bg-ink/10"><span className={`block h-full ${f.state === 'done' ? 'bg-green-500' : f.state === 'error' ? 'bg-red-500' : 'bg-amber-400'}`} style={{ width: `${f.pct}%` }} /></span>
             <span className="w-10 text-right text-[11px] text-ink/55">{f.state === 'done' ? 'done' : f.state === 'error' ? 'failed' : `${f.pct}%`}</span>
             <button type="button" className={icon} aria-label={`Save ${f.name}`} title={f.blob ? 'Save file' : 'Save file (when done)'} disabled={!f.blob} onClick={() => f.blob && save(f.blob, f.name)}><Download className="size-3.5" /></button>
+            {sendFilm ? <button type="button" className={icon} aria-label={`Send ${f.name} to Content Planner`} title={f.blob ? 'Send to Content Planner…' : 'Send to Content Planner (when done)'} disabled={!f.blob} onClick={() => f.blob && send(f.blob, f.name)}><Send className="size-3.5" /></button> : null}
           </div>)}
           <canvas ref={canvas} aria-label="Export preview" className={`mt-2 w-full rounded-md bg-black ${working ? '' : 'hidden'}`} style={{ maxHeight: '10rem', objectFit: 'contain' }} />
           {working ? <p className="mt-1 text-[11px] text-ink/55">{paused ? 'Paused. Go on when you like.' : `${joined ? 'Chapters are made one after another and joined. ' : ''}Keep this window open. If you hide it, the export waits and goes on when you come back.`}</p> : null}
@@ -226,6 +232,7 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
         {working ? <button type="button" className={button} onClick={() => pause(!paused)}>{paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}{paused ? 'Go on' : 'Pause'}</button> : null}
         {working ? <button type="button" className={button} onClick={() => cancel.current?.abort()}>Cancel</button>
           : <button type="button" className={button} onClick={() => dialog.current?.close()}>{doneCount ? 'Done' : 'Cancel'}</button>}
+        {sendFilm && !working && ready.length === 1 ? <button type="button" className={button} onClick={() => send(ready[0]!.blob!, ready[0]!.name)}><Send className="size-3.5" />Send to Content Planner…</button> : null}
         <button type="button" className={primary} disabled={off || !targets.length || !scopeReady} onClick={() => void run().catch((e) => setError(e instanceof Error ? e.message : 'Export failed.'))}>
           <Download className="size-3.5" />{working ? 'Exporting…' : `Export ${targets.length} file${targets.length === 1 ? '' : 's'}`}</button>
       </footer>
