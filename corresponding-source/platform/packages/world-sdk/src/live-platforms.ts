@@ -15,6 +15,3 @@ export const platformNames = z.strictObject(
   >,
 );
 export type Names = Partial<Record<Platform, string>>;
-export function placement(id: string, tall: boolean): [number, number, number, number] {
-  return tall ? [240, 1710, 600, 48] : id === 'arabic' ? [660, 52, 600, 40] : [660, 1042, 600, 36];
-}

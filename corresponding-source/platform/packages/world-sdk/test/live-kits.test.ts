@@ -78,14 +78,17 @@ test('Saved kits reject corrupt or oversized host data before opening a preview'
   expect(() => readLiveRecord({ ...value, design: null })).toThrow();
   expect(() => readLiveRecord({ ...value, name: 'x'.repeat(16 * 1024 * 1024) })).toThrow('16 MB');
 });
-import { placement } from '../src/live-platforms.js';
+
 test('all 130 layouts leave the local label strip clear', () => {
   for (const { id } of catalog)
     for (const mode of ['wide', 'tall']) {
-      const [x, y, w, h] = placement(id, mode === 'tall');
+      const [x, y, w, h] = JSON.parse(file(id + '/manifest.json').toString()).platformStrip[mode];
       const map = JSON.parse(file(id + '/manifest.json').toString()).layouts[mode];
       for (const [key, [a, b, c, d]] of Object.entries(map) as [string, [number, number, number, number]][])
-        expect(x + w <= a || a + c <= x || y + h <= b || b + d <= y, id + mode + key).toBe(true);
+        {
+ expect(x>=24&&w>=860&&h===56&&y>=24&&y+h<=(mode==='wide'?1056:1700)).toBe(true);
+ expect(mode==='wide'?Math.round((b+d)*Math.min(1,(y-8)/Math.max(...Object.values(map).map((v:any)=>v[1]+v[3]))))<=y-8:b>=y+h,id+mode+key).toBe(true);
+ }
     }
 });
 test('source, platform and OBS operations reject arbitrary inputs', () => {

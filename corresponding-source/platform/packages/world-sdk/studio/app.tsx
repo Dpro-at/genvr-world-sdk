@@ -926,3 +926,5 @@ export { AVATAR_LIVE_LAYOUTS, avatarLiveEmbed } from '../src/avatar-live-embed';
 /** Hosts read a saved or partial character recipe with GenVR's defaults filled in. */
 export { readCharacterRecipe };
 export { createCharacterStage, mountAvatarFilePreview, type AvatarFilePreview, type AvatarFilePreviewOptions } from './avatar-file-preview';
+
+export const liveHostVersion = 1;

@@ -46,9 +46,14 @@ const headers = {
                     '*',
                   );
                 if (e.data.type === 'ready' && e.data.id === id) {
-                  frame.contentWindow.postMessage({channel:'live.v4',type:'design',value:{platforms:{youtube:'Sample'},scene:'Live',hidden:[],shape:'Auto'}},'*');
+                  frame.contentWindow.postMessage({channel:'live.v4',type:'design',value:{platforms:{youtube:'W'.repeat(40)},scene:'Live',hidden:[],shape:'Auto'}},'*');
+                  frame.contentWindow.postMessage({channel:'live.v4',type:'inspect',request:'check'},'*');
+                }
+                if(e.data.type==='report'){
                   clearTimeout(timer);
-                  setTimeout(resolve,70);
+                  const r=e.data.result;
+                  if(!(r.stripSize>=28)||r.issues.some(v=>v.startsWith('Strip overlap')))reject(Error(id+mode+JSON.stringify(r)));
+                  else resolve();
                 }
               };
               frame.src = '/live/frame.html';

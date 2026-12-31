@@ -7,6 +7,7 @@
   },
   "group": "Talk",
   "cover": "wide.webp",
+  "platformStrip": {"wide": [48, 1000, 1080, 56], "tall": [110, 48, 860, 56]},
   "layouts": {
     "wide": {
       "title": [

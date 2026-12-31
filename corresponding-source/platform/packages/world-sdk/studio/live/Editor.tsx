@@ -111,7 +111,7 @@ const pretty = (s: string) => labels[s] || s.replace(/([a-z])([A-Z0-9])/g, '$1 $
 type Props = {
   beforeClose?: { current: () => Promise<boolean> } | undefined;
   hosted: boolean;
-  newWork: boolean;
+
   canSave: boolean;
   run: React.RefObject<((op: LiveOperation) => unknown) | null>;
   activity: string[];
@@ -124,7 +124,7 @@ type Props = {
 };
 export function Editor({
   hosted,
-  newWork,
+
   canSave,
   beforeClose,
   kit,
@@ -150,7 +150,7 @@ export function Editor({
     [retry, setRetry] = useState(0),
     [paused, setPaused] = useState(false),
     [preview, setPreview] = useState(false);
-  const last = useRef(newWork ? undefined : start),
+  const last = useRef(start),
     pending = useRef(Promise.resolve(true));
   function flush(force = false) {
     if (!canSave) return Promise.resolve(true);
@@ -167,7 +167,7 @@ export function Editor({
         return true;
       } catch (error) {
         const reason =
-          error instanceof Error && error.message === 'Live kit exceeds 16 MB.'
+          error instanceof Error && error.message === 'live_capacity' ? '200 active works. Remove one before creating another.' : error instanceof Error && error.message === 'live_conflict' ? 'Changed elsewhere. Reopen this Live.' : error instanceof Error && error.message === 'Live kit exceeds 16 MB.'
             ? 'Kit exceeds 16 MB. Use smaller pictures.'
             : error instanceof Error && error.name === 'QuotaExceededError'
               ? 'Storage is full.'
@@ -200,6 +200,7 @@ export function Editor({
       if (ok) back();
     });
   const [field, setField] = useState('title');
+  const inspections=useRef(new Map<string,(result:unknown)=>void>());
   const channel = useRef<Send | undefined>(undefined),
     stage = useRef<HTMLDivElement>(null);
   const merge = useRef({ key: '', time: 0 });
@@ -528,7 +529,13 @@ export function Editor({
           setPaused(!paused);
         }
       } else if (op.kind === 'live_check' || op.kind === 'live_view') {
-        return inspectPreview(manifest, design, op.kind === 'live_view');
+        if(Object.values(clips).length||Object.values(design.sources).includes('Picture'))throw Error('Use sample media before inspecting.');
+        return new Promise((resolve,reject)=>{
+          const request=crypto.randomUUID();
+          const timer=setTimeout(()=>{inspections.current.delete(request);reject(Error('Frame unavailable'))},5000);
+          inspections.current.set(request,r=>{clearTimeout(timer);inspections.current.delete(request);resolve(r)});
+          channel.current?.({type:'inspect',request,picture:op.kind==='live_view'});
+        });
       } else if (op.kind === 'live_text') {
         if (
           !Object.hasOwn(manifest.texts, op.field) ||
@@ -553,7 +560,7 @@ export function Editor({
     return () => {
       run.current = null;
     };
-  }, [manifest, design, error, run, history, tools, paused]);
+  }, [manifest, design, error, run, history, tools, paused, clips]);
   const assistant = (
     <>
       <p>{connected ? 'Connected to local Studio' : 'No agent connected'}</p>
@@ -691,6 +698,7 @@ export function Editor({
                     if (paused) send({ type: 'cmd', value: 'pause' });
                   }}
                   onMessage={(m) => {
+                    if(m.type==='report')inspections.current.get(String(m.request))?.(m.result);
                     if (m.type === 'badVideo') setNote('Cannot play this clip. Try an MP4 or WebM file.');
                     if (m.type === 'pick') select(String(m.part));
                     if (m.type === 'layout') {
@@ -812,57 +820,4 @@ export function Editor({
       </div>
     </div>
   );
-}
-
-async function inspectPreview(manifest: Manifest, d: Design, picture: boolean) {
-  const m = await (await asset('/live/' + manifest.id + '/manifest.json', new AbortController().signal)).json();
-  const [w, h] = d.mode === 'wide' ? [1920, 1080] : [1080, 1920];
-  const canvas = document.createElement('canvas');
-  canvas.width = w / 2;
-  canvas.height = h / 2;
-  const ctx = canvas.getContext('2d')!;
-  ctx.scale(0.5, 0.5);
-  const bg = await createImageBitmap(
-    await (await asset('/live/' + manifest.id + '/' + d.mode + '.webp', new AbortController().signal)).blob(),
-  );
-  ctx.drawImage(bg, 0, 0, w, h);
-  bg.close();
-  const boxes = Object.entries(m.layouts[d.mode]) as [string, number[]][];
-  const issues: string[] = [];
-  for (const [key, [x = 0, y = 0, width = 0, height = 0]] of boxes) {
-    if (key.endsWith('*')) continue;
-    if (
-      boxes.some(
-        ([k, [a = 0, b = 0, c = 0, e = 0]]) =>
-          k !== key && !k.endsWith('*') && x < a + c && a < x + width && y < b + e && b < y + height,
-      )
-    )
-      issues.push('Overlap ' + key);
-    ctx.fillStyle = m.colors[0];
-    ctx.fillRect(x, y, width, height);
-    const title = d.texts[d.lang][key] || m.texts[key]?.[d.lang === 'ar' ? 1 : 0] || key;
-    ctx.font = 'bold ' + ((key === 'title' && d.typeSize) || Math.min(32, height * 0.5)) + 'px sans-serif';
-    ctx.fillStyle = (key === 'title' && d.ink) || '#ffffff';
-    if (ctx.measureText(title).width > width - 12) issues.push('Long text ' + key);
-    ctx.fillText(title, x + 6, y + height / 2 + 8, width - 12);
-  }
-  function lum(hex: string) {
-    return [1, 3, 5].reduce((l, i, j) => {
-      const a = parseInt(hex.slice(i, i + 2), 16) / 255;
-      return l + [0.2126, 0.7152, 0.0722][j]! * (a <= 0.04045 ? a / 12.92 : ((a + 0.055) / 1.055) ** 2.4);
-    }, 0);
-  }
-  const a = lum(m.colors[0]),
-    b = lum(d.ink || '#ffffff'),
-    contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  if (contrast < 4.5) issues.push('Low title contrast');
-  return {
-    kit: m.id,
-    mode: d.mode,
-    scene: d.scene,
-    issues,
-    contrast,
-    scope: 'Layout sample without personal media',
-    ...(picture ? { picture: canvas.toDataURL('image/jpeg', 0.72) } : {}),
-  };
 }

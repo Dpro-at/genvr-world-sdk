@@ -563,45 +563,12 @@
 .liveDesk .ld-right p {
   margin: 12px 0;
 }
-.liveDesk .ld-platforms {
-  padding: 10px 16px;
-  display: grid;
-  gap: 7px;
-}
-.liveDesk .ld-platforms > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.liveDesk .ld-platforms img {
-  width: 17px;
-  height: 17px;
-}
-.liveDesk .ld-platforms button {
-  border: 1px solid #8885;
-  border-radius: 20px;
-}
-.liveDesk .ld-platforms button[aria-pressed='true'] {
-  background: #4945b4;
-  color: white;
-}
-.liveDesk .ld-platforms button[aria-pressed='true'] img {
-  filter: invert(1);
-}
-.liveDesk .ld-right .ld-platforms > div {
-  display: grid;
-  width: 100%;
-}
-.liveDesk .ld-platforms input {
-  width: 100%;
-  margin-block: 5px;
-}
-@media (prefers-color-scheme: dark) {
-  .liveDesk .ld-platforms img {
-    filter: invert(1);
-  }
-}
 
-.liveDesk button[hidden] {
-  display: none !important;
-}
+.liveDesk .ld-platforms{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.liveDesk .ld-platforms>div{display:flex;flex-wrap:wrap;gap:6px}
+.liveDesk .ld-platforms img{width:20px;height:20px;padding:3px;border-radius:5px;filter:invert(1)}
+.liveDesk .ld-platforms button{border:1px solid #8885;border-radius:8px;display:flex;gap:6px;font-size:12px;padding:5px 8px}
+.liveDesk .ld-platforms button[aria-pressed=true]{background:#8882;color:inherit;border-color:currentColor}
+.liveDesk .ld-right .ld-platforms>div{display:grid;width:100%}
+.liveDesk .ld-platforms input{width:100%;margin-block:5px}
+.liveDesk button[hidden]{display:none!important}

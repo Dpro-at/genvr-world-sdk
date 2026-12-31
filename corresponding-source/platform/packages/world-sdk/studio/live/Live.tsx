@@ -92,6 +92,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
     [rename, setRename] = useState(false),
     [warning, warn] = useState('');
   const store = host ?? (embedded ? undefined : browserLiveStorage);
+  const renamed=useRef(false);
   const draft = useRef(crypto.randomUUID());
   const [removed, restore] = useState<Saved | null>(null);
   const [anchor, position] = useState({ top: 0, left: 0 });
@@ -122,7 +123,9 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
   }, [store]);
   async function openRecord(id: string) {
     if (!store) throw Error('Storage unavailable');
-    const item = readLiveRecord(await store.read(id));
+    const raw=await store.read(id) as {renamed?:boolean};
+    const {renamed:locked,...rest}=raw;renamed.current=!!locked;
+    const item = readLiveRecord(rest);
     const card = catalog.find((c) => c.id === item.kit);
     if (!card || item.id !== id) throw Error('Live unavailable');
     setCurrent(item);
@@ -312,7 +315,6 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
     return (
       <Editor
         hosted={!!integration}
-        newWork={!!integration && !current}
         canSave={!!store}
         beforeClose={beforeClose}
         run={run}
@@ -325,7 +327,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
           const record = {
             id: current?.id || draft.current,
             kit: selected.id,
-            name: current?.name || design.texts[design.lang].title?.trim() || selected.names[lang],
+            name: (integration&&!renamed.current&&design.texts[design.lang].title?.trim()) || current?.name || design.texts[design.lang].title?.trim() || selected.names[lang],
             design,
           };
           if (await save(record, true)) {
@@ -424,15 +426,6 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
             ))}
         </aside>
         <section>
-          {integration && (
-            <Platforms
-              value={platforms}
-              change={(v, id) => {
-                updatePlatforms(v);
-                if (id && !manual.current) setMode(['tiktok', 'instagram'].includes(id) ? 'tall' : 'wide');
-              }}
-            />
-          )}
           <div className="ld-bar">
             <h1>{group}</h1>
             <label>
@@ -464,6 +457,15 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
               </select>
             </label>
           </div>
+          {integration && (
+            <Platforms
+              value={platforms}
+              change={(v, id) => {
+                updatePlatforms(v);
+                if (id && !manual.current) setMode(['tiktok', 'instagram'].includes(id) ? 'tall' : 'wide');
+              }}
+            />
+          )}
           {problem ? (
             <div className="ld-center">
               The kit library couldn't open.
@@ -525,7 +527,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
                       onBlur={() => setHover('')}
                       onClick={() => {
                         setHover('');
-                        setCurrent(k.doc ?? null);
+                        renamed.current=false;setCurrent(k.doc ?? null);
                         setSelected(k);
                       }}
                     >

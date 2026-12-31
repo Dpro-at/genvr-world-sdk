@@ -74,3 +74,5 @@ export declare function mountAvatarFilePreview(container: HTMLElement, options: 
 export declare function createCharacterStage(options: Parameters<typeof import('@genvr/runtime/character').createCharacterStage>[0]): Promise<import('@genvr/runtime/character').CharacterStage>;
 /** A whole character recipe from a saved or partial one, GenVR's defaults filled in (throws when it is not a recipe). */
 export declare function readCharacterRecipe(value: unknown): import('@genvr/contracts').CharacterRecipe;
+
+export declare const liveHostVersion: 1;
