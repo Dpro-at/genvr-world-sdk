@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Palette, Bookmark, Image as ImageIcon, Globe, Gamepad2, Search, MessageCircle } from 'lucide-react';
+import { LayoutGrid, Check, Palette, Bookmark, Image as ImageIcon, Globe, Gamepad2, Search, MessageCircle } from 'lucide-react';
 import { art, asData, type Card, type Format } from './Stage';
 
 const arabic: Record<string, string> = {
@@ -125,7 +125,7 @@ export function Looks({ ui, current, catalog, looks, mode, lang, close, submit }
         <div className="ld-actions">
           {['Gaming', 'My looks', 'All 65'].map((tabName) => (
             <button key={tabName} aria-pressed={tab === tabName} onClick={() => setTab(tabName)}>
-              {t(tabName)}
+              {tabName==='Gaming'?<Gamepad2/>:tabName==='My looks'?<Bookmark/>:<LayoutGrid/>}{t(tabName)}
             </button>
           ))}
           <label>

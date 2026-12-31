@@ -46,13 +46,13 @@ const headers = {
                     '*',
                   );
                 if (e.data.type === 'ready' && e.data.id === id) {
-                  frame.contentWindow.postMessage({channel:'live.v4',type:'design',value:{platforms:{youtube:'W'.repeat(40)},scene:'Live',hidden:[],shape:'Auto'}},'*');
+                  frame.contentWindow.postMessage({channel:'live.v4',type:'design',value:{texts:{en:{title:'W'.repeat(40)},ar:{title:'W'.repeat(40)}},platforms:{youtube:'W'.repeat(40)},scene:'Live',hidden:[],shape:'Auto'}},'*');
                   frame.contentWindow.postMessage({channel:'live.v4',type:'inspect',request:'check'},'*');
                 }
                 if(e.data.type==='report'){
                   clearTimeout(timer);
                   const r=e.data.result;
-                  if(!(r.stripSize>=28)||r.issues.some(v=>v.startsWith('Strip overlap')))reject(Error(id+mode+JSON.stringify(r)));
+                  if(!(r.stripSize>=28)||r.issues.some(v=>v.startsWith('Strip overlap')||v==='Overflow title'))reject(Error(id+mode+JSON.stringify(r)));
                   else resolve();
                 }
               };

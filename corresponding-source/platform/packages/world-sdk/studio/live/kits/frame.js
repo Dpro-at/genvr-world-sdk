@@ -972,6 +972,17 @@ function demo(b){
  el.style.justifyContent=prefs.alignment
  if(prefs.typeSize)el.style.fontSize=Math.min(parseFloat(el.style.fontSize)||44,Math.max(20,prefs.typeSize))+'px'
  }
+ if(n==='title'){
+  el.style.lineHeight='1.06'
+  el.style.overflowWrap='anywhere'
+  const fits=()=>{
+   const range=document.createRange();range.selectNodeContents(el)
+   const area=el.getBoundingClientRect(),r=range.getBoundingClientRect()
+   return el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&r.top>=area.top-.5&&r.bottom<=area.bottom+.5&&r.left>=area.left-.5&&r.right<=area.right+.5
+  }
+  let px=parseFloat(el.style.fontSize)||44
+  while(px>10&&!fits())el.style.fontSize=(--px)+'px'
+ }
  if(animate&&!reduced)entrance(el,n)
  }
  function entrance(node,n){
@@ -1082,7 +1093,8 @@ function demo(b){
  if(isFeed){
  const d=path49(w,h,style,n,shape),path='<path transform="translate('+x+' '+y+')" d="'+d+'"'
  el.style.clipPath='path("'+d+'")'
- holes+=path+' fill="black"/>'
+ const source=['game','field'].includes(n)?'screen':n
+ if(!window.format65.broadcast||window.format65.feeds?.includes(source))holes+=path+' fill="black"/>'
  lines+=trim65(id,n,x,y,w,h,d)
  if(id==='podcast')lines+=path+' class="ring '+n+'" stroke="#ffe0a2" stroke-width="15" fill="none"/>'
  if(['ramadan','arabic'].includes(id)&&n!=='field')lines+='<g transform="translate('+x+' '+y+') scale(.972 .966) translate('+(w*.014)+' '+(h*.017)+')"><path d="'+d+'" stroke="#ffe098" stroke-width="3" fill="none"/></g>'
@@ -1113,6 +1125,7 @@ function demo(b){
  const icon=brands[({youtube:'y',twitch:'w',kick:'k',instagram:'i',facebook:'f',tiktok:'t'})[key]]
  if(!icon)return
  badge.innerHTML=icon[1]
+ if(key==='kick')badge.firstChild.style.cssText='color:#53fc18;background:#000;padding:2px;border-radius:4px'
  const label=document.createElement('bdi');label.textContent=name;badge.append(label)
  badge.style.fontSize='34px';label.style.whiteSpace='nowrap';label.style.flex='none';badge.firstChild.style.flex='none'
  if(badge.scrollWidth>w)badge.style.fontSize='28px'

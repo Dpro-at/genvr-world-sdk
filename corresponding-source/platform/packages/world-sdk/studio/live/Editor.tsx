@@ -342,7 +342,7 @@ export function Editor({
         <RefreshCw />
         {source === 'backdrop' ? 'Kit artwork' : 'Sample'}
       </button>
-      {source === 'backdrop' && photos(true)}
+      {(source === 'backdrop'||source==='program') && photos(true)}
       {photos(false)}
       <label className="ld-file">
         <Image />
@@ -394,7 +394,7 @@ export function Editor({
             Clear clips
           </button>
           <button disabled>Devices · Later</button>
-          <button disabled>OBS · Later</button>
+          {!hosted&&<button disabled>OBS · Later</button>}
         </>
       )}
       {source === 'camera' && (
@@ -417,6 +417,7 @@ export function Editor({
   );
   const textPanel = manifest && (
     <>
+      {field==='title'&&!visible.includes('title')&&<p>{ui==='ar'?'يظهر العنوان في الشريط المتحرك لهذا الستايل.':'This look shows the title in the ticker.'}</p>}
       <label>
         Text
         <select value={field} onChange={(e) => setField(e.target.value)}>
@@ -431,7 +432,7 @@ export function Editor({
         className="ld-edit"
         aria-label="Visible text"
         dir="auto"
-        maxLength={field === 'Question' ? 42 : field === 'live' ? 10 : 22}
+        maxLength={field === 'Question' ? 42 : field === 'title' ? 40 : field === 'live' ? 10 : 22}
         value={design.texts[lang][field] ?? manifest.texts[field]?.[lang === 'ar' ? 1 : 0] ?? ''}
         onChange={(e) => text(e.target.value)}
       />
@@ -564,7 +565,7 @@ export function Editor({
       } else if (op.kind === 'live_text') {
         if (
           !Object.hasOwn(manifest.texts, op.field) ||
-          op.text.length > (op.field === 'Question' ? 42 : op.field === 'live' ? 10 : 22)
+          op.text.length > (op.field === 'Question' ? 42 : op.field === 'title' ? 40 : op.field === 'live' ? 10 : 22)
         )
           throw Error('Unknown field or text too long.');
         edit({

@@ -26,7 +26,7 @@ export function Platforms({
                   change(next, on ? undefined : id);
                 }}
               >
-                <img style={{backgroundColor:{youtube:'#00ffff',twitch:'#6eb900',kick:'#00bfdd',instagram:'#1ecf93',facebook:'#e7880d',tiktok:'#ffffff'}[id]}} src={'/live/' + id + '.svg'} alt="" />
+                <img style={{backgroundColor:{youtube:'#00ffff',twitch:'#6eb900',kick:'#000000',instagram:'#1ecf93',facebook:'#e7880d',tiktok:'#ffffff'}[id]}} src={'/live/' + id + '.svg'} alt="" />
                 {platforms[id]}
                 {on && <Check />}
               </button>
