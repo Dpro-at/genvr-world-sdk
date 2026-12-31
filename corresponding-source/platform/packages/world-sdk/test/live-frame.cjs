@@ -1,0 +1,36 @@
+// Browser check for the packaged sandbox. Run with an existing Playwright installation.
+const {chromium}=require('playwright-core');
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const headers={'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",'X-Frame-Options':'SAMEORIGIN'};
+(async()=>{
+  const browser=await chromium.launch({channel:'chrome'});
+  try{
+    const p=await browser.newPage(),errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.route('**/*',route=>{
+      const path=new URL(route.request().url()).pathname;
+      if(path==='/')return route.fulfill({headers,contentType:'text/html',body:'<body></body>'});
+      if(!['/live/frame.html','/live/frame.js'].includes(path))return route.abort();
+      return route.fulfill({headers,path:'studio/live/kits/'+path.split('/').pop()});
+    });
+    await p.goto('http://localhost/');
+    const read=path=>fs.readFileSync('studio/live/kits/'+path);
+    for(const {id} of JSON.parse(read('catalog.json'))){
+      for(const mode of ['wide','tall']){
+        await p.evaluate(({id,mode,manifest,images})=>new Promise((resolve,reject)=>{
+          const frame=document.createElement('iframe');
+          frame.sandbox='allow-scripts';
+          const timer=setTimeout(()=>reject(Error(id+' failed to start')),4000);
+          window.onmessage=e=>{
+            if(e.source!==frame.contentWindow)return;
+            if(e.data.type==='boot')frame.contentWindow.postMessage({channel:'live.v4',type:'init',manifest,images,lang:mode==='wide'?'en':'ar',mode,scene:'Live',outputOnly:true},'*');
+            if(e.data.type==='ready'&&e.data.id===id){clearTimeout(timer);resolve()}
+          };
+          frame.src='/live/frame.html';document.body.replaceChildren(frame);
+        }),{id,mode,manifest:JSON.parse(read(id+'/manifest.json')),images:{[mode]:'data:image/webp;base64,'+read(id+'/'+mode+'.webp').toString('base64')}});
+      }
+    }
+    assert.deepEqual(errors,[]);
+    console.log('Isolated wide and tall frames passed under desktop CSP');
+  }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

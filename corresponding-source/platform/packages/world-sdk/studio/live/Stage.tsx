@@ -19,9 +19,9 @@ export async function asData(blob:Blob):Promise<string>{
     reader.readAsDataURL(blob);
   });
 }
-let shell:string|undefined;
+
 export function Stage(props:Format & {
-  id:string; scene?:string; onReady?:(manifest:Manifest,send:Send)=>void;
+  id:string; thumb?:boolean; scene?:string; onReady?:(manifest:Manifest,send:Send)=>void;
   onMessage?:(data:Message)=>void; onError?:()=>void;
 }){
   const {id,mode,lang}=props;
@@ -37,28 +37,28 @@ export function Stage(props:Format & {
     const timeout=setTimeout(fail,12000);
     async function open(){
       if(!/^[a-z0-9-]+$/.test(id))throw Error('Invalid kit');
-      const [html,manifest,paint]=await Promise.all([
-        shell??asset('/live/frame.html',signal).then(r=>r.text()),
+      const [manifest,paint]=await Promise.all([
+
         asset('/live/'+id+'/manifest.json',signal).then(r=>r.json()) as Promise<Manifest>,
         asset(art(id,mode),signal).then(r=>r.blob()).then(asData)
       ]);
       if(signal.aborted)return;
       if(manifest.id!==id||manifest.version!==4||!paint.startsWith('data:image/webp'))throw Error('Invalid local kit');
-      shell=html;
+
       let sent=false;
       window.addEventListener('message',e=>{
         if(e.source!==iframe.contentWindow||e.data?.channel!=='live.v4')return;
         if(e.data.type==='boot'&&!sent){
           sent=true;
-          send({type:'init',manifest,images:{[mode]:paint},lang,mode,scene:latest.current.scene||'Live',outputOnly:true});
+          send({type:'init',manifest,images:{[mode]:paint},lang,mode,scene:latest.current.scene||'Live',outputOnly:true,thumb:props.thumb,reduced:props.thumb});
         }else if(e.data.type==='ready'&&e.data.id===id){
           clearTimeout(timeout);setReady(true);latest.current.onReady?.(manifest,send);
         }else latest.current.onMessage?.(e.data);
       },{signal});
-      iframe.srcdoc=html;
+      iframe.src='/live/frame.html';
     }
     void open().catch(fail);
     return ()=>{clearTimeout(timeout);controller.abort()};
-  },[id,mode,lang]);
+  },[id,mode,lang,props.thumb]);
   return <iframe ref={frame} data-ready={ready?id:undefined} title={'Preview '+id} sandbox="allow-scripts" referrerPolicy="no-referrer" style={{width:'100%',height:'100%',display:'block',border:0,opacity:ready?1:0}}/>;
 }

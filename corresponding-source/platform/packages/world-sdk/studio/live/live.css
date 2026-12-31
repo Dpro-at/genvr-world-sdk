@@ -35,3 +35,40 @@
 .ld-center{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;height:60vh}
 .liveDesk button.primary:not(:disabled){background:#171719;color:white;justify-content:center}
 @media(max-width:850px){.liveDesk .ld-work{flex-direction:column}.liveDesk aside{width:100%;display:flex;overflow:auto;padding:6px}.liveDesk section{padding:12px}.liveDesk aside button{width:auto}.liveDesk header{padding:5px}.liveDesk .ld-switch button{padding:6px 8px}.liveDesk input[type=search]{width:122px}}
+.liveDesk.ld-editor header{justify-content:flex-start}.ld-editor header b{margin-right:auto}
+.ld-editor :is(h2,h3,summary){display:flex;align-items:center;gap:8px;font-size:15px;font-weight:650;margin:0;padding:11px 8px;cursor:pointer}
+.ld-editor h2{border-bottom:1px solid #ddd}.ld-editor h3,.ld-editor aside button{text-transform:capitalize}
+.ld-editor details{border-top:1px solid #ddd;margin-top:8px}
+.ld-editor .ld-right{width:274px;border-left:1px solid #ddd;border-right:0}
+.ld-editor .ld-right label,.ld-edit{margin:12px 0;padding:10px;border:1px solid #ddd;border-radius:8px;justify-content:space-between;width:100%}
+.ld-editor .ld-right select{max-width:65%;text-overflow:ellipsis}
+.ld-file input{position:absolute;width:1px;height:1px;opacity:0}
+.ld-file:focus-within{outline:2px solid #356eca}
+.ld-current{width:100%;max-height:180px;object-fit:contain}
+.ld-photos{display:grid;grid-template-columns:1fr 1fr}.ld-photos button{flex-direction:column;min-width:0}.ld-photos img{width:100%;height:62px;object-fit:cover;border-radius:6px}
+.liveDesk .ld-canvas{display:flex;flex-direction:column;padding:10px 20px;gap:8px}
+.ld-fit{display:grid;place-items:center;container-type:size;flex:1;min-height:180px}
+.ld-stage{background:#e8e8ec;position:relative;overflow:hidden}
+.ld-stage.wide{width:min(100cqw,177.777cqh);aspect-ratio:16/9}
+.ld-stage.tall{width:min(100cqw,56.25cqh);aspect-ratio:9/16}
+.ld-line{justify-content:space-between}.ld-wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ld-scenes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.ld-editor .ld-scenes button{flex-direction:column;min-width:0;padding:5px;font-size:12px}
+.ld-editor .ld-scenes button[aria-pressed=true]{box-shadow:0 0 0 2px #161619}
+.ld-thumb{display:block;width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:6px}
+.ld-thumb.tall{aspect-ratio:9/16;width:44px}
+.ld-thumb iframe{pointer-events:none;position:absolute;inset:0}
+.is-preview :is(aside,.ld-scenes,.ld-line){display:none}
+@media(max-width:1100px){.ld-editor aside{width:170px;padding:7px}.ld-editor .ld-right{width:222px}.liveDesk .ld-canvas{padding:10px}.ld-scenes .ld-line svg{display:none}}
+@media(max-width:850px){.ld-editor .ld-work{display:block;overflow:auto}.ld-editor aside,.ld-editor .ld-right{width:100%}.ld-editor .ld-right{display:block}.ld-editor .ld-canvas{height:65vh;min-height:450px}.ld-editor .ld-right button{width:100%}.ld-scenes{overflow:auto;grid-template-columns:repeat(6,minmax(78px,1fr));padding:3px}.ld-editor summary{white-space:nowrap}.ld-editor details{margin:0;border:0}.ld-editor header button{padding:6px}}
+.liveDesk{--ld-line:color-mix(in srgb,var(--ink,#161619) 13%,var(--surface,#fff));--ld-quiet:color-mix(in srgb,var(--ink,#161619) 68%,var(--surface,#fff));color:var(--ink,#171719);background:var(--paper,#f4f4f5);color-scheme:inherit}
+.liveDesk :is(header,footer,aside,.ld-card,.ld-settings,.ld-new,input,select,textarea,label,.ld-switch button[aria-pressed=true]){background:var(--surface,#fff);color:inherit;border-color:var(--ld-line)}
+.liveDesk :is(.ld-switch,button[aria-pressed=true],button:hover:not(:disabled)){background:var(--ld-line)}
+.liveDesk .ld-switch button[aria-pressed=true]{background:var(--surface,#fff)}
+.liveDesk button.primary:not(:disabled),.ld-open{background:var(--ink,#171719);color:var(--surface,#fff)}
+.liveDesk aside[hidden]{display:none}
+.liveDesk aside h3{margin:19px 12px 6px;color:var(--ld-quiet);text-transform:uppercase;font-size:12px}
+.ld-settings{position:absolute;right:10px;top:52px;padding:8px;z-index:5;box-shadow:0 6px 26px #0002;border-radius:12px}
+.ld-open{display:flex;align-items:center;gap:4px;visibility:hidden;padding:4px 7px;font-size:12px;border-radius:7px}
+.ld-card:is(:hover,:focus-visible) .ld-open{visibility:visible}
+@media(max-width:850px){.liveDesk aside h3{display:none}}
