@@ -1,3 +1,6 @@
+import { Platforms } from './Platforms';
+import type { Names } from '../../src/live-platforms';
+
 import { connectLiveStudio, type LiveStudioOptions } from '../live-studio';
 import { LiveRequest, type LiveOperation } from '../../src/live-actions.js';
 import { browserLiveStorage, readLiveRecord, type LiveStorage } from '../../src/live-store.js';
@@ -51,6 +54,15 @@ const groups = {
 type Saved = { id: string; name: string; kit: string; design: Design };
 
 type Props = {
+  direct?: string | undefined;
+  home?: (() => void) | undefined;
+  integration?:
+    | {
+        change: (info: { id: string; name: string; kit: string; saved: boolean }) => void;
+        register?: (execute: ((operation: unknown) => Promise<unknown>) | null) => void;
+        obs?: (action: 'status' | 'ask_apply' | 'ask_remove' | 'cover') => Promise<unknown>;
+      }
+    | undefined;
   beforeClose?: { current: () => Promise<boolean> };
   embedded?: boolean;
   host?: LiveStorage | undefined;
@@ -59,7 +71,10 @@ type Props = {
   lab: () => void;
   leave: (target: 'games' | 'films') => void;
 };
-export function Live({ beforeClose, embedded, host, bridge, leave, importProject, lab }: Props) {
+export function Live({ direct, home, integration, beforeClose, embedded, host, bridge, leave, importProject, lab }: Props) {
+  const [platforms, updatePlatforms] = useState<Names>({});
+  const manual = useRef(false);
+  const [missing, setMissing] = useState(false);
   const [sidebar, toggle] = useState(true),
     [settings, panel] = useState(false);
   const [catalog, setCatalog] = useState<Card[]>([]),
@@ -81,7 +96,7 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
   const [removed, restore] = useState<Saved | null>(null);
   const [anchor, position] = useState({ top: 0, left: 0 });
   useEffect(() => {
-    if (!store) return;
+    if (!store || integration) return;
     let active = true;
     void store
       .list()
@@ -105,6 +120,32 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
       active = false;
     };
   }, [store]);
+  async function openRecord(id: string) {
+    if (!store) throw Error('Storage unavailable');
+    const item = readLiveRecord(await store.read(id));
+    const card = catalog.find((c) => c.id === item.kit);
+    if (!card || item.id !== id) throw Error('Live unavailable');
+    setCurrent(item);
+    setSelected(card);
+    return { id, kit: item.kit };
+  }
+  useEffect(() => {
+    if (!catalog.length || !direct) return;
+    void openRecord(direct).catch(() => setMissing(true));
+  }, [direct, catalog]);
+  useEffect(() => {
+    if (selected)
+      integration?.change({
+        id: current?.id || draft.current,
+        name: current?.name || selected.names[lang],
+        kit: selected.id,
+        saved: !!current,
+      });
+  }, [selected, current]);
+  useEffect(() => {
+    integration?.register?.((op) => receive.current(LiveRequest.parse({ operation: op }).operation));
+    return () => integration?.register?.(null);
+  }, [integration]);
   async function save(record: Saved, editing = false) {
     try {
       if (!store) return false;
@@ -126,8 +167,45 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
   });
   receive.current = async (op) => {
     if (!catalog.length) throw Error('Wait for the kit catalog.');
-    if (op.kind === 'live_list') return catalog.map(({ id, names, group }) => ({ id, names, group }));
+    if (op.kind === 'live_list')
+      return catalog
+        .filter(
+          (k) =>
+            (!op.group || k.group === op.group) &&
+            [k.id, k.names.en, k.names.ar]
+              .join(' ')
+              .toLowerCase()
+              .includes((op.search || '').toLowerCase()),
+        )
+        .map(({ id, names, group }) => ({ id, names, group, shapes: op.shape ? [op.shape] : ['wide', 'tall'] }));
+    if (op.kind === 'live_mine') return ((await store?.list()) || []).map(({ id, name, kit }) => ({ id, name, kit }));
+    if (op.kind === 'live_manage') {
+      if (!store?.manage || op.id === current?.id) throw Error('Use My work before managing this record.');
+      return store.manage(op.id, op.action, op.name);
+    }
+    if (op.kind === 'live_obs') {
+      if (!integration?.obs) throw Error('OBS host unavailable');
+      return integration.obs(op.action);
+    }
+    if (op.kind === 'live_create') {
+      const card = catalog.find((k) => k.id === op.kit);
+      if (!card || selected) throw Error('Choose a listed look from the gallery.');
+      const item = {
+        id: draft.current,
+        name: op.name,
+        kit: op.kit,
+        design: { ...initial({ mode: op.shape, lang }), platforms: op.platforms || {} },
+      };
+      if (!(await save(item))) throw Error('Could not create.');
+      setCurrent(item);
+      setSelected(card);
+      return { id: item.id, kit: item.kit };
+    }
     if (op.kind === 'live_open') {
+      if (op.id) {
+        if (selected || op.kit) throw Error('Return to the gallery.');
+        return openRecord(op.id);
+      }
       const card = catalog.find((c) => c.id === op.kit);
       if (!card) throw Error('Unknown kit.');
       if (selected && selected.id !== card.id) throw Error('Return to Kits before opening a different kit.');
@@ -152,13 +230,16 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
         if (tool !== 'studio_action') throw Error('This session only edits local kits.');
         const { operation } = LiveRequest.parse(args);
         const result = await receive.current(operation);
-        const action = {
-          live_list: 'Listed kits',
-          live_open: 'Opened kit',
-          live_text: 'Changed text',
-          live_scene: 'Changed scene',
-          live_event: 'Previewed event',
-        }[operation.kind];
+        const action =
+          (
+            {
+              live_list: 'Listed kits',
+              live_open: 'Opened kit',
+              live_text: 'Changed text',
+              live_scene: 'Changed scene',
+              live_event: 'Previewed event',
+            } as Record<string, string>
+          )[operation.kind] || operation.kind;
         log((previous) => [...previous.slice(-7), action]);
         return result;
       },
@@ -215,22 +296,36 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
     choices[choices.indexOf(target) + (e.key === 'ArrowDown' ? columns : -columns)]?.focus();
   }
   if (!selected && beforeClose) beforeClose.current = async () => true;
+  if (direct && !selected)
+    return (
+      <div className="liveDesk">
+        <div className="ld-center">
+          {missing || problem ? 'This Live could not be opened.' : 'Opening Live…'}
+          <button onClick={() => (home ? home() : leave('games'))}>
+            <ArrowLeft />
+            My work
+          </button>
+        </div>
+      </div>
+    );
   if (selected)
     return (
       <Editor
+        hosted={!!integration}
+        newWork={!!integration && !current}
         canSave={!!store}
         beforeClose={beforeClose}
         run={run}
         connected={connected}
         activity={activity}
         kit={selected}
-        start={current?.design ?? initial({ lang, mode })}
+        start={current?.design ?? { ...initial({ lang, mode }), platforms }}
         name={current?.name || selected.names[lang]}
         onSave={async (design) => {
           const record = {
             id: current?.id || draft.current,
             kit: selected.id,
-            name: current?.name || selected.names[lang],
+            name: current?.name || design.texts[design.lang].title?.trim() || selected.names[lang],
             design,
           };
           if (await save(record, true)) {
@@ -240,6 +335,10 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
           return false;
         }}
         back={() => {
+          if (integration && home) {
+            home();
+            return;
+          }
           draft.current = crypto.randomUUID();
           setSelected(null);
           setCurrent(null);
@@ -249,30 +348,39 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
   return (
     <div className="liveDesk" onKeyDown={navigate}>
       <header>
-        <div className="ld-line">
-          <b>Genvr Studio</b>
-          <button aria-label="Import project" onClick={importProject}>
-            <FolderOpen />
+        {integration ? (
+          <button onClick={home}>
+            <ArrowLeft />
+            My work
           </button>
-          <button onClick={lab}>
-            <FlaskConical />
-            Motion lab
-          </button>
-        </div>
-        <div className="ld-switch">
-          <button onClick={() => leave('games')}>
-            <Gamepad2 />
-            Games
-          </button>
-          <button onClick={() => leave('films')}>
-            <Clapperboard />
-            Films
-          </button>
-          <button aria-pressed="true">
-            <Radio />
-            Live
-          </button>
-        </div>
+        ) : (
+          <>
+            <div className="ld-line">
+              <b>Genvr Studio</b>
+              <button aria-label="Import project" onClick={importProject}>
+                <FolderOpen />
+              </button>
+              <button onClick={lab}>
+                <FlaskConical />
+                Motion lab
+              </button>
+            </div>
+            <div className="ld-switch">
+              <button onClick={() => leave('games')}>
+                <Gamepad2 />
+                Games
+              </button>
+              <button onClick={() => leave('films')}>
+                <Clapperboard />
+                Films
+              </button>
+              <button aria-pressed="true">
+                <Radio />
+                Live
+              </button>
+            </div>
+          </>
+        )}
         <div className="ld-line">
           <button aria-label="Panels" onClick={() => toggle(!sidebar)}>
             <PanelLeft />
@@ -287,7 +395,7 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
           <button onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}>
             <Languages /> {lang === 'en' ? 'العربية' : 'English'}
           </button>
-          <button onClick={() => setMode(mode === 'wide' ? 'tall' : 'wide')}>
+          <button onClick={() => ((manual.current = true), setMode(mode === 'wide' ? 'tall' : 'wide'))}>
             <Monitor />
             Switch to {mode === 'wide' ? 'tall' : 'wide'}
           </button>
@@ -295,25 +403,36 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
       )}
       <div className="ld-work">
         <aside hidden={!sidebar}>
-          {Object.entries({ 'All kits': LayoutGrid, 'Saved kits': Bookmark, ...groups }).map(([name, Icon]) => (
-            <div key={name}>
-              {name === 'Gaming' && <h3>Groups</h3>}
-              <button
-                aria-pressed={group === name}
-                onClick={() => {
-                  setGroup(name);
-                  setQuery('');
-                  setHover('');
-                }}
-              >
-                <Icon />
-                {name}
-                {name === 'All kits' && <small>{catalog.length}</small>}
-              </button>
-            </div>
-          ))}
+          {Object.entries({ 'All kits': LayoutGrid, 'Saved kits': Bookmark, ...groups })
+            .filter(([name]) => !integration || name !== 'Saved kits')
+            .map(([name, Icon]) => (
+              <div key={name}>
+                {name === 'Gaming' && <h3>Groups</h3>}
+                <button
+                  aria-pressed={group === name}
+                  onClick={() => {
+                    setGroup(name);
+                    setQuery('');
+                    setHover('');
+                  }}
+                >
+                  <Icon />
+                  {name}
+                  {name === 'All kits' && <small>{catalog.length}</small>}
+                </button>
+              </div>
+            ))}
         </aside>
         <section>
+          {integration && (
+            <Platforms
+              value={platforms}
+              change={(v, id) => {
+                updatePlatforms(v);
+                if (id && !manual.current) setMode(['tiktok', 'instagram'].includes(id) ? 'tall' : 'wide');
+              }}
+            />
+          )}
           <div className="ld-bar">
             <h1>{group}</h1>
             <label>
@@ -328,11 +447,11 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
               />
             </label>
             <div className="ld-switch">
-              <button aria-pressed={mode === 'wide'} onClick={() => setMode('wide')}>
+              <button aria-pressed={mode === 'wide'} onClick={() => ((manual.current = true), setMode('wide'))}>
                 <Monitor />
                 Wide
               </button>
-              <button aria-pressed={mode === 'tall'} onClick={() => setMode('tall')}>
+              <button aria-pressed={mode === 'tall'} onClick={() => ((manual.current = true), setMode('tall'))}>
                 <Smartphone />
                 Tall
               </button>
@@ -432,6 +551,7 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
                       </span>
                     </button>
                     <button
+                      hidden={!!integration}
                       disabled={!store}
                       className="ld-mark"
                       aria-label={(library ? 'Manage ' : marked ? 'View saved ' : 'Save ') + (k.doc?.name || k.names[lang])}

@@ -70,7 +70,12 @@ import { filmAgain, filmScene } from '../../../apps/web/components/studio/film/s
 import type { StyleId } from '../../../apps/web/lib/styles';
 
 export interface StudioOptions {
-  openLive?:boolean;
+  openLive?:boolean|{id:string};
+  liveHost?:{
+   change:(info:{id:string;name:string;kit:string;saved:boolean})=>void;
+   obs?:(action:'status'|'ask_apply'|'ask_remove'|'cover')=>Promise<unknown>;
+   register?:(execute:((operation:unknown)=>Promise<unknown>)|null)=>void;
+  };
   liveStorage?: import('../src/live-store').LiveStorage;
  recordings?: NonNullable<Parameters<typeof keepMediaIn>[0]>; sharing?: StudioSharing; /** Board M14: publishes shared lab motions to the GenVR community; without it a share is a local preview. */ motionSharing?: MotionSharePublisher; filmExample?: string | false; /** Board FL3: folder of the film looks' example films (`<look id>.genvrfilm`); false = start looks empty. Default `/film-looks/`. */ filmLookExamples?: string | false; liveBridge?: LiveStudioOptions; motionLibrary?: AvatarMotionLibrary; userLibrary?: false | { scope: string; storage?: UserAvatarStorage }; presentation?: AvatarPresentationOptions; storage?: StudioStorage; model?: ChatModel; forceWebGL?: boolean; initialProjectId?: string; agents?: (projectId: string) => Promise<StudioAgent[]>; catalog?: { list(): Promise<StoreEntry[]>; asset(id: string): Promise<StudioProject['assets'][number]> };
   /** Board W1: told which world is open (on open, tab change, rename), so a host's own chat knows the place. */
@@ -821,7 +826,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
     const file=event.target.files?.[0];event.target.value='';if(!file)return;
     try{if(file.size>STUDIO_PROJECT_BYTES)throw Error('Project exceeds 64 MB.');const next={...importStudioProject(await file.text()),id:crypto.randomUUID()};await storage.write(next);setProject(next)}
     catch(e){setError(message(e))}
-  }}/>{error&&<div role="alert">{error}</div>}<Live beforeClose={beforeClose} host={options.liveStorage} embedded={!!options.onHome} bridge={options.liveBridge} importProject={()=>picker.current?.click()} lab={()=>void openMyLab().catch(e=>setError(message(e)))} leave={target => { if(options.onHome){options.onHome();return} location.hash = target; setPlace(target); }} /></>;
+  }}/>{error&&<div role="alert">{error}</div>}<Live integration={options.liveHost} home={options.onHome} direct={typeof options.openLive==="object"?options.openLive.id:undefined} beforeClose={beforeClose} host={options.liveStorage} embedded={!!options.onHome} bridge={options.liveBridge} importProject={()=>picker.current?.click()} lab={()=>void openMyLab().catch(e=>setError(message(e)))} leave={target => { if(options.onHome){options.onHome();return} location.hash = target; setPlace(target); }} /></>;
   return project && shown ? <Editor key={`${project.id}:${project.worlds?.current ?? ''}`} showWorld={setProject} initial={shown} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id || project.kind === 'film' || project.kind === 'series'} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
     openOther={async id => { if (id) { setProject(await storage.read(id)); return; } setProject(await makeLab()); }} /> : options.onHome && (!options.showCreateFlow || options.initialProjectId || options.openLab) ? <div className="min-h-dvh bg-paper text-ink">{error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}</div> : <div className="min-h-dvh bg-paper text-ink">
     <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-ink/10 bg-surface px-4 py-2">

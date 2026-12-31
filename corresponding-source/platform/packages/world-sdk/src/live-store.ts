@@ -1,3 +1,4 @@
+import { platformNames } from './live-platforms.js';
 import { z } from 'zod';
 import { studioTransactions } from './studio-db.js';
 const image = z
@@ -10,6 +11,7 @@ const record = z.strictObject({
   kit: z.string().regex(/^[a-z0-9-]{1,48}$/),
   name: z.string().trim().min(1).max(80),
   design: z.strictObject({
+    platforms: platformNames.optional(),
     mode: z.enum(['wide', 'tall']),
     lang: z.enum(['en', 'ar']),
     scene: z.enum(['Starting', 'Live', 'Guest', 'Host', 'Game', 'Break', 'Ending', 'Privacy']),
@@ -29,6 +31,7 @@ const record = z.strictObject({
   }),
 });
 export interface LiveStorage {
+  manage?(id: string, action: 'rename' | 'duplicate' | 'remove' | 'restore', name?: string): Promise<unknown>;
   list(): Promise<{ id: string; name: string; kit: string }[]>;
   read(id: string): Promise<unknown>;
   write(record: { id: string; name: string; kit: string; design: unknown }): Promise<void>;

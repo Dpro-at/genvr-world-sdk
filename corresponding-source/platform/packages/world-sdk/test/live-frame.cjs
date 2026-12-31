@@ -46,8 +46,9 @@ const headers = {
                     '*',
                   );
                 if (e.data.type === 'ready' && e.data.id === id) {
+                  frame.contentWindow.postMessage({channel:'live.v4',type:'design',value:{platforms:{youtube:'Sample'},scene:'Live',hidden:[],shape:'Auto'}},'*');
                   clearTimeout(timer);
-                  resolve();
+                  setTimeout(resolve,70);
                 }
               };
               frame.src = '/live/frame.html';

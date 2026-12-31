@@ -10,8 +10,14 @@ import type { StudioProject } from './types/studio-project.js';
 import type { GenvrManifest } from './types/vendor/contracts/index.js';
 export interface StudioCatalogItem { manifest: GenvrManifest; picture: string | null; caption: string | null; tags: string[]; }
 export interface StudioOptions {
-  openLive?: boolean;
+  openLive?:boolean|{id:string};
+  liveHost?:{
+   change:(info:{id:string;name:string;kit:string;saved:boolean})=>void;
+   obs?:(action:'status'|'ask_apply'|'ask_remove'|'cover')=>Promise<unknown>;
+   register?:(execute:((operation:unknown)=>Promise<unknown>)|null)=>void;
+  };
   liveStorage?: {
+    manage?(id:string,action:"rename"|"duplicate"|"remove"|"restore",name?:string):Promise<unknown>;
     list():Promise<{id:string;name:string;kit:string}[]>;
     read(id:string):Promise<unknown>;
     write(record:{id:string;name:string;kit:string;design:unknown}):Promise<void>;

@@ -1097,6 +1097,22 @@ function demo(b){
  else if(id==='code')stage.insertAdjacentHTML('beforeend',codeSlate(scene,title(),txt(scene),scene==='Starting'?'':txt(scene+'Note'),fmtTime(seconds),t))
  else stage.insertAdjacentHTML('beforeend','<div class="full49"><em>'+title()+'</em><strong>'+txt(scene)+'</strong><span>'+(scene==='Starting'?fmtTime(seconds):txt(scene+'Note'))+'</span></div>')
  }
+ const tags=Object.entries(window.prefs?.platforms||{}).filter(([,v])=>v.trim())
+ if(tags.length&&scene!=='Privacy'){
+ const badge=document.createElement('div')
+ badge.dataset.part='platforms'
+ const [x,y,w,h]=tall?[240,1710,600,48]:id==='arabic'?[660,52,600,40]:[660,1042,600,36]
+ badge.style.cssText='position:absolute;z-index:45;display:flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;overflow:hidden;white-space:nowrap;color:white;background:#10121eee;left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px;border-radius:'+(/pixel|voxel/.test(id)?2:24)+'px;border:2px solid '+b.tone+';font:bold 22px system-ui'
+ const paint=()=>{
+ const [key,name]=tags[(paused||reduced?0:Math.floor(elapsed/5))%tags.length]
+ const icon=brands[({youtube:'y',twitch:'w',kick:'k',instagram:'i',facebook:'f',tiktok:'t'})[key]]
+ if(!icon)return
+ badge.innerHTML=icon[1]
+ const label=document.createElement('bdi');label.textContent=name;badge.append(label)
+ badge.style.fontSize='22px';if(badge.scrollWidth>w)badge.style.fontSize=Math.max(11,Math.floor(22*w/badge.scrollWidth)-1)+'px'
+ }
+ stage.append(badge);paint();badge.rotateName=paint
+ }
  dress65(stage,id,scene)
  set65(stage,id,scene)
  if(full)digits(stage)
@@ -1211,7 +1227,7 @@ function demo(b){
  if(window.format65.thumb)return
  cycle=setInterval(()=>{
  if(paused)return
- elapsed++;cps=0;fill('clock');if(input&&id==='button-club')fill('detail');if(input)fill('keys')
+ elapsed++;if(elapsed%5===0)stage.querySelector('[data-part=platforms]')?.rotateName?.();cps=0;fill('clock');if(input&&id==='button-club')fill('detail');if(input)fill('keys')
  if(scene==='Starting'){seconds--;const el=$('.full49 span,.terminalSlate span,.slateText span');if(el){el.textContent=fmtTime(seconds);digits(el)};if(seconds<=0)change('Live')}
  if(scene!=='Live')return
  if(['fitness','lofi','debate'].includes(id)&&seconds>0){seconds--;fill('metric')}

@@ -1,3 +1,5 @@
+import { Platforms } from './Platforms';
+import type { Names } from '../../src/live-platforms';
 import type { LiveOperation } from '../../src/live-actions.js';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -57,6 +59,7 @@ const parts = {
   goal: Target,
 };
 export type Design = Format & {
+  platforms?: Names | undefined;
   scene: string;
   shape: string;
   hidden: string[];
@@ -107,6 +110,8 @@ const labels: Record<string, string> = {
 const pretty = (s: string) => labels[s] || s.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/^./, (x) => x.toUpperCase());
 type Props = {
   beforeClose?: { current: () => Promise<boolean> } | undefined;
+  hosted: boolean;
+  newWork: boolean;
   canSave: boolean;
   run: React.RefObject<((op: LiveOperation) => unknown) | null>;
   activity: string[];
@@ -117,7 +122,20 @@ type Props = {
   onSave: (d: Design) => Promise<boolean>;
   back: () => void;
 };
-export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, run, activity, connected }: Props) {
+export function Editor({
+  hosted,
+  newWork,
+  canSave,
+  beforeClose,
+  kit,
+  start,
+  back,
+  name,
+  onSave,
+  run,
+  activity,
+  connected,
+}: Props) {
   const [status, setStatus] = useState(''),
     [event, setEvent] = useState(''),
     [chat, setChat] = useState('');
@@ -132,7 +150,7 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
     [retry, setRetry] = useState(0),
     [paused, setPaused] = useState(false),
     [preview, setPreview] = useState(false);
-  const last = useRef(start),
+  const last = useRef(newWork ? undefined : start),
     pending = useRef(Promise.resolve(true));
   function flush(force = false) {
     if (!canSave) return Promise.resolve(true);
@@ -230,7 +248,7 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
     edit({ [source]: '', sources: { ...design.sources, [source]: '' } });
     setNote('');
   }
-  const picture = async (blob: Blob, kind = 'Picture') => {
+  const picture = async (blob: Blob, kind = 'Picture', target = source) => {
     if (!['image/webp', 'image/jpeg', 'image/png'].includes(blob.type) || blob.size > 5000000)
       throw Error('Choose a JPG, WebP or PNG up to 5 MB.');
     const data = await asData(blob);
@@ -241,7 +259,7 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
     } catch {
       throw Error('Unreadable image. Try another JPG, WebP or PNG.');
     }
-    edit({ [source]: data, sources: { ...design.sources, [source]: kind } });
+    edit({ [target]: data, sources: { ...design.sources, [target]: kind } });
     setNote('');
   };
   function choose(name: string, world: boolean) {
@@ -473,8 +491,45 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
   );
   useEffect(() => {
     if (!manifest || error) return;
-    run.current = (op) => {
-      if (op.kind === 'live_text') {
+    run.current = async (op) => {
+      if (op.kind === 'live_source') {
+        const target = op.slot;
+        if (op.picture === 'sample') edit({ [target]: '', sources: { ...design.sources, [target]: '' } });
+        else {
+          const path = worlds.includes(op.picture) ? '/create/style-' : '/bodies/';
+          await picture(
+            await (await asset(path + op.picture + '.webp', new AbortController().signal)).blob(),
+            path === '/bodies/' ? 'Avatar' : 'World',
+            target,
+          );
+        }
+        if (target !== 'backdrop')
+          channel.current?.({ type: 'clearSource', slot: target === 'camera' ? 1 : target === 'guest' ? 2 : 0 });
+      } else if (op.kind === 'live_platforms') edit({ platforms: op.platforms as Names });
+      else if (op.kind === 'live_style') {
+        const { tool, divider, hostTime, ...rest } = op.changes;
+        if (
+          (tool && !tools.some((t) => t[0] === tool)) ||
+          (divider !== undefined && !['lab', 'game-dev'].includes(kit.id)) ||
+          (hostTime && kit.id !== 'ramadan')
+        )
+          throw Error('Control unavailable.');
+        if (tool) send(tool);
+        if (divider !== undefined) channel.current?.({ type: 'option', key: 'divider', value: String(divider) });
+        if (hostTime) channel.current?.({ type: 'option', key: 'hostTime', value: hostTime });
+        if (Object.keys(rest).length) edit(rest);
+      } else if (op.kind === 'live_undo') {
+        if (op.redo ? history.at === history.steps.length - 1 : !history.at) throw Error('No more history.');
+        move(op.redo ? 1 : -1);
+      } else if (op.kind === 'live_film') {
+        if (op.action === 'replay') send('replay');
+        else if (paused !== (op.action === 'pause')) {
+          send('pause');
+          setPaused(!paused);
+        }
+      } else if (op.kind === 'live_check' || op.kind === 'live_view') {
+        return inspectPreview(manifest, design, op.kind === 'live_view');
+      } else if (op.kind === 'live_text') {
         if (
           !Object.hasOwn(manifest.texts, op.field) ||
           op.text.length > (op.field === 'Question' ? 42 : op.field === 'live' ? 10 : 22)
@@ -492,13 +547,13 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
         if (!['Host', 'Live', 'Guest', 'Game'].includes(scene)) throw Error('Choose a program scene first.');
         send(op.event === 'clear' ? 'Clear' : manifest.events[op.event]!);
       } else throw Error('Unknown editor action.');
-      pick('assistant');
-      return { kit: kit.id, action: op.kind };
+      if (!hosted) pick('assistant');
+      return { kit: kit.id, action: op.kind, applied: op };
     };
     return () => {
       run.current = null;
     };
-  }, [manifest, design, error, run]);
+  }, [manifest, design, error, run, history, tools, paused]);
   const assistant = (
     <>
       <p>{connected ? 'Connected to local Studio' : 'No agent connected'}</p>
@@ -527,7 +582,7 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
       <header>
         <button onClick={leave}>
           <ArrowLeft />
-          Kits
+          {hosted ? 'My work' : 'Kits'}
         </button>
         <b>{name}</b>
         <button onClick={() => move(-1)} disabled={!history.at} aria-label="Undo">
@@ -542,7 +597,12 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
         </button>
         <small role="status">{canSave ? status : 'This host does not provide saved kit storage.'}</small>
         {status.startsWith('Could not save.') && <button onClick={back}>Leave without saving</button>}
-        <button className="primary" disabled={!canSave || status === 'Saving…'} onClick={() => void flush(true)}>
+        <button
+          hidden={hosted}
+          className="primary"
+          disabled={!canSave || status === 'Saving…'}
+          onClick={() => void flush(true)}
+        >
           <Bookmark />
           Save kit
         </button>
@@ -553,15 +613,23 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
             <Layers />
             Scene
           </button>
-          {names.map((key) => {
-            const Icon = parts[key as keyof typeof parts] || SlidersHorizontal;
-            return (
-              <button key={key} aria-pressed={key === part} onClick={() => select(key)}>
-                <Icon />
-                {pretty(key)}
-              </button>
-            );
-          })}
+          {hosted && (
+            <button aria-pressed={part === 'platforms'} onClick={() => pick('platforms')}>
+              <Radio />
+              Platforms
+            </button>
+          )}
+          {names
+            .filter((k) => k !== 'platforms')
+            .map((key) => {
+              const Icon = parts[key as keyof typeof parts] || SlidersHorizontal;
+              return (
+                <button key={key} aria-pressed={key === part} onClick={() => select(key)}>
+                  <Icon />
+                  {pretty(key)}
+                </button>
+              );
+            })}
           <button aria-pressed={part === 'events'} onClick={() => pick('events')}>
             <MessageSquarePlus />
             Events
@@ -690,13 +758,15 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
               <PanelRight />
               Properties
             </button>
-            <button onClick={() => pick('assistant')}>
+            <button hidden={hosted} onClick={() => pick('assistant')}>
               <Sparkles />
               Assistant
             </button>
           </div>
           <h3>{pretty(part)}</h3>
-          {part === 'assistant' ? (
+          {part === 'platforms' ? (
+            <Platforms names value={design.platforms || {}} change={(platforms) => edit({ platforms }, 'platforms')} />
+          ) : part === 'assistant' ? (
             assistant
           ) : part === 'events' ? (
             events
@@ -742,4 +812,57 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
       </div>
     </div>
   );
+}
+
+async function inspectPreview(manifest: Manifest, d: Design, picture: boolean) {
+  const m = await (await asset('/live/' + manifest.id + '/manifest.json', new AbortController().signal)).json();
+  const [w, h] = d.mode === 'wide' ? [1920, 1080] : [1080, 1920];
+  const canvas = document.createElement('canvas');
+  canvas.width = w / 2;
+  canvas.height = h / 2;
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(0.5, 0.5);
+  const bg = await createImageBitmap(
+    await (await asset('/live/' + manifest.id + '/' + d.mode + '.webp', new AbortController().signal)).blob(),
+  );
+  ctx.drawImage(bg, 0, 0, w, h);
+  bg.close();
+  const boxes = Object.entries(m.layouts[d.mode]) as [string, number[]][];
+  const issues: string[] = [];
+  for (const [key, [x = 0, y = 0, width = 0, height = 0]] of boxes) {
+    if (key.endsWith('*')) continue;
+    if (
+      boxes.some(
+        ([k, [a = 0, b = 0, c = 0, e = 0]]) =>
+          k !== key && !k.endsWith('*') && x < a + c && a < x + width && y < b + e && b < y + height,
+      )
+    )
+      issues.push('Overlap ' + key);
+    ctx.fillStyle = m.colors[0];
+    ctx.fillRect(x, y, width, height);
+    const title = d.texts[d.lang][key] || m.texts[key]?.[d.lang === 'ar' ? 1 : 0] || key;
+    ctx.font = 'bold ' + ((key === 'title' && d.typeSize) || Math.min(32, height * 0.5)) + 'px sans-serif';
+    ctx.fillStyle = (key === 'title' && d.ink) || '#ffffff';
+    if (ctx.measureText(title).width > width - 12) issues.push('Long text ' + key);
+    ctx.fillText(title, x + 6, y + height / 2 + 8, width - 12);
+  }
+  function lum(hex: string) {
+    return [1, 3, 5].reduce((l, i, j) => {
+      const a = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return l + [0.2126, 0.7152, 0.0722][j]! * (a <= 0.04045 ? a / 12.92 : ((a + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  }
+  const a = lum(m.colors[0]),
+    b = lum(d.ink || '#ffffff'),
+    contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  if (contrast < 4.5) issues.push('Low title contrast');
+  return {
+    kit: m.id,
+    mode: d.mode,
+    scene: d.scene,
+    issues,
+    contrast,
+    scope: 'Layout sample without personal media',
+    ...(picture ? { picture: canvas.toDataURL('image/jpeg', 0.72) } : {}),
+  };
 }

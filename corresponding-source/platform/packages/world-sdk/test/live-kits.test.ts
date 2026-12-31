@@ -78,3 +78,22 @@ test('Saved kits reject corrupt or oversized host data before opening a preview'
   expect(() => readLiveRecord({ ...value, design: null })).toThrow();
   expect(() => readLiveRecord({ ...value, name: 'x'.repeat(16 * 1024 * 1024) })).toThrow('16 MB');
 });
+import { placement } from '../src/live-platforms.js';
+test('all 130 layouts leave the local label strip clear', () => {
+  for (const { id } of catalog)
+    for (const mode of ['wide', 'tall']) {
+      const [x, y, w, h] = placement(id, mode === 'tall');
+      const map = JSON.parse(file(id + '/manifest.json').toString()).layouts[mode];
+      for (const [key, [a, b, c, d]] of Object.entries(map) as [string, [number, number, number, number]][])
+        expect(x + w <= a || a + c <= x || y + h <= b || b + d <= y, id + mode + key).toBe(true);
+    }
+});
+test('source, platform and OBS operations reject arbitrary inputs', () => {
+  for (const operation of [
+    { kind: 'live_obs', action: 'start' },
+    { kind: 'live_obs', action: 'unmute' },
+    { kind: 'live_source', slot: 'camera', picture: 'file:' },
+    { kind: 'live_platforms', platforms: { custom: 'somewhere' } },
+  ])
+    expect(LiveRequest.safeParse({ operation }).success).toBe(false);
+});
