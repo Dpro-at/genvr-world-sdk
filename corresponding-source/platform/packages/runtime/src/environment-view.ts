@@ -89,6 +89,8 @@ export class EnvironmentView {
   readonly sun = new DirectionalLight();
   /** Where the sun sits relative to the player. */
   readonly sunOffset = new Vector3();
+  /** The empty place stands on white squares: they throw white light up, not the green of a meadow. Set before `apply`. */
+  whiteGround = false;
   readonly #dome: Mesh<SphereGeometry, MeshBasicMaterial>;
   readonly #stars: InstancedMesh<PlaneGeometry, MeshBasicMaterial>;
   readonly #moon: Mesh<BufferGeometry, MeshBasicMaterial>;
@@ -394,6 +396,10 @@ export class EnvironmentView {
     const light = weather.light * this.style.light;
     this.hemisphere.color.set(sky.ambient.sky);
     this.hemisphere.groundColor.set(sky.ambient.ground);
+    if (this.whiteGround) {
+      const { r, g, b } = this.hemisphere.color;
+      this.hemisphere.groundColor.setScalar((0.8 * (r + g + b)) / 3);
+    }
     this.hemisphere.intensity = sky.ambient.intensity * light;
     this.sun.color.set(sky.sun.color);
     this.sun.intensity = sky.sun.intensity * light * state.lightShare;

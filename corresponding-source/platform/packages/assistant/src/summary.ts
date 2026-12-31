@@ -12,6 +12,7 @@ import {
 } from '@genvr/contracts';
 import { getCoreItem, getLibraryItem, zoneShapeOfItem } from '@genvr/core-library';
 import { WALL_SURFACES } from '@genvr/world';
+import type { RoofedFloor } from './loop.js';
 
 const r = (v: number) => Math.round(v * 10) / 10;
 
@@ -86,7 +87,7 @@ function skyDetails(world: WorldDocument): string {
   return parts.length ? ` Sky settings: ${parts.join(', ')}.` : '';
 }
 
-export function worldSummary(world: WorldDocument, maxItems: number, fromItem = 0): string {
+export function worldSummary(world: WorldDocument, maxItems: number, fromItem = 0, floors: readonly RoofedFloor[] = []): string {
   const side = SIZE_TIERS[world.sizeTier].sideMeters;
   const lines = [
     `Size: ${side} x ${side} m. Style: ${world.style.base}. Sky: ${world.environment.sky.preset}${Number(world.environment.sky.params.cycle) > 0 ? ` (day and night cycle, ${Number(world.environment.sky.params.cycle)} minutes per day)` : ''}. Weather: ${world.environment.weather.preset}${world.environment.weather.params?.strength !== undefined ? ` at ${Math.round(Number(world.environment.weather.params.strength) * 100)}%` : ''}.${skyDetails(world)} Start point: (${r(world.spawn.position[0])}, ${r(world.spawn.position[2])}).${(world.environment.lighting ?? []).length ? ` Lights: ${(world.environment.lighting ?? []).map((l) => `${l.id} "${l.name}"${l.enabled ? '' : ' off'}`).join(', ')}.` : ''}`,
@@ -97,7 +98,7 @@ export function worldSummary(world: WorldDocument, maxItems: number, fromItem = 
   const rideables = describeRideables(world);
   if (rideables) lines.push(`${rideables}.`);
   if (world.instances.some((i) => zoneFromParams(i.params, zoneShapeOfItem(i.itemId)))) lines.push(DIRECTIONS_LINE);
-  const tail = tailLines(world);
+  const tail = [...roomLines(floors), ...tailLines(world)];
   // Room kept for the tail, the "and N more" line and the next-page marker.
   const budget = WORLD_SUMMARY_CHARS - [...lines, ...tail].join('\n').length - 64;
   let used = 0;
@@ -125,11 +126,32 @@ export function worldSummary(world: WorldDocument, maxItems: number, fromItem = 
   return lines.join('\n');
 }
 
+/** The open side (one looks in from there) and the windows and doors of a room made of blocks. */
+function sideWords(room: RoofedFloor): string {
+  if (!room.sides) return '';
+  const words = { north: 'north (-z)', south: 'south (+z)', west: 'west (-x)', east: 'east (+x)' } as const;
+  return (Object.keys(words) as Array<keyof typeof words>).map((side) => {
+    const { open, holes } = room.sides![side], axis = side === 'north' || side === 'south' ? 'x' : 'z';
+    return open ? `; ${words[side]} side is open`
+      : `; wall on the ${words[side]}${holes.slice(0, 4).map((h) => `, opening from ${axis} ${h.from} to ${h.to}, ${h.bottom - room.floor} to ${h.top - room.floor} m above the floor`).join('')}`;
+  }).join('');
+}
+
+/** Rooms made of blocks: their free floor inside the walls, so furniture goes in without guessing the size. */
+function roomLines(floors: readonly RoofedFloor[]): string[] {
+  if (!floors.length) return [];
+  return [`Rooms made of blocks: ${floors.length}.`, ...floors.slice(0, 10).map((f) =>
+    `- floor inside from x ${f.minX} to ${f.maxX}, z ${f.minZ} to ${f.maxZ}, at height ${f.floor}, ${f.clear} m high${sideWords(f)}`)];
+}
+
 /** Roads, walls, water, rivers and the sea, after the item list. */
 function tailLines(world: WorldDocument): string[] {
   const lines: string[] = [];
   const firstPoint = (points: ReadonlyArray<readonly [number, number]>) =>
     points[0] ? `from (${r(points[0][0])}, ${r(points[0][1])})` : '';
+  // Every corner of a small wall or room, so its size is known; only the start of a long one.
+  const corners = (points: ReadonlyArray<readonly [number, number]>) =>
+    points.length > 1 && points.length <= 8 ? `through ${points.map((p) => `(${r(p[0])}, ${r(p[1])})`).join(' ')}` : firstPoint(points);
   if (world.roads.length) {
     lines.push(`Roads: ${world.roads.length}.`);
     for (const road of world.roads.slice(0, 20))
@@ -144,8 +166,8 @@ function tailLines(world: WorldDocument): string[] {
     lines.push(`Walls and rooms: ${world.walls.length}.`);
     for (const wall of world.walls.slice(0, 20))
       lines.push(
-        `- ${wall.id} ${wall.closed ? 'room' : 'wall'}${wallLook(wall.materialId)} ${firstPoint(wall.points)}` +
-          (wall.openings.length ? `, openings: ${wall.openings.map((o) => `${o.id} ${o.kind}`).join(', ')}` : ''),
+        `- ${wall.id} ${wall.closed ? 'room' : 'wall'}${wallLook(wall.materialId)} ${corners(wall.points)}, ${r(wall.height)} m high` +
+          (wall.openings.length ? `, openings: ${wall.openings.map((o) => `${o.id} ${o.kind} ${r(o.width)} x ${r(o.height)} m`).join(', ')}` : ''),
       );
   }
   // Groups (ITEMS-I8): ungroup_items takes one apart by its id.

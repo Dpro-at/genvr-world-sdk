@@ -55,6 +55,7 @@ const chip = (on: boolean) =>
 
 const WALL_LOOKS: Array<{ id: WallSurface | null; name: string }> = [
   { id: null, name: 'Plaster' },
+  { id: 'white', name: 'White' },
   { id: 'brick', name: 'Brick' },
   { id: 'old-brick', name: 'Old brick' },
   { id: 'yellow-brick', name: 'Yellow brick' },
@@ -313,7 +314,7 @@ export function ToolOptionsPanel({
                         {picture ? (
                           <img src={picture} alt="" loading="lazy" className="aspect-square w-full rounded-md object-cover" />
                         ) : (
-                          <span className="aspect-square w-full rounded-md bg-[#e8dfcf] ring-1 ring-ink/10" />
+                          <span className={`aspect-square w-full rounded-md ring-1 ring-ink/10 ${look.id === 'white' ? 'bg-white' : 'bg-[#e8dfcf]'}`} />
                         )}
                         <span className="w-full truncate text-center">{look.name}</span>
                       </button>

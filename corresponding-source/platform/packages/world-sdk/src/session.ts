@@ -1,7 +1,8 @@
+import { pictureAnswer, planPicture } from './pictures.js';
 import { CommandPayload, WorldDocument, WorldPackage, WORLD_PACKAGE_BYTES, WORLD_PACKAGE_COMMANDS, SIZE_TIERS, AVAILABLE_WORLD_STYLES, supportsWorldStarter, type ItemPackage } from '@genvr/contracts';
 import { getCoreItem } from '@genvr/core-library';
 import { runAssistant, runTool, type AssistantHost, type ChatModel, type ChatMessage, type AssistantEvent, type AvatarPresentationEvent } from '@genvr/assistant';
-import { applyCommand, createWorldState, encodeTerrain, planWaterFill, type WorldState } from '@genvr/world';
+import { applyCommand, createWorldState, encodeTerrain, planWaterFill, removeWhiteRoom, type WorldState } from '@genvr/world';
 
 export const SDK_VERSION = '0.3.0-preview.29';
 export const PACKAGE_WORK_BUDGET = 5_000_000;
@@ -143,11 +144,22 @@ export class WorldSession {
     const next = this.export(); next.assets.push(asset); const previous = this.export();
     this.#install(next); this.#undo.push(previous); this.#redo = [];
   }
+  /** An own picture as a piece or a surface: its file and the item that shows it are one step for Undo. */
+  async placePicture(input: unknown): Promise<string> {
+    const plan = await planPicture(input, { world: this.world, assets: this.#record.assets, heightAt: (x, z) => this.heightAt(x, z), roofedFloors: () => this.#state.voxels?.roofedFloors() ?? [], whiteRoom: () => removeWhiteRoom(this.#state) });
+    if (this.#record.commands.length + plan.commands.length > WORLD_PACKAGE_COMMANDS) throw new Error('World command history is full (500 commands).');
+    const previous = this.export(), next = this.export();
+    if (plan.asset) next.assets.push(plan.asset);
+    next.commands.push(...plan.commands);
+    this.#install(next); this.#undo.push(previous); if (this.#undo.length > 50) this.#undo.shift(); this.#redo = [];
+    return pictureAnswer((input as { name: string }).name, plan);
+  }
   #host(): AssistantHost {
     return {
       ...(this.#presentation ? { presentAvatar: this.#presentation, ...(this.#presentationInfo ? { presentationInfo: this.#presentationInfo } : {}) } : {}),
       world: () => this.world, heightAt: (x, z) => this.heightAt(x, z), focus: () => ({ x: 0, z: 0 }),
       blockGround: () => !!this.#state.voxels,
+      roofedFloors: () => this.#state.voxels?.roofedFloors() ?? [],
       isPlaceable: id => !!getCoreItem(id) || this.#record.assets.some(asset => asset.id === id),
       apply: commands => { try { this.apply(commands); return null; } catch (e) { return e instanceof Error ? e.message : String(e); } },
       // world_history (BUILD-B9): a local file world is edited only through these tools, so every step is the agent's.

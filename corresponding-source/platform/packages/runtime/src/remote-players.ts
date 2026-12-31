@@ -38,6 +38,8 @@ export interface RemotePlayerState {
   clip: string;
   /** The player's look as the room sends it (JSON AvatarLook, P3-23); missing on old servers. */
   look?: string;
+  /** How large they are drawn when they first show, 1 without it: small figures of a live wallpaper. Only the picture, not what they can reach. */
+  size?: number;
   /** The block in the avatar's hand (a block id, decision 109); 0 or missing for none. */
   hand?: number;
   /** The game tool in the avatar's hand (a Core Library item id, P9-12); '' or missing for none. */
@@ -299,6 +301,7 @@ export class RemotePlayers {
     animator.play(state.clip);
     const tag = nameTag(state.name);
     avatar.root.add(tag);
+    avatar.root.scale.multiplyScalar(state.size ?? 1);
     avatar.root.position.set(state.x, state.y, state.z);
     avatar.root.rotation.y = state.yaw;
     this.group.add(avatar.root);

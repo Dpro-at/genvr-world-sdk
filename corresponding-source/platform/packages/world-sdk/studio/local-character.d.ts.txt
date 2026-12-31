@@ -1,0 +1,2 @@
+/** Converts a character file (GLB, VRM or FBX) in the browser. Its look works in every runtime of this page until `release`. */
+export declare function localCharacter(file: File): Promise<{ look: import('./types/vendor/contracts/index.js').AvatarLook; release(): void }>;

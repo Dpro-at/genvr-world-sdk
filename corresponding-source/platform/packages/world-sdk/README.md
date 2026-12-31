@@ -76,6 +76,7 @@ Example films and custom covers are separate assets. Without an example, a look 
 
 ## What was new in 0.3.0-preview.19
 
+- **A world as a live wallpaper.** `mountStudio` takes `wallpaper: { running, movement, depth, frame, unavailable, steps, use(shot), update(), stop(), step(id) }` (and for the tab **Live wallpaper** after Lab: `settings`, `cities`, `here`, `places`, `set(change)`; `made: false` with `make()` for an ordinary world, which then has the tab with one button and no Use it): with `steps: { now, done }` a row Plan, Build, Movement, Agents, Ready stands under the open world and every step can be opened at any time (`step`); the top bar gets **Use it** beside Test world. It shows a 16:9 frame on the open world; Put it on my desktop saves the world and gives the host the camera (`position`, `target`, `fov`), the movement (`still`, `turns`, `follows`) and a 1280 × 720 picture. While it runs the button reads Running, with Show my last changes, Choose another view and Stop. `setWallpaper(state)` on the mounted Studio tells it what runs. When the state has `depth` (`off`, `pointer`) and `frame` (true, false), the bar offers both for a still picture and the shot carries them; the host draws them. Without the option nothing changes.
 - **A host keeps its own place list.** `mountStudio` takes `onHome()`: My projects saves and hands back to the host instead of showing the Studio's own project page, which a host with `onHome` never shows. `openLab: true` opens the owner's motion lab at once (made the first time).
 
 ## What was new in 0.3.0-preview.18

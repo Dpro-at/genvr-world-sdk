@@ -7,7 +7,7 @@ The Island starter uses matching Realistic resources and an original wooden rowb
 <!-- STYLE-COVERAGE:START -->
 | Kind | Entries | blocky | voxel | anime | realistic | Why |
 |---|---|---|---|---|---|---|
-| 3d-models/parts | 4 | 4 shared | 4 shared | 4 shared | 4 shared | Plain shapes the builder sizes and colors: one look in every style. |
+| 3d-models/parts | 5 | 5 shared | 5 shared | 5 shared | 5 shared | Plain shapes the builder sizes and colors: one look in every style. |
 | 3d-models/nature | 119 | 80 own, 39 not needed | 5 own, 114 not needed | 114 not needed, 5 MISSING | 44 own, 75 not needed | Each model has its own look per style (decision 101); real models only in Realistic (P2-38). |
 | 3d-models/props-and-decor | 125 | 120 own, 5 not needed | 6 own, 119 not needed | 119 not needed, 6 MISSING | 7 own, 114 not needed, 4 MISSING | Each model has its own look per style (decision 101); real models only in Realistic (P2-38). |
 | 3d-models/structures | 8 | 3 own, 5 not needed | 3 own, 5 not needed | 5 not needed, 3 MISSING | 6 own, 2 MISSING | Each model has its own look per style (decision 101); real models only in Realistic (P2-38). |

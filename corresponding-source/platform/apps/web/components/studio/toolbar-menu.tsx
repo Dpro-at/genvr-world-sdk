@@ -24,10 +24,20 @@ export function ToolbarMenu({
   tight?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null), panel = useRef<HTMLDivElement>(null);
-  // A menu that opens upwards leaves its bar: the panel around the bar scrolls and would cut the menu off.
+  // A menu leaves its bar: the bar scrolls and would cut the menu off. Downwards it opens above the whole page (a popover),
+  // because the top bar is a size container, which also holds fixed boxes inside itself.
   const place = () => {
     const at = ref.current?.getBoundingClientRect(), box = panel.current;
-    if (!up || !at || !box || !ref.current?.open) return;
+    if (!at || !box) return;
+    if (!up) {
+      if (!ref.current?.open) { if (box.matches(':popover-open')) box.hidePopover(); return; }
+      if (!box.matches(':popover-open')) box.showPopover();
+      box.style.top = `${at.bottom + 8}px`;
+      box.style.maxHeight = `${Math.max(120, innerHeight - at.bottom - 16)}px`;
+      box.style.left = `${Math.max(8, Math.min(at.right - box.offsetWidth, innerWidth - box.offsetWidth - 8))}px`;
+      return;
+    }
+    if (!ref.current?.open) return;
     box.style.bottom = `${innerHeight - at.top + 8}px`;
     box.style.maxHeight = `${Math.max(120, at.top - 16)}px`;
     box.style.left = `${Math.max(8, Math.min(at.right - box.offsetWidth, innerWidth - box.offsetWidth - 8))}px`;
@@ -42,13 +52,16 @@ export function ToolbarMenu({
         ref.current.querySelector('summary')?.focus();
       }
     };
+    const resized = () => { if (!up) ref.current?.removeAttribute('open'); };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
+    window.addEventListener('resize', resized);
     return () => {
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', escape);
+      window.removeEventListener('resize', resized);
     };
-  }, []);
+  }, [up]);
   return (
     <details ref={ref} onToggle={place} className="relative shrink-0">
       <summary
@@ -67,13 +80,14 @@ export function ToolbarMenu({
       </summary>
       <div
         ref={panel}
+        popover={up ? undefined : 'manual'}
         onClick={(event) => {
           if (closeOnAction && (event.target as Element).closest('button')) {
             ref.current?.removeAttribute('open');
             ref.current?.querySelector('summary')?.focus();
           }
         }}
-        className={`${up ? 'fixed' : 'absolute right-0 top-full mt-2'} z-50 flex max-h-[70dvh] ${compact ? 'w-48' : 'w-72'} flex-col gap-2 overflow-y-auto rounded-xl border border-ink/10 bg-surface p-3 text-sm text-ink shadow-xl`}
+        className={`${up ? 'fixed flex' : 'fixed inset-auto m-0 [&:popover-open]:flex'} z-50 max-h-[70dvh] ${compact ? 'w-48' : 'w-72'} flex-col gap-2 overflow-y-auto rounded-xl border border-ink/10 bg-surface p-3 text-sm text-ink shadow-xl`}
       >
         {children}
       </div>

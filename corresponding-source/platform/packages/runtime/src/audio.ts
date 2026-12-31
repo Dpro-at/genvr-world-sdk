@@ -4,6 +4,7 @@
  * noise and short tones, kept soft for kids. Item sounds from packages play in place through
  * `playAt` (P2-16). Audio starts after the player's first tap or key (browser rule).
  */
+import { fileBytes } from './file-bytes.js';
 
 export type StepSurface = 'grass' | 'dirt' | 'sand' | 'rock' | 'snow' | 'mud' | 'hard' | 'water';
 
@@ -202,10 +203,7 @@ export class WorldAudio {
     if (Math.hypot(position.x - l.x, position.y - l.y, position.z - l.z) > ITEM_SOUND.hearing) return;
     let buffer = this.#buffers.get(url);
     if (!buffer) {
-      buffer = fetch(url)
-        .then((response) =>
-          response.ok ? response.arrayBuffer() : Promise.reject(new Error(`${response.status}`)),
-        )
+      buffer = fileBytes(url)
         .then((data) => context.decodeAudioData(data))
         .catch(() => null);
       this.#buffers.set(url, buffer);
@@ -253,10 +251,7 @@ export class WorldAudio {
           );
     let buffer = this.#buffers.get(url);
     if (!buffer) {
-      buffer = fetch(url)
-        .then((response) =>
-          response.ok ? response.arrayBuffer() : Promise.reject(new Error(`${response.status}`)),
-        )
+      buffer = fileBytes(url)
         .then((data) => context.decodeAudioData(data))
         .catch(() => null);
       this.#buffers.set(url, buffer);
@@ -299,10 +294,7 @@ export class WorldAudio {
     if (!context) return Promise.resolve(null);
     let buffer = this.#buffers.get(url);
     if (!buffer) {
-      buffer = fetch(url)
-        .then((response) =>
-          response.ok ? response.arrayBuffer() : Promise.reject(new Error(`${response.status}`)),
-        )
+      buffer = fileBytes(url)
         .then((data) => context.decodeAudioData(data))
         .then((decoded) => {
           this.#decoded.set(url, decoded);

@@ -4,7 +4,7 @@
  * the open world (context); the host sends back what the chat shows (info). Tools still run in the Studio.
  */
 
-export type StudioChatTab = 'build' | 'items' | 'avatar' | 'filming' | 'lab';
+export type StudioChatTab = 'build' | 'items' | 'avatar' | 'filming' | 'lab' | 'wallpaper';
 
 /** The world open in the Studio, as the host's chat should know it. */
 export interface StudioContext {

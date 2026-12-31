@@ -20,7 +20,14 @@ export interface StudioVoicePicker {
   openSettings(): void;
 }
 
+/** A host that shows the open world as a live wallpaper: what its button in the top bar shows and does. */
+export interface StudioWallpaperBar { running: boolean; choosing: boolean; busy: boolean; unavailable?: string; choose(): void; update(): void; stop(): void }
+
 export interface StudioHost {
+  /** The button beside Test world; `Button` comes from the host package. */
+  wallpaper?: { bar: StudioWallpaperBar; Button: (props: { bar: StudioWallpaperBar; className: string }) => ReactNode };
+  /** The tab Live wallpaper: shown only when the host package has something for it. */
+  wallpaperPanel?: () => ReactNode;
   platform: boolean;
   avatarVoice?: import('@genvr/assistant').AssistantHost['avatarVoice'];
   userAvatarLibrary?: import('@genvr/assistant').AssistantHost['userAvatarLibrary'];

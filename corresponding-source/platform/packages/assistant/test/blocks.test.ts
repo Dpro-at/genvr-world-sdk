@@ -160,4 +160,22 @@ describe('building with blocks (P2-26)', () => {
     ).toMatchObject({ ok: false, result: expect.stringContaining('no blocks') });
     expect(flat.applied).toEqual([]);
   });
+
+  it('builds at an exact height above blocks that stand there, and offers the light square block', () => {
+    const { host, changed } = blockHost();
+    const result = executeTool('fill_blocks', { x1: 10, z1: 10, x2: 11, z2: 10, block: 'plate', height: 1, y: 9 }, host);
+    expect(result).toMatchObject({ ok: true, result: expect.stringContaining('lowest block is at y=9, its top is at y=10') });
+    expect([...changed().entries()]).toEqual([['10,9,10', Block.plate], ['11,9,10', Block.plate]]);
+  });
+
+  it('puts a thing at an exact height, so it can stand under a ceiling; without y the rest law decides', () => {
+    const { host, applied } = blockHost();
+    const put = (more: object) => executeTool('place_item', { itemId: 'genvr.core.part.outline', x: 1, z: 1, name: 'Desk', stretch: [2, 0.8, 1], ...more }, host);
+    expect(put({ y: 3 }).ok).toBe(true);
+    expect(put({}).ok).toBe(true);
+    const [exact, rests] = applied.map((c) => c[0]!.params as Record<string, unknown>);
+    expect(exact).toMatchObject({ name: 'Desk', position: [1, 3, 1], scale: [2, 0.8, 1] });
+    expect(exact).not.toHaveProperty('rest');
+    expect(rests).toMatchObject({ rest: true });
+  });
 });

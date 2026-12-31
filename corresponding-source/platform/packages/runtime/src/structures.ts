@@ -8,6 +8,7 @@ import {
   wallBoxes,
   type TerrainData,
   type WallBox,
+  WALL_SURFACES,
 } from '@genvr/world';
 import {
   BufferAttribute,
@@ -55,6 +56,20 @@ export const wallTexture = () =>
       c.fillRect(0, row * 16, 128, 2);
       for (let col = 0; col < 4; col += 1)
         c.fillRect(((col * 32 + (row % 2) * 16) % 128) + 0, row * 16, 2, 16);
+    }
+  });
+
+/** White paint on plaster, with a very fine grain; 1 repeat = 2 m. */
+const whiteTexture = () =>
+  canvasTexture(256, 256, (c) => {
+    c.fillStyle = '#f7f6f3';
+    c.fillRect(0, 0, 256, 256);
+    // The same grain every time: a small fixed sequence instead of chance.
+    let n = 7;
+    for (let i = 0; i < 2600; i += 1) {
+      n = (n * 16807) % 2147483647;
+      c.fillStyle = i % 2 ? 'rgba(120,115,105,0.07)' : 'rgba(255,255,255,0.35)';
+      c.fillRect(n % 256, (n >> 8) % 256, 1 + (i % 3), 1);
     }
   });
 
@@ -266,6 +281,9 @@ export class StructuresView {
   /** Each road's height profile, kept while the road and the water stay the same. */
   readonly #profiles = new Map<string, { signature: string; samples: RoadSample[] }>();
 
+  /** Flat colours: every look but the realistic one. */
+  #plain = true;
+
   constructor(
     private readonly terrain: TerrainData,
     private readonly physics: PhysicsWorld,
@@ -276,6 +294,7 @@ export class StructuresView {
 
   /** Call after every command with the terrain chunks it changed. */
   sync(doc: WorldDocument, changedChunks: Iterable<string> = []): void {
+    this.#plain = doc.style.base !== 'realistic';
     const changed = [...changedChunks].map((key) => {
       const [cx, cz] = key.split(',').map(Number) as [number, number];
       return {
@@ -471,6 +490,14 @@ export class StructuresView {
 
   /** The plaster bricks, or the Core ground surface a wall was drawn with (its UVs are metres / 2). */
   #wallMaterial(materialId: string | undefined): Material {
+    if (materialId === WALL_SURFACES.white) {
+      let white = this.#wallSurfaces.get(materialId);
+      if (!white) {
+        white = this.#plain ? new MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 }) : new MeshStandardMaterial({ map: whiteTexture(), roughness: 0.92 });
+        this.#wallSurfaces.set(materialId, white);
+      }
+      return white;
+    }
     const ground = materialId ? getGround(materialId) : undefined;
     if (!ground) return this.materials.wall;
     let material = this.#wallSurfaces.get(ground.name);

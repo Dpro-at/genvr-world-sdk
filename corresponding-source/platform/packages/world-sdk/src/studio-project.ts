@@ -2,7 +2,7 @@ import { FILM_LOOKS } from '@genvr/film';
 import { z } from 'zod';
 import { AVAILABLE_WORLD_STYLES, FILM_WORLD_LIMIT, FilmStart, type SizeTier, WorkKind, GameMadeMoves, LabProjectData, PlaySettings, WorldDocument, WorldPackage, SIZE_TIERS, WORLD_GENERATOR, supportsWorldStarter, defaultPlaySettings, type Style, type WorldSeed } from '@genvr/contracts';
 import { getCoreItem, getGround, groundRef, itemBoundsForStyle, itemFootprint, starterGroundMaterials } from '@genvr/core-library';
-import { applyCommand, buildingCommands, BUILDING_SHAPES, companyBuilding, PLACE_ITEMS, ROOM_STYLES, createWorldState, decodeChunk, encodeTerrain, smallStarterCommands, starterWorldCommands, BLOCKS, VOXEL_CHUNK, VOXEL_LAYERS, type WorldState } from '@genvr/world';
+import { applyCommand, buildingCommands, BUILDING_SHAPES, companyBuilding, PLACE_ITEMS, ROOM_STYLES, createWorldState, decodeChunk, encodeTerrain, smallStarterCommands, starterWorldCommands, BLOCKS, VOXEL_CHUNK, VOXEL_LAYERS, WHITE_ROOM, whiteRoomCommands, type WorldState } from '@genvr/world';
 import { replayWorldPackage } from './session.js';
 import { FIRST_WORLD, addFilmWorlds } from './film-worlds.js';
 
@@ -163,6 +163,15 @@ export function companyPicture(project: Pick<StudioProject, 'world'>) {
     seats: rows.filter((i) => i.params.crew === 'desk').map(({ transform: { position, rotation } }) => [...position.map(round), ...rotation.map((n) => Math.round(n * 1000) / 1000)]) };
 }
 
+function withRoom(place: StudioProject, size: number): StudioProject {
+  const state = createWorldState(structuredClone(place.world), place.terrainChunks);
+  // One starts in front of the open side and looks in: a start in the middle would end up on the ceiling.
+  const start = place.world.spawn.position;
+  applyCommand(state, { type: 'set_spawn', params: { spawn: { ...state.doc.spawn, position: [start[0], start[1], start[2] - size / 2 - 1.5] } } });
+  for (const command of whiteRoomCommands(state, size)) applyCommand(state, command);
+  return fromState(state, place.title, place.play);
+}
+
 export { FILM_LOOKS };
 const StyleChoice = z.enum(AVAILABLE_WORLD_STYLES as [Style, ...Style[]]), SizeChoice = z.enum(Object.keys(SIZE_TIERS) as [SizeTier, ...SizeTier[]]);
 const FilmWork = { title: z.string().trim().min(1).max(120), film: FilmStart,
@@ -173,7 +182,9 @@ const FilmWork = { title: z.string().trim().min(1).max(120), film: FilmStart,
 /** Everything a new work is made from: New game, New film and New series in a host, and the same choices for agents. */
 export const NewWork = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('game'), title: z.string().trim().min(1).max(120), style: StyleChoice,
-    starter: z.enum(['small', 'valley', 'island', 'plain', 'mountains', 'empty']).default('empty'), sizeTier: SizeChoice.default('small'), play: PlaySettings.optional() }).strict(),
+    starter: z.enum(['small', 'valley', 'island', 'plain', 'mountains', 'empty']).default('empty'), sizeTier: SizeChoice.default('small'), play: PlaySettings.optional(),
+    /** A white square room with a ceiling and one window stands in the middle of an empty world, and nothing else; its side in metres. */
+    room: z.object({ size: z.number().int().min(WHITE_ROOM.minSize).max(WHITE_ROOM.maxSize) }).strict().optional() }).strict(),
   z.object({ kind: z.literal('film'), ...FilmWork }).strict(),
   z.object({ kind: z.literal('series'), ...FilmWork }).strict(),
 ]);
@@ -185,7 +196,11 @@ export type NewWork = z.input<typeof NewWork>;
 export function createWork(input: NewWork, sources: ReadonlyArray<StudioProject> = []): StudioProject {
   const work = NewWork.parse(input);
   if (work.kind !== 'game' && work.film.look && !FILM_LOOKS.some((look) => look.id === work.film.look)) throw new Error('This film look does not exist.');
-  if (work.kind === 'game') return readStudioProject({ ...createStudioProject(work.style, work.starter, work.play, work.sizeTier), title: work.title, kind: 'game' });
+  if (work.kind === 'game') {
+    if (work.room && work.starter !== 'empty') throw new Error('A room starts in an empty world.');
+    const place = createStudioProject(work.style, work.starter, work.play, work.sizeTier);
+    return readStudioProject({ ...(work.room ? withRoom(place, work.room.size) : place), title: work.title, kind: 'game' });
+  }
   const { world, worlds } = work;
   if (world && worlds) throw new Error('Choose a new world or your own worlds, not both.');
   if ((world || worlds) && work.film.look) throw new Error('A film look is for a film from pictures. A film in a 3D world has the look of its world.');

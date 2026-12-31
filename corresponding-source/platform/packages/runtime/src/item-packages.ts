@@ -1,4 +1,5 @@
 import type { GenvrManifest, ItemPackage, Style } from '@genvr/contracts';
+import { fileBytes } from './file-bytes.js';
 import { getCoreItem, itemModelLook, type ItemBounds } from '@genvr/core-library';
 import {
   Box3,
@@ -14,6 +15,7 @@ import {
   type AnimationClip,
   type InstancedMesh,
 } from 'three/webgpu';
+import { drawnFigures, type DrawnFigure } from './drawings.js';
 import { createGltfLoader, parseGltf, type GltfLoaderOptions } from './gltf.js';
 
 /** Asks the platform for an item's package (manifest and file links); null when there is none. */
@@ -44,6 +46,8 @@ export interface LoadedPackage {
   sounds: Record<string, string>;
   /** Simpler versions for far away (decision 94), nearest first; moving models too. */
   lods: PackageMesh[][];
+  /** Drawn figures of the model that play their drawings; every copy of the item shows the same moment. */
+  drawings: DrawnFigure[];
 }
 
 type Entry = { state: 'loading' } | { state: 'missing' } | { state: 'ready'; model: LoadedPackage };
@@ -61,11 +65,7 @@ export class ItemPackages {
   constructor(
     private readonly fetchPackage: PackageFetcher,
     options: GltfLoaderOptions = {},
-    private readonly fetchFile: (url: string) => Promise<ArrayBuffer> = async (url) => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`Package file answered ${response.status}.`);
-      return response.arrayBuffer();
-    },
+    private readonly fetchFile: (url: string) => Promise<ArrayBuffer> = fileBytes,
   ) {
     this.#loader = createGltfLoader(options);
   }
@@ -125,6 +125,7 @@ export class ItemPackages {
           animations: gltf.animations,
           sounds,
           lods,
+          drawings: drawnFigures(gltf.scene),
         },
       });
     } catch (error) {

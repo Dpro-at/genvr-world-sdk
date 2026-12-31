@@ -1,6 +1,7 @@
 import partBox from './parts/box.js';
 import partBall from './parts/ball.js';
 import partCylinder from './parts/cylinder.js';
+import partOutline from './parts/outline.js';
 import partWedge from './parts/wedge.js';
 import { CARTOON_AIRCRAFT } from './cartoon/_aircraft.js';
 import { CARTOON_DRAWN } from './cartoon/_drawn.js';
@@ -51,6 +52,7 @@ export const CORE_ITEMS: readonly CoreItem[] = [
   partBox,
   partBall,
   partCylinder,
+  partOutline,
   partWedge,
 
   treeRound,
