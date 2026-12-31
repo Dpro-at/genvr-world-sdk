@@ -1,4 +1,4 @@
-# 3D World SDK 0.3.0-preview.29
+# 3D World SDK 0.3.0-preview.30
 
 Account-link support in this version requires the matching Genvr host routes and database migration 0041.
 The host implementation is prepared for review; production account linking is not active until that rollout is verified.
@@ -7,7 +7,7 @@ Account activation is not part of this release. Local authoring works independen
 Standalone authoring with the same Genvr world contracts, command engine, Core Library and assistant tools.
 No Dpro dependency; Dpro (https://agent.dpro.at) is one host that uses this package. JavaScript is bundled; declaration dependencies are ordinary npm
 packages, not private workspace packages. Install with `npm install 3d-world-sdk@preview` (Node 24+), or download the standalone `.tgz` from the GitHub SDK prerelease
-and run `npm install /path/to/3d-world-sdk-0.3.0-preview.29.tgz`. Run `npx genvr-studio` to open
+and run `npm install /path/to/3d-world-sdk-0.3.0-preview.30.tgz`. Run `npx genvr-studio` to open
 the included Studio at http://127.0.0.1:3029. Bundled Genvr source retains AGPL-3.0-only;
 the included asset credits describe their separate licenses. This preview uses the shared engine and
 authoring tools and existing website Studio components. `genvr-world-demo` remains the legacy simplified
@@ -17,6 +17,7 @@ example on3028; `genvr-studio` is the creation/building/filming application.
 
 Each release has its own notes in this repository:
 
+- [0.3.0-preview.30](RELEASE-0.3.0-preview.30.md)
 - [0.3.0-preview.29](RELEASE-0.3.0-preview.29.md)
 - [0.3.0-preview.28](RELEASE-0.3.0-preview.28.md)
 - [0.3.0-preview.27](RELEASE-0.3.0-preview.27.md)
@@ -45,7 +46,22 @@ Each release has its own notes in this repository:
 - [0.3.0-preview.1](RELEASE-0.3.0-preview.1.md)
 - [0.2.0](RELEASE-0.2.0.md)
 
-## What's new in 0.3.0-preview.29
+## Live kits (preview)
+
+Open **Pick a style → Live** or append `#live` to the Studio URL. Browse 65 kits, switch between wide and tall layouts, edit English and Arabic text separately, try scenes and sample events, and save local variations. Choose a kit, edit its layers, then use **Kits → Saved kits** to reopen it. Use the same browser profile and local address. Images are limited to 5 MB each and a saved record to 16 MiB. Check the saved status before leaving. Leaving without saving discards changes since the last successful save.
+
+Embedded hosts can mount with `openLive: true` and provide an asynchronous `liveStorage` adapter with `list`, `read`, `write` and `remove` (see the Studio declarations). Scope records to the current user, keyed by UUID, independent of temporary page addresses. Saving is disabled when a host supplies `onHome` without storage.
+
+Connected local tools can list kits, open a kit, change text and scenes, and preview events. See [the Live skill](corresponding-source/platform/packages/world-sdk/skills/genvr-live-maker/SKILL.md). The assistant panel shows activity only. This preview has no assistant chat input, device capture, stream connection, OBS export or custom kit creation.
+
+## What's new in 0.3.0-preview.30
+
+- **Live kits.** Pick a style has a third choice, Live: 65 ready stream looks with moving previews, wide (16:9) and tall (9:16), in English and Arabic. Change texts, pictures, scenes and sample events, use a GenVR avatar picture or a clip from your computer, and find your kits again under Saved kits.
+- **Agents work on kits too.** With a connected local Studio, `studio_action` can list and open kits, change text and scenes and preview events. `skills/genvr-live-maker` explains how.
+- **Hosts.** `openLive` opens Live directly and `liveStorage` lets a host keep the saved kits.
+- **Preview only.** Nothing is streamed: there is no camera or microphone, no OBS connection and no kit of your own from scratch yet. Clips stay for the open session.
+
+## What was new in 0.3.0-preview.29
 
 - **Ponds dug by an agent are reported correctly.** `add_water` made the pond but answered "Building is off here.", so agents stopped or tried again.
 - **Reading a place needs no question.** More tools that only read a place are marked read-only (`readOnlyHint`), so a host can run them without asking.

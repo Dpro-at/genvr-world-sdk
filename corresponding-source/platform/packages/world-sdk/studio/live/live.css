@@ -557,6 +557,9 @@
   padding: 6px;
   gap: 4px;
 }
+.liveDesk .ld-right :is(div.ld-line:has(> svg:first-child), p.ld-line) {
+  justify-content: flex-start;
+}
 .liveDesk .ld-right p {
   margin: 12px 0;
 }

@@ -728,7 +728,7 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
 }
 
 function App({ options, beforeClose }: { options: MountedOptions; beforeClose: BeforeClose }) {
-  const [place, setPlace] = useState(() => options.openLive || location.hash === '#live' ? 'live' : 'games');
+  const [place, setPlace] = useState(() => options.openLive || location.hash === '#live' ? 'live' : location.hash === '#films' ? 'films' : 'games');
   useEffect(() => {
     const sync = async () => {
       if (place === 'live' && location.hash !== '#live' && !(await beforeClose.current())) {

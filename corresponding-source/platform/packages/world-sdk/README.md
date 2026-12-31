@@ -1,4 +1,4 @@
-# 3D World SDK 0.3.0-preview.29
+# 3D World SDK 0.3.0-preview.30
 
 Account-link support in this version requires the matching Genvr host routes and database migration 0041.
 The host implementation is prepared for review; production account linking is not active until that rollout is verified.
@@ -7,13 +7,13 @@ Account activation is not part of this release. Local authoring works independen
 Standalone authoring with the same Genvr world contracts, command engine, Core Library and assistant tools.
 No Dpro dependency; Dpro (https://agent.dpro.at) is one host that uses this package. JavaScript is bundled; declaration dependencies are ordinary npm
 packages, not private workspace packages. Install with `npm install 3d-world-sdk@preview` (Node 24+), or download the standalone `.tgz` from the GitHub SDK prerelease
-and run `npm install /path/to/3d-world-sdk-0.3.0-preview.29.tgz`. Run `npx genvr-studio` to open
+and run `npm install /path/to/3d-world-sdk-0.3.0-preview.30.tgz`. Run `npx genvr-studio` to open
 the included Studio at http://127.0.0.1:3029. Bundled Genvr source retains AGPL-3.0-only;
 the included asset credits describe their separate licenses. This preview uses the shared engine and
 authoring tools and existing website Studio components. `genvr-world-demo` remains the legacy simplified
 example on3028; `genvr-studio` is the creation/building/filming application.
 
-## Live kits (local development preview)
+## Live kits (preview)
 
 Open **Pick a style → Live** or append `#live` to the Studio URL. Browse 65 kits, switch between wide and tall layouts, edit English and Arabic text separately, try scenes and sample events, and save local variations. Choose a kit, edit its layers, then use **Kits → Saved kits** to reopen it. Use the same browser profile and local address. Images are limited to 5 MB each and a saved record to 16 MiB. Check the saved status before leaving. Leaving without saving discards changes since the last successful save.
 
@@ -25,7 +25,14 @@ Connected local tools can list kits, open a kit, change text and scenes, and pre
 
 A film or series can be made in a 3D world or from pictures. `createWork(input, sources?)` takes `world: { style, sizeTier }` for a new, empty world, or `worlds: [projectId, …]` with those projects as `sources` for copies of the owner's own worlds. In Filming the open world's name is at the top; its menu opens another world, makes a new one or copies in more. Every scene can name its world. Agents use the live tool `film_worlds`. A host's `storage.list()` may give `kind` and `style` for each project, so the Studio can show them. Projects without these fields open as before.
 
-## What's new in 0.3.0-preview.29
+## What's new in 0.3.0-preview.30
+
+- **Live kits.** Pick a style has a third choice, Live: 65 ready stream looks with moving previews, wide (16:9) and tall (9:16), in English and Arabic. Change texts, pictures, scenes and sample events, use a GenVR avatar picture or a clip from your computer, and find your kits again under Saved kits.
+- **Agents work on kits too.** With a connected local Studio, `studio_action` can list and open kits, change text and scenes and preview events. `skills/genvr-live-maker` explains how.
+- **Hosts.** `openLive` opens Live directly and `liveStorage` lets a host keep the saved kits.
+- **Preview only.** Nothing is streamed: there is no camera or microphone, no OBS connection and no kit of your own from scratch yet. Clips stay for the open session.
+
+## What was new in 0.3.0-preview.29
 
 - **Ponds dug by an agent are reported correctly.** `add_water` made the pond but answered "Building is off here.", so agents stopped or tried again.
 - **Reading a place needs no question.** More tools that only read a place are marked read-only (`readOnlyHint`), so a host can run them without asking.
