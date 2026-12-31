@@ -73,18 +73,22 @@ interface EffectUniforms { index: number; values: Record<string, any> }
 /** The colour chain for a layer: blur first (it samples the source), then colour effects in order. */
 function chain(source: Texture, effects: { effect: string; params: EffectValues }[], size: { x: number; y: number }, flipY = false) {
   const uniforms: EffectUniforms[] = [];
-  // A render target read back on WebGPU comes out upside down; flip the lookup for those sources.
+  // A render target read back comes out upside down, on WebGPU and (three turns its lookups the same way) on WebGL2.
   const base = flipY ? vec2(uv().x, float(1).sub(uv().y)) : uv();
   // Shockwave (FILM-03a) moves where the picture is read from, so it comes before any sampling.
   let at = base;
+  /** A point given from the top left corner, in the lookup's own direction (a flipped lookup already counts from the top). */
+  const point = (x: any, y: any) => vec2(x, flipY ? y : float(1).sub(y));
   const wave = effects.findIndex((e) => e.effect === 'shockwave');
   if (wave >= 0) {
     const p = effects[wave]!.params;
-    const u = { x: uniform(Number(p.x)), y: uniform(Number(p.y)), radius: uniform(Number(p.radius)), thickness: uniform(Number(p.thickness)), strength: uniform(Number(p.strength)) };
+    const u = { x: uniform(Number(p.x)), y: uniform(Number(p.y)), radius: uniform(Number(p.radius)), thickness: uniform(Number(p.thickness)), strength: uniform(Number(p.strength)), flat: uniform(Number(p.flat ?? 1)), soft: uniform(Number(p.soft ?? 0)) };
     uniforms.push({ index: wave, values: u });
-    const centre = vec2(u.x, float(1).sub(u.y)), off = base.sub(centre), d = length(off.mul(vec2(size.x / size.y, 1)));
+    const centre = point(u.x, u.y), off = base.sub(centre), d = length(off.mul(vec2(size.x / size.y, float(1).div(u.flat))));
     const x = d.sub(u.radius).div(u.thickness), inside = float(1).sub(step(1, abs(x)));
-    const push = u.strength.mul(0.05).mul(float(1).sub(x.mul(x))).mul(TSL.sign(x)).mul(inside);
+    // `soft` bends without a break at the ring itself (impact wave); otherwise the hard edge of `shockPush`.
+    const bell = float(1).sub(x.mul(x));
+    const push = u.strength.mul(0.05).mul(mix(bell.mul(TSL.sign(x)), bell.mul(x).mul(2.6), u.soft)).mul(inside);
     at = base.sub(off.div(max(d, 1e-4)).mul(push));
   }
   const blur = effects.find((e) => e.effect === 'blur');
@@ -137,7 +141,7 @@ function chain(source: Texture, effects: { effect: string; params: EffectValues 
       const u = { x: uniform(Number(e.params.x)), y: uniform(Number(e.params.y)), strength: uniform(Number(e.params.strength)),
         decay: uniform(Number(e.params.decay)), color: uniform(new Color(String(e.params.color))) };
       uniforms.push({ index, values: u });
-      const centre = vec2(u.x, float(1).sub(u.y)), d = length(at.sub(centre).mul(vec2(size.x / size.y, 1)));
+      const centre = point(u.x, u.y), d = length(at.sub(centre).mul(vec2(size.x / size.y, 1)));
       // Rays: the picture's bright parts smeared toward the centre (8 taps), plus a soft glow.
       let rays = vec3(0);
       for (let k = 1; k <= 8; k++) rays = rays.add(texture(source, mix(at, centre, k * 0.06)).rgb.mul(1 / k));
@@ -158,6 +162,7 @@ function setUniforms(uniforms: EffectUniforms[], effects: { effect: string; para
   for (const u of uniforms) {
     const params = effects[u.index]?.params; if (!params) continue;
     for (const [key, node] of Object.entries(u.values)) {
+      if (params[key] === undefined) continue;
       if (key === 'color') node.value.set(String(params[key])); else node.value = Number(params[key]);
     }
   }
@@ -248,7 +253,6 @@ export class FilmCompositor {
     return built;
   }
 
-  private flip() { return (this.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true; }
   /** A picture layer's mesh, sized to fit the frame and placed with its transform; null until the video has a frame. */
   private mediaMesh(layer: MediaLayer, opacityScale = 1) {
     const video = layer.video, { width, height } = sourceSize(video), t: Transform = layer.clip.transform ?? IDENTITY_TRANSFORM;
@@ -300,7 +304,7 @@ export class FilmCompositor {
     if (!built || built.key !== key) {
       built?.material.dispose();
       const material = new MeshBasicNodeMaterial();
-      const at = this.flip() ? vec2(uv().x, float(1).sub(uv().y)) : uv();
+      const at = vec2(uv().x, float(1).sub(uv().y)); // targets read back upside down, see chain()
       const progress = uniform(0), params: Record<string, any> = {};
       for (const [name, value] of Object.entries(spec.params)) if (typeof value === 'number') params[name] = uniform(value);
       params.shapeName = spec.params.shape;
@@ -333,7 +337,7 @@ export class FilmCompositor {
       const scene = new Scene();
       if (group.adjust && previous) {
         const sourceKey = `rt${index % 2 ? 1 : 0}`;
-        const base = this.layerMesh(`adjust:${group.adjust.id}:${sourceKey}`, previous, [{ effect: group.adjust.effect, params: group.adjust.params }], 'normal', sourceKey, this.flip());
+        const base = this.layerMesh(`adjust:${group.adjust.id}:${sourceKey}`, previous, [{ effect: group.adjust.effect, params: group.adjust.params }], 'normal', sourceKey, true);
         base.mesh.scale.set(this.width, this.height, 1); base.mesh.position.set(0, 0, 0); base.mesh.rotation.set(0, 0, 0);
         if (group.adjust.effect === 'shake') {
           const p = group.adjust.params, o = shakeOffset(Number(p.seed), group.local ?? 0, Number(p.amount), Number(p.frequency));

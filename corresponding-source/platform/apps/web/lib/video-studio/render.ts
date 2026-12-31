@@ -1,4 +1,4 @@
-import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle, duckGain, filmSettings, fillView, frameView, type FrameView, fadeGain, filmLength, particlesAt, type ParticleKind, fromSeconds, missingAssets, IDENTITY_TRANSFORM, previousClip, resolveAt, toSeconds, transitionWindow, type CaptionClip, type EffectClip, type TransitionSpec, type FilmProject, type Media, type MediaClip, type Track } from '@genvr/film';
+import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle, duckGain, filmSettings, fillView, frameView, type FrameView, fadeGain, filmLength, particlesAt, type ParticleKind, drawnProgress, drawnShapes, isDrawnEffect, paintShapes, waveAt, type DrawnEffect, fromSeconds, missingAssets, IDENTITY_TRANSFORM, previousClip, resolveAt, toSeconds, transitionWindow, type CaptionClip, type EffectClip, type TransitionSpec, type FilmProject, type Media, type MediaClip, type Track } from '@genvr/film';
 import { compositorFor, sourceSize, type FilmCompositor, type FrameSource, type Layer, type MediaLayer } from './compositor';
 import { drawTitle } from './titles-draw';
 import { drawScreen, screenViewAt, type ScreenView } from './screen-draw';
@@ -99,6 +99,8 @@ export type PlanLayer = MediaPlan
   | { kind: 'title'; clip: CaptionClip; progress: number }
   /** Seeded particles (FILM-03a) on an effect track, drawn over everything below. */
   | { kind: 'particles'; clip: EffectClip; local: number }
+  /** A drawn action effect (FILM-13): plays once over the length of its clip. */
+  | { kind: 'drawn'; clip: EffectClip; progress: number }
   | { kind: 'transition'; clip: MediaClip; spec: TransitionSpec; progress: number; a: MediaPlan; b: MediaPlan };
 export function layersAt(project: FilmProject, at: number): PlanLayer[] {
   const out: PlanLayer[] = [], film = fromSeconds(at);
@@ -129,6 +131,7 @@ export function layersAt(project: FilmProject, at: number): PlanLayer[] {
     const clip = track.clips.find((c) => toSeconds(c.start) <= at && toSeconds(c.start + c.duration) > at);
     if (!clip) continue;
     if (clip.type === 'media' && track.kind === 'picture') { const p = plan(clip); if (p) out.push(p); }
+    else if (clip.type === 'effect' && isDrawnEffect(clip.effect)) out.push({ kind: 'drawn', clip: resolveAt(clip, film), progress: drawnProgress(clip.effect, at - toSeconds(clip.start), toSeconds(clip.duration)) });
     else if (clip.type === 'effect') out.push({ kind: clip.effect === 'particles' ? 'particles' : 'adjust', clip: resolveAt(clip, film), local: at - toSeconds(clip.start) });
     else if (clip.type === 'caption' && clip.title) out.push({ kind: 'title', clip: resolveAt(clip, film), progress: (film - clip.start) / clip.duration });
   }
@@ -337,6 +340,16 @@ async function picture(compositor: FilmCompositor | null, layers: PlanLayer[], v
       const canvas = canvasFor(`fx:${l.clip.id}`), p = l.clip.params;
       drawParticles(canvas, particlesAt(String(p.kind) as ParticleKind, Number(p.seed), Math.round(Number(p.count)), l.local, Number(p.speed), Number(p.size)));
       return [{ kind: 'title', clip: l.clip, canvas }];
+    }
+    if (l.kind === 'drawn') {
+      const canvas = canvasFor(`fx:${l.clip.id}`), ctx = canvas.getContext('2d'), p = l.clip.params;
+      if (!ctx) return [];
+      ctx.clearRect(0, 0, size.width, size.height);
+      paintShapes(ctx, drawnShapes(l.clip.effect as DrawnEffect, p, l.progress, size.width / size.height), size.height);
+      const ring: Layer = { kind: 'title', clip: l.clip, canvas };
+      if (l.clip.effect !== 'impact_wave' || Number(p.bend) === 0) return [ring];
+      // The picture below bends along the same ring.
+      return [{ kind: 'adjust', clip: { ...l.clip, effect: 'shockwave', params: { x: p.x!, y: p.y!, flat: p.flat!, soft: 1, ...waveAt(p, l.progress) } } }, ring];
     }
     if (l.kind === 'media') { const m = media(l); return m ? [m] : []; }
     if (l.kind === 'transition') { const a = media(l.a), b = media(l.b); return a && b ? [{ kind: 'transition', clip: l.clip, spec: l.spec, progress: l.progress, a, b }] : []; }

@@ -7,7 +7,9 @@ export type EffectParam =
   | { type: 'number'; label: string; min: number; max: number; step: number; default: number }
   | { type: 'color'; label: string; default: string }
   | { type: 'choice'; label: string; options: readonly string[]; default: string };
-export interface EffectInfo { label: string; params: Record<string, EffectParam> }
+export interface EffectInfo { label: string; params: Record<string, EffectParam>;
+  /** Length of a new layer when none is given (3 s without it). */ seconds?: number;
+  /** false: only by command for now, not in the editor menus. */ menu?: boolean }
 
 export const EFFECTS = {
   blur: { label: 'Blur', params: { radius: { type: 'number', label: 'Radius (px)', min: 0, max: 40, step: 0.5, default: 6 } } },
@@ -56,6 +58,49 @@ export const EFFECTS = {
     size: { type: 'number', label: 'Size', min: 0.2, max: 4, step: 0.05, default: 1 },
     seed: { type: 'number', label: 'Seed', min: 0, max: 9999, step: 1, default: 1 },
   } },
+  // Drawn action effects (FILM-13): play once over the length of their layer. `seconds` is that length by default.
+  slash: { label: 'Sword slash', seconds: 0.4, menu: false, params: {
+    x: { type: 'number', label: 'Centre X', min: 0, max: 1, step: 0.01, default: 0.5 },
+    y: { type: 'number', label: 'Centre Y', min: 0, max: 1, step: 0.01, default: 0.5 },
+    angle: { type: 'number', label: 'Direction (degrees)', min: -180, max: 360, step: 1, default: 25 },
+    length: { type: 'number', label: 'Length', min: 0.1, max: 3, step: 0.01, default: 1 },
+    width: { type: 'number', label: 'Width', min: 0.01, max: 0.6, step: 0.01, default: 0.14 },
+    curve: { type: 'number', label: 'Curve', min: -1, max: 1, step: 0.01, default: 0.45 },
+    color: { type: 'color', label: 'Colour', default: '#4fc3ff' },
+    seed: { type: 'number', label: 'Seed', min: 0, max: 9999, step: 1, default: 1 },
+  } },
+  sparks: { label: 'Sparks', seconds: 0.6, menu: false, params: {
+    x: { type: 'number', label: 'Centre X', min: 0, max: 1, step: 0.01, default: 0.5 },
+    y: { type: 'number', label: 'Centre Y', min: 0, max: 1, step: 0.01, default: 0.5 },
+    angle: { type: 'number', label: 'Direction (degrees)', min: -180, max: 360, step: 1, default: 270 },
+    spread: { type: 'number', label: 'Opening (degrees)', min: 0, max: 360, step: 1, default: 360 },
+    reach: { type: 'number', label: 'Reach', min: 0.05, max: 2, step: 0.01, default: 0.45 },
+    count: { type: 'number', label: 'Count', min: 1, max: 300, step: 1, default: 46 },
+    size: { type: 'number', label: 'Size', min: 0.2, max: 4, step: 0.05, default: 1 },
+    gravity: { type: 'number', label: 'Fall', min: 0, max: 3, step: 0.05, default: 0.8 },
+    color: { type: 'color', label: 'Colour', default: '#ff9a2e' },
+    seed: { type: 'number', label: 'Seed', min: 0, max: 9999, step: 1, default: 1 },
+  } },
+  dust: { label: 'Dust', seconds: 0.9, menu: false, params: {
+    x: { type: 'number', label: 'Centre X', min: 0, max: 1, step: 0.01, default: 0.5 },
+    y: { type: 'number', label: 'Centre Y', min: 0, max: 1, step: 0.01, default: 0.8 },
+    angle: { type: 'number', label: 'Direction (degrees)', min: -180, max: 360, step: 1, default: 270 },
+    spread: { type: 'number', label: 'Opening (degrees)', min: 0, max: 360, step: 1, default: 190 },
+    reach: { type: 'number', label: 'Reach', min: 0.02, max: 2, step: 0.01, default: 0.32 },
+    count: { type: 'number', label: 'Count', min: 1, max: 60, step: 1, default: 16 },
+    size: { type: 'number', label: 'Size', min: 0.2, max: 4, step: 0.05, default: 1 },
+    color: { type: 'color', label: 'Colour', default: '#d8c6a6' },
+    seed: { type: 'number', label: 'Seed', min: 0, max: 9999, step: 1, default: 1 },
+  } },
+  impact_wave: { label: 'Impact wave', seconds: 0.5, menu: false, params: {
+    x: { type: 'number', label: 'Centre X', min: 0, max: 1, step: 0.01, default: 0.5 },
+    y: { type: 'number', label: 'Centre Y', min: 0, max: 1, step: 0.01, default: 0.5 },
+    size: { type: 'number', label: 'Size', min: 0.05, max: 2, step: 0.01, default: 0.6 },
+    flat: { type: 'number', label: 'Height of the ring (1 = round, small = on the floor)', min: 0.1, max: 1, step: 0.01, default: 1 },
+    bend: { type: 'number', label: 'Bend the picture', min: 0, max: 2, step: 0.01, default: 0.45 },
+    color: { type: 'color', label: 'Colour', default: '#bfe6ff' },
+    seed: { type: 'number', label: 'Seed', min: 0, max: 9999, step: 1, default: 1 },
+  } },
   vignette: { label: 'Vignette', params: {
     amount: { type: 'number', label: 'Amount', min: 0, max: 1, step: 0.01, default: 0.5 },
     size: { type: 'number', label: 'Size', min: 0.1, max: 1, step: 0.01, default: 0.6 },
@@ -63,6 +108,9 @@ export const EFFECTS = {
 } as const satisfies Record<string, EffectInfo>;
 export type EffectId = keyof typeof EFFECTS;
 export const EFFECT_IDS = Object.keys(EFFECTS) as EffectId[];
+/** The effects the editor menus offer. */
+export const EFFECT_MENU_IDS = EFFECT_IDS.filter((id) => (EFFECTS[id] as EffectInfo).menu !== false);
+export const effectSeconds = (effect: string): number => (isEffect(effect) ? (EFFECTS[effect] as EffectInfo).seconds : undefined) ?? 3;
 export const MAX_CLIP_EFFECTS = 8;
 export type EffectValues = Record<string, number | string | boolean>;
 

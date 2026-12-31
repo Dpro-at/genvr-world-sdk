@@ -10,6 +10,9 @@ const hash = (a: number, b: number) => {
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 };
 
+/** Repeatable numbers 0..1 for one effect: `r(item, use)`. */
+export const seeded = (seed: number, salt: number) => (item: number, use: number): number => hash(seed * 131 + item, salt * 97 + use);
+
 /**
  * Camera shake at `t` seconds: offset in frame fractions and turn in degrees. Three sine layers per axis
  * with seeded phases and frequencies around `frequency`, scaled by amount squared (trauma model).

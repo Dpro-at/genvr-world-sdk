@@ -458,6 +458,8 @@ MCP `studio_action` operation `picture_import` makes a picture shot (board FL4):
 
 With `layer: true` the picture becomes a **layer** instead: it lies above the film as it is and keeps its transparent parts, so a cut-out figure stands on the picture below. `start` (film seconds, default the playhead), `seconds` (0.01–30) and `track` place it; without `track` it takes the lowest free layer track or a new one, so drawings one after another share a track. A layer has the same position, size, rotation, opacity, keys, effects and transitions as any clip, in the preview, frame pictures and exported file. The film command `layer.place` puts the same picture down again. A layer cannot fill a scene.
 
+The film command `adjustment.add` also takes the drawn action effects `slash`, `sparks`, `dust` and `impact_wave`. Each plays once over the length of its layer (0.4, 0.6, 0.9 and 0.5 s by default) and is computed from its settings and `seed`, so the preview, frame pictures and exported file show the same drawing. They are available by command only; the editor menus do not list them.
+
 
 ### Preview6 example and recording
 

@@ -185,4 +185,20 @@ describe('still picture layers', () => {
     expect(upcomingPictures(film.project, 0.5).map((m) => m.id)).toEqual(['wait']);
     expect(upcomingPictures(film.project, 2.5).map((m) => m.id)).toEqual(['hit']);
   });
+  it('plays a drawn action effect once over its layer, also behind a figure', () => {
+    let n = 0;
+    const film = new FilmSession(emptyFilm(), () => `c${++n}`);
+    film.run('media.add', { media: media('a', 4) });
+    expect(film.run('adjustment.add', { effect: 'dust', start: 1, duration: 1 })).toMatchObject({ ok: true });
+    film.run('track.add', { kind: 'picture' });
+    film.run('media.add', { media: { ...media('hero', 1), kind: 'image', cues: [] }, place: 'none' });
+    expect(film.run('layer.place', { media: 'hero', start: 1, duration: 1 })).toMatchObject({ ok: true });
+    const kinds = () => layersAt(film.project, 1.5).map((l) => l.kind === 'media' ? l.media.id : l.kind);
+    expect(kinds()).toEqual(['a', 'hero', 'drawn']);
+    const dust = film.project.tracks.find((t) => t.kind === 'effect')!.id, hero = film.project.tracks.findIndex((t) => t.clips.some((c) => c.type === 'media' && c.media === 'hero'));
+    expect(film.run('track.move', { track: dust, index: hero })).toMatchObject({ ok: true });
+    expect(kinds()).toEqual(['a', 'drawn', 'hero']);
+    const at = (t: number) => layersAt(film.project, t).flatMap((l) => l.kind === 'drawn' ? [l.progress] : []);
+    expect(at(1.1)[0]).toBeLessThan(at(1.9)[0]!); expect(at(2.01)).toEqual([]);
+  });
 });

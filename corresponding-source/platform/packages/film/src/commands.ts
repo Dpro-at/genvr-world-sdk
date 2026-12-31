@@ -5,7 +5,7 @@ import { History } from './history.js';
 import { languageStatus } from './cast.js';
 import { filmLength } from './invariants.js';
 import { CAST_LIMITS, CastGroup, GROUP_ACTS, GROUP_LIMITS, GroupFields, DirectorRun, DirectorStep, Episode, REVIEW_LIMITS, Suggestion, SuggestionKind, VoiceTake, CastMember, CastVoice, DEFAULT_SCENE_SOUND, DEFAULT_SUBTITLE_STYLE, NamedSpot, Framing, PlannedShot, SCENE_LIMITS, Scene, SceneSound, ShotLink, FilmSettings, LIMITS, ScriptLine, LanguageTag, Media, SceneCue, SubtitleStyle, TrackKind, filmSettings, FilmProject } from './model.js';
-import { BLEND_MODES, EFFECTS, EFFECT_IDS, LOOKS, isEffect, type EffectId } from './effects.js';
+import { BLEND_MODES, EFFECTS, EFFECT_IDS, LOOKS, effectSeconds, isEffect, type EffectId } from './effects.js';
 import { EASE_PRESETS } from './animate.js';
 import { SELECTOR_SHAPES, TITLE_PRESET_IDS } from './titles.js';
 import { TRANSITIONS, TRANSITION_KINDS, type TransitionKind } from './transitions.js';
@@ -361,8 +361,8 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     id: 'adjustment.add', label: 'Add adjustment layer', group: 'Clip', journal: true,
-    args: z.object({ effect: effectId, params: effectArgs.optional(), start: seconds.optional(), duration: seconds.default(3), track: clipId.optional() }).strict(),
-    run: (d, a, x) => edit.addAdjustment(d, { effect: a.effect, start: a.start === undefined ? x.state.playhead : at(d, a.start), duration: at(d, a.duration),
+    args: z.object({ effect: effectId, params: effectArgs.optional(), start: seconds.optional(), duration: seconds.optional(), track: clipId.optional() }).strict(),
+    run: (d, a, x) => edit.addAdjustment(d, { effect: a.effect, start: a.start === undefined ? x.state.playhead : at(d, a.start), duration: at(d, a.duration ?? effectSeconds(a.effect)),
       ...(a.params ? { params: a.params } : {}), ...(a.track ? { track: a.track } : {}) }, x),
   },
   {

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Eye, EyeOff, Layers, Move, Sparkles, Trash2 } from 'lucide-react';
-import { BLEND_MODES, EFFECTS, EFFECT_IDS, IDENTITY_TRANSFORM, isEffect, type EffectClip, type EffectParam, type EffectValues, type MediaClip } from '@genvr/film';
+import { BLEND_MODES, EFFECTS, EFFECT_MENU_IDS, IDENTITY_TRANSFORM, isEffect, type EffectClip, type EffectParam, type EffectValues, type MediaClip } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { AnimatedSlider, GraphPanel, PositionControls } from './keyframes';
 
@@ -82,7 +82,7 @@ export function LayerControls({ filming, clip, locked }: { filming: StudioFilmin
       </div>)}
       <select aria-label="Add effect" data-film-id="film.clip.effects.add" className={select} value={adding}
         onChange={(e) => { const effect = e.target.value; setAdding(''); if (effect) studio.run('effect.add', { clip: clip.id, effect }); }}>
-        <option value="">Add effect…</option>{EFFECT_IDS.filter((id) => id !== 'particles').map((id) => <option key={id} value={id}>{EFFECTS[id].label}</option>)}
+        <option value="">Add effect…</option>{EFFECT_MENU_IDS.filter((id) => id !== 'particles').map((id) => <option key={id} value={id}>{EFFECTS[id].label}</option>)}
       </select>
     </fieldset>
     <fieldset disabled={off} className="space-y-2 rounded-lg border border-ink/10 p-3">
@@ -98,6 +98,6 @@ export function AdjustmentMenu({ filming }: { filming: StudioFilming }) {
   return <select aria-label="Add adjustment layer" data-film-id="film.adjustment.add" value="" disabled={studio.rendering || filming.busy}
     className="rounded-md border border-ink/10 bg-paper px-2 py-1.5 text-xs font-semibold"
     onChange={(e) => { if (e.target.value) studio.run('adjustment.add', { effect: e.target.value }); }}>
-    <option value="">Adjustment…</option>{EFFECT_IDS.map((id) => <option key={id} value={id}>{EFFECTS[id].label}</option>)}
+    <option value="">Adjustment…</option>{EFFECT_MENU_IDS.map((id) => <option key={id} value={id}>{EFFECTS[id].label}</option>)}
   </select>;
 }

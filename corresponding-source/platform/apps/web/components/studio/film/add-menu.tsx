@@ -1,7 +1,7 @@
 'use client';
 
 import { Captions, Download, Film, Plus, Sparkles, Type } from 'lucide-react';
-import { EFFECTS, EFFECT_IDS, TEMPLATES, filmSettings, subtitleLines, toSrt } from '@genvr/film';
+import { EFFECTS, EFFECT_MENU_IDS, TEMPLATES, filmSettings, subtitleLines, toSrt } from '@genvr/film';
 import type { StudioFilming } from '../../../lib/use-studio-filming';
 import { useState } from 'react';
 import { ToolbarMenu } from '../toolbar-menu';
@@ -20,7 +20,7 @@ export function AddMenu({ filming }: { filming: StudioFilming }) {
     <p className={head}>Title</p>
     {(Object.keys(TEMPLATES) as (keyof typeof TEMPLATES)[]).map((id) => <button key={id} type="button" className={item} disabled={off} data-film-id={`film.title.add.${id}`} onClick={() => title(id)}><Type className="size-3.5" />{TEMPLATES[id].label}</button>)}
     <p className={head}>Effect over the film</p>
-    <div className="grid grid-cols-2 gap-0.5">{EFFECT_IDS.map((id) => <button key={id} type="button" className={item} disabled={off} data-film-id={`film.adjustment.add.${id}`} onClick={() => studio.run('adjustment.add', { effect: id })}><Sparkles className="size-3.5" />{EFFECTS[id].label}</button>)}</div>
+    <div className="grid grid-cols-2 gap-0.5">{EFFECT_MENU_IDS.map((id) => <button key={id} type="button" className={item} disabled={off} data-film-id={`film.adjustment.add.${id}`} onClick={() => studio.run('adjustment.add', { effect: id })}><Sparkles className="size-3.5" />{EFFECTS[id].label}</button>)}</div>
   </ToolbarMenu>;
 }
 

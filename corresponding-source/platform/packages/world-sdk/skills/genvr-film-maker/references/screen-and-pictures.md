@@ -38,6 +38,26 @@ background, a logo, or a sign in front of the picture. It needs a host whose `pi
 - Move only the layer that acts: `clip.transform`, keys, `shake` and `blur` on the figure leave the background sharp and still.
 - A layer cannot fill a planned shot. Look at one frame per layer before you go on.
 
+## Action effects
+
+Four drawn effects play once over the length of their layer. Add them with `adjustment.add` (`effect`, `start`, `params`,
+optional `duration` and `track`). Check `{kind:"commands"}` first: an older Studio does not list them.
+
+| `effect` | Length | Main settings |
+|---|---|---|
+| `slash` | 0.4 s | `x`, `y` (middle of the cut), `angle`, `length`, `width`, `curve` (its sign turns the bow over), `color` |
+| `sparks` | 0.6 s | `x`, `y`, `angle` and `spread` (360 = all around), `reach`, `count`, `size`, `gravity`, `color` |
+| `dust` | 0.9 s | `x`, `y` (the ground point), `angle` (270 = up), `spread`, `reach`, `count`, `size`, `color` |
+| `impact_wave` | 0.5 s | `x`, `y`, `size`, `flat` (1 = round, 0.3 = lying on the floor), `bend` (bends the picture), `color` |
+
+- `x` and `y` run from 0 to 1 from the top left corner. Angles turn clockwise: 0 is right, 90 is down. Lengths are parts of the frame height.
+- Start sparks, dust and the wave on the contact frame, never before it. The slash starts with the swing.
+- An effect lies above everything. To put dust or a wave behind a figure, give it its own effect track (`track.add`, then
+  `track.move`) between the background and the figure layers.
+- Keep `bend` low, or the point away from faces: the wave bends whatever it crosses.
+- Change `seed` when the same effect comes twice, or both look alike. Place drawings and effects on whole film frames.
+- Add `shake` for 0.2 to 0.35 s on the same frame for a heavy hit. Look at three frames of each effect: early, middle and late.
+
 ## Screen films
 
 Only the owner can record the screen. The browser asks them which screen or window to share, and you never see that

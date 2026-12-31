@@ -2,7 +2,8 @@ import { LIMITS, TRACK_HOLDS, newTrack, trackPrefix, type CaptionClip, type Clip
   type Media, type MediaClip, type SceneCue, type Track, type TrackKind } from './model.js';
 import { assertValid, filmLength, mediaEnd } from './invariants.js';
 import { IDENTITY_TRANSFORM, type Transform } from './model.js';
-import { LOOKS, MAX_CLIP_EFFECTS, effectParams, type BlendMode, type EffectValues } from './effects.js';
+import { EFFECTS, LOOKS, MAX_CLIP_EFFECTS, effectParams, isEffect, type BlendMode, type EffectValues } from './effects.js';
+import { isDrawnEffect } from './fight-fx.js';
 import { presetSides, type EasePreset, type Key, type KeyValue, type Side } from './animate.js';
 import { keyTime, property, setStaticValue, valueAt } from './properties.js';
 import { DEFAULT_TITLE, TEMPLATES, presetAnimator, type Animator, type TemplateId, type TitleStyle } from './titles.js';
@@ -562,7 +563,7 @@ export function setBlend(project: FilmProject, args: { clip: string; mode: Blend
 }
 export function addEffect(project: FilmProject, args: { clip: string; effect: string; params?: EffectValues }, ctx: EditContext): string {
   const clip = mediaClip(project, args.clip);
-  if (args.effect === 'particles') refuse('Particles cover the whole frame: add them as an adjustment layer (adjustment.add).');
+  if (args.effect === 'particles' || isDrawnEffect(args.effect)) refuse(`${isEffect(args.effect) ? EFFECTS[args.effect].label : args.effect} cannot lie on a clip: add it as an adjustment layer (adjustment.add).`);
   if ((clip.effects?.length ?? 0) >= MAX_CLIP_EFFECTS) refuse(`A clip holds at most ${MAX_CLIP_EFFECTS} effects.`);
   const effect = { id: ctx.id(), effect: args.effect, params: checked(args.effect, args.params), enabled: true };
   clip.effects = [...(clip.effects ?? []), effect];

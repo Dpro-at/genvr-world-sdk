@@ -13,6 +13,7 @@ export * from './titles.js';
 export * from './transitions.js';
 export * from './sound.js';
 export * from './scene-fx.js';
+export * from './fight-fx.js';
 export * from './subtitles.js';
 export * from './export.js';
 export * from './cast.js';
