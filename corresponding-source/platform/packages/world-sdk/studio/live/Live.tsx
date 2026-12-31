@@ -65,7 +65,7 @@ type Props = {
    askLook?:(v:{id:string;name:string;kit:string;world:string;ink:string})=>void;
         register?: (execute: ((operation: unknown) => Promise<unknown>) | null) => void;
         obsControl?: boolean;
-        obs?: (action: `program:${'Starting'|'Live'|'Guest'|'Break'|'Ending'}` | 'status' | 'ask_apply' | 'ask_remove' | 'cover') => Promise<unknown>;
+        obs?: (action: `program:${'Starting'|'Live'|'Guest'|'Break'|'Ending'}` | `show:${string}` | 'status' | 'ask_apply' | 'ask_remove' | 'cover') => Promise<unknown>;
       }
     | undefined;
   beforeClose?: { current: () => Promise<boolean> };
@@ -236,6 +236,10 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
       if (!integration?.obs || op.scene === 'Game' || op.scene === 'Host') throw Error('Unavailable program scene.');
       if (op.scene === 'Privacy') return integration.obs('cover');
       return integration.obs(`program:${op.scene}`);
+    }
+    if (op.kind === 'live_show') {
+      if (!integration?.obs) throw Error('OBS host unavailable');
+      return integration.obs(`show:${op.screens.join(',')}`);
     }
     if (op.kind === 'live_obs') {
       if (!integration?.obs) throw Error('OBS host unavailable');

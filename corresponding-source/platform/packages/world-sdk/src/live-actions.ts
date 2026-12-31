@@ -43,6 +43,7 @@ export const LiveOperation = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('live_chat'), text: z.string().trim().min(1).max(70) }),
   z.strictObject({ kind: z.literal('live_check') }),
   z.strictObject({ kind: z.literal('live_view') }),
+  z.strictObject({ kind: z.literal('live_show'), screens: z.array(z.number().int().min(1).max(6)).min(1).max(2) }),
   z.strictObject({ kind: z.literal('live_obs'), action: z.enum(['status', 'ask_apply', 'ask_remove', 'cover']) }),
   z.strictObject({
     kind: z.literal('live_style'),

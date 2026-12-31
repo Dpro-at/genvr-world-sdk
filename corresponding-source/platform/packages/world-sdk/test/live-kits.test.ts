@@ -95,6 +95,9 @@ test('source, platform and OBS operations reject arbitrary inputs', () => {
   for (const operation of [
     { kind: 'live_obs', action: 'start' },
     { kind: 'live_obs', action: 'unmute' },
+    { kind: 'live_show', screens: [] },
+    { kind: 'live_show', screens: [1, 2, 3] },
+    { kind: 'live_show', screens: ['Second screen'] },
     { kind: 'live_source', slot: 'camera', picture: 'file:' },
     { kind: 'live_platforms', platforms: { custom: 'somewhere' } },
   ])

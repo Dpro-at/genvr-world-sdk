@@ -16,7 +16,7 @@ export interface StudioOptions {
    askLook?:(v:{id:string;name:string;kit:string;world:string;ink:string})=>void;
    change:(info:{id:string;name:string;kit:string;saved:boolean})=>void;
    obsControl?:boolean;
-   obs?:(action:`program:${'Starting'|'Live'|'Guest'|'Break'|'Ending'}`|'status'|'ask_apply'|'ask_remove'|'cover')=>Promise<unknown>;
+   obs?:(action:`program:${'Starting'|'Live'|'Guest'|'Break'|'Ending'}`|`show:${string}`|'status'|'ask_apply'|'ask_remove'|'cover')=>Promise<unknown>;
    register?:(execute:((operation:unknown)=>Promise<unknown>)|null)=>void;
   };
   liveStorage?: {
