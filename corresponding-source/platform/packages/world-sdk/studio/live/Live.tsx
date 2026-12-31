@@ -60,7 +60,8 @@ type Props = {
   integration?:
     | {
         change: (info: { id: string; name: string; kit: string; saved: boolean }) => void;
-        askLook?:(v:{id:string;name:string;kit:string;world:string;ink:string})=>void;
+        locale?: "ar"|"en";
+   askLook?:(v:{id:string;name:string;kit:string;world:string;ink:string})=>void;
         register?: (execute: ((operation: unknown) => Promise<unknown>) | null) => void;
         obs?: (action: 'status' | 'ask_apply' | 'ask_remove' | 'cover') => Promise<unknown>;
       }
@@ -74,6 +75,7 @@ type Props = {
   leave: (target: 'games' | 'films') => void;
 };
 export function Live({ direct, home, integration, beforeClose, embedded, host, bridge, leave, importProject, lab }: Props) {
+  const ui=integration?.locale||'en';
   const [platforms, updatePlatforms] = useState<Names>({});
   const manual = useRef(false);
   const [missing, setMissing] = useState(false);
@@ -82,7 +84,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
   const [catalog, setCatalog] = useState<Card[]>([]),
     [problem, setProblem] = useState(false),
     [retry, setRetry] = useState(0);
-  const [lang, setLang] = useState<Format['lang']>(navigator.language.startsWith('ar') ? 'ar' : 'en'),
+  const [lang, setLang] = useState<Format['lang']>(integration?.locale||(navigator.language.startsWith('ar') ? 'ar' : 'en')),
     [mode, setMode] = useState<Format['mode']>('wide');
   const [group, setGroup] = useState('All kits'),
     [query, setQuery] = useState(''),
@@ -382,7 +384,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
   if (selected)
     return (
       <Editor
-        looks={templates} loadTemplate={loadTemplate} saveLook={saveLook}
+        ui={ui} looks={templates} loadTemplate={loadTemplate} saveLook={saveLook}
         hosted={!!integration}
         canSave={!!store}
         beforeClose={beforeClose}
@@ -418,7 +420,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
     );
   return (
     <div className="liveDesk" onKeyDown={navigate}>
-      {making&&<Looks catalog={catalog} looks={templates} mode={mode} lang={lang} close={()=>make(false)} submit={async(v,a)=>{await gameLook(v,a==='ask')}}/>}
+      {making&&<Looks ui={ui} catalog={catalog} looks={templates} mode={mode} lang={lang} close={()=>make(false)} submit={async(v,a)=>{await gameLook(v,a==='ask')}}/>}
       <header>
         {integration ? (
           <button onClick={home}>
@@ -489,7 +491,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
                   }}
                 >
                   <Icon />
-                  {name}
+                  {ui==='ar'&&name==='My looks'?'ستايلاتي':name}
                   {name==='My looks'&&<small>{templates.length}</small>}{name === 'All kits' && <small>{catalog.length}</small>}
                 </button>
               </div>
@@ -581,7 +583,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
               {group === 'All kits' && !query && (
                 <button disabled={!integration} onClick={()=>make(true)} className="ld-new">
                   <SquarePlus />
-                  Create your own{!integration&&<small>Later</small>}
+                  {ui==='ar'?'اصنع ستايلك':'Create your own'}{!integration&&<small>Later</small>}
                 </button>
               )}
               {results.map((k: Card & { doc?: Saved }) => {

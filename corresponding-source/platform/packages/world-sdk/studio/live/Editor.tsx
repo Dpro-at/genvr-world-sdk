@@ -122,6 +122,7 @@ type Props = {
   connected: boolean;
   kit: Card;
   catalog: Card[];
+  ui:Format["lang"];
   looks:Template[];
   loadTemplate:(id:string)=>Promise<{kit:string;design:Design}>;
   saveLook:(name:string,kit:string,design:Design)=>Promise<unknown>;
@@ -135,7 +136,7 @@ export function Editor({
 
   canSave,
   beforeClose,
-  kit: original, catalog,looks,loadTemplate,saveLook,
+  kit: original, catalog,ui,looks,loadTemplate,saveLook,
   start,
   back,
   name,
@@ -610,13 +611,13 @@ export function Editor({
       }}
       className={'liveDesk ld-editor' + (preview ? ' is-preview' : '')}
     >
-      {changing&&<Looks current={kit.id} mode={mode} lang={lang} catalog={catalog} looks={looks} close={()=>change(false)} submit={async(v,a)=>{
+      {changing&&<Looks ui={ui} current={kit.id} mode={mode} lang={lang} catalog={catalog} looks={looks} close={()=>change(false)} submit={async(v,a)=>{
         if(a==='save')await saveLook(v.name,kit.id,design);else await changeLook(v.kit,v.template)
       }}/>}
       <header>
         <button onClick={leave}>
           <ArrowLeft />
-          {hosted ? 'My work' : 'Kits'}
+          {hosted ? (ui==='ar'?'أعمالي':'My work') : 'Kits'}
         </button>
         {!hosted&&<b>{name}</b>}
         <button onClick={() => move(-1)} disabled={!history.at} aria-label="Undo">
@@ -629,7 +630,7 @@ export function Editor({
           <Play />
           {preview ? 'Close preview' : 'Preview'}
         </button>
-        {hosted&&<button onClick={()=>change(true)}><Palette/>Change look</button>}
+        {hosted&&<button onClick={()=>change(true)}><Palette/>{ui==='ar'?'تغيير الستايل':'Change look'}</button>}
         <small role="status">{canSave ? status : 'This host does not provide saved kit storage.'}</small>
         {status.startsWith('Could not save.') && <> <button onClick={()=>void flush(true)}>Try again</button><button onClick={back}>Leave without saving</button></>}
         <button
