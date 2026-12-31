@@ -115,6 +115,7 @@ const pretty = (s: string) => labels[s] || s.replace(/([a-z])([A-Z0-9])/g, '$1 $
 type Props = {
   beforeClose?: { current: () => Promise<boolean> } | undefined;
   hosted: boolean;
+  obsControl?: boolean;
 
   canSave: boolean;
   run: React.RefObject<((op: LiveOperation) => unknown) | null>;
@@ -132,7 +133,7 @@ type Props = {
   back: () => void;
 };
 export function Editor({
-  hosted,
+  hosted, obsControl,
 
   canSave,
   beforeClose,
@@ -615,12 +616,12 @@ export function Editor({
       {changing&&<Looks ui={ui} current={kit.id} mode={mode} lang={lang} catalog={catalog} looks={looks} close={()=>change(false)} submit={async(v,a)=>{
         if(a==='save')await saveLook(v.name,kit.id,design);else await changeLook(v.kit,v.template)
       }}/>}
-      <header>
+      <header className={hosted&&obsControl?'ld-obs-slot':undefined}>
         <button onClick={leave}>
           <ArrowLeft />
           {hosted ? (ui==='ar'?'أعمالي':'My work') : 'Kits'}
         </button>
-        {!hosted&&<b>{name}</b>}
+        <b dir="auto" title={name}>{name}</b>
         <button onClick={() => move(-1)} disabled={!history.at} aria-label="Undo">
           <Undo2 />
         </button>
