@@ -1015,7 +1015,7 @@ function demo(b){
  node.style.background='var(--surface)'
  const photo=window.prefs?.[slot===1?'camera':slot===2?'guest':'program']
  if(photo&&(slot||['game','screen','field'].includes(n))){
- const image=new Image();image.src=photo;image.style.cssText='width:100%;height:100%;object-fit:cover';node.replaceChildren(image);return
+ const image=new Image();image.src=photo;image.style.cssText='display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover';node.replaceChildren(image);return
  }
  if(videos[slot]&&(slot||['game','screen','field'].includes(n))){
  node.replaceChildren(videos[slot]);if(!paused)videos[slot].play().catch(()=>{});return
@@ -1228,6 +1228,13 @@ function demo(b){
  camera=!next.hideCamera;tick=!next.hideTicker;shape=next.shape||'Auto'
  for(const key of ['chat','goal'])if(next.hidden.includes(key))hidden.add(key);else hidden.delete(key)
  if(scene!==next.scene)change(next.scene);else redraw()
+ if(!next.ink){
+  const titleNode=stage.querySelector('[data-part=title]')||boxes.live
+  if(titleNode){
+   const parts=getComputedStyle(titleNode.querySelector('strong,b')||titleNode).color.match(/\d+/g)
+   if(parts)notify('ink',{value:'#'+parts.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join('')})
+  }
+ }
  }
  seconds=['fitness','lofi','debate'].includes(id)?parseInt(b.values[0])*(id==='lofi'?60:1):0
  redraw(true)
@@ -1239,7 +1246,7 @@ function demo(b){
  if(scene!=='Live')return
  if(['fitness','lofi','debate'].includes(id)&&seconds>0){seconds--;fill('metric')}
  if((id==='cooking'||id==='speedrun')&&feature){seconds++;fill('metric')}
- if(auto&&elapsed%4===0){
+ if(!window.format65.broadcast&&auto&&elapsed%4===0){
  const k=step++%6
  if(k===0){if(b.action)feature=!feature;cue((idx+1)%3)}
  if(k===1)message('Follow')
@@ -1378,6 +1385,7 @@ addEventListener('message',e=>{
  Object.assign(atlas[id],{ar:a.names.ar,colors:a.colors,style:a.style,labels:a.labels,dir:a.direction,head:a.head,wide:a.layouts.wide,tall:a.layouts.tall})
  if(a.imprint)imprints[id]=a.imprint
  if(a.slate)identity[id]=a.slate
+ if(m.broadcast===true)document.body.classList.add("broadcast")
  window.format65=m;show();notify('ready',{id});return
  }
  if(!active65)return
