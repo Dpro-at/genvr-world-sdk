@@ -1,5 +1,5 @@
 import {Looks,type Template} from './Looks';
-import {Palette} from 'lucide-react';
+import { Pick, languages, type Pickable } from './Pick';
 import { Platforms } from './Platforms';
 import type { Names } from '../../src/live-platforms';
 import type { LiveOperation } from '../../src/live-actions.js';
@@ -44,6 +44,16 @@ import {
   SlidersHorizontal,
   UserRound,
   Keyboard,
+  Palette,
+  Smartphone,
+  Circle,
+  RectangleHorizontal,
+  RectangleVertical,
+  TextAlignCenter,
+  TextAlignEnd,
+  TextAlignStart,
+  List,
+  Quote,
 } from 'lucide-react';
 import { Stage, asData, asset, type Card, type Format, type Manifest, type Send } from './Stage';
 
@@ -60,6 +70,37 @@ const parts = {
   clock: Clock,
   goal: Target,
 };
+const layouts: Pickable[] = [
+  { value: 'wide', name: 'Wide · 16:9', icon: <Monitor /> },
+  { value: 'tall', name: 'Tall · 9:16', icon: <Smartphone /> },
+];
+const shapes: Pickable[] = [
+  { value: 'Auto', name: 'Auto', icon: <Sparkles /> },
+  { value: 'Round', name: 'Round', icon: <Circle /> },
+  { value: 'Portrait', name: 'Portrait', icon: <RectangleVertical /> },
+  { value: 'Wide', name: 'Wide', icon: <RectangleHorizontal /> },
+];
+const alignments: Pickable[] = [
+  { value: 'center', name: 'Centre', icon: <TextAlignCenter /> },
+  { value: 'start', name: 'Start', icon: <TextAlignStart /> },
+  { value: 'end', name: 'End', icon: <TextAlignEnd /> },
+];
+const wordings = {
+  ...scenes,
+  ...parts,
+  live: Radio,
+  host: UserRound,
+  Follow: UserPlus,
+  Subscribe: Heart,
+  Tip: Gift,
+  Question: MessageCircleQuestion,
+  pollTitle: ChartColumn,
+  quote: Quote,
+};
+function wordingIcon(key: string) {
+  const Icon = wordings[key.replace(/Note$/, '') as keyof typeof wordings] ?? (/\d$/.test(key) ? List : Type);
+  return <Icon />;
+}
 export type Design = Format & {
   template?: boolean;
   lookId?: string;
@@ -302,17 +343,11 @@ export function Editor({
     <>
       <label>
         Layout
-        <select value={mode} onChange={(e) => edit({ mode: e.target.value as Format['mode'] })}>
-          <option value="wide">Wide · 16:9</option>
-          <option value="tall">Tall · 9:16</option>
-        </select>
+        <Pick label="Layout" value={mode} options={layouts} onPick={(v) => edit({ mode: v as Format['mode'] })} />
       </label>
       <label>
         Language
-        <select value={lang} onChange={(e) => edit({ lang: e.target.value as Format['lang'] })}>
-          <option value="en">English</option>
-          <option value="ar">العربية</option>
-        </select>
+        <Pick label="Language" value={lang} options={languages} onPick={(v) => edit({ lang: v as Format['lang'] })} />
       </label>
     </>
   );
@@ -402,11 +437,7 @@ export function Editor({
         <>
           <label>
             Shape
-            <select value={design.shape} onChange={(e) => edit({ shape: e.target.value })}>
-              {['Auto', 'Round', 'Portrait', 'Wide'].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            <Pick label="Shape" value={design.shape} options={shapes} onPick={(v) => edit({ shape: v })} />
           </label>
           <button onClick={() => edit({ hideCamera: !design.hideCamera })}>
             <Eye />
@@ -421,13 +452,12 @@ export function Editor({
       {field==='title'&&!visible.includes('title')&&<p>{ui==='ar'?'يظهر العنوان في الشريط المتحرك لهذا الستايل.':'This look shows the title in the ticker.'}</p>}
       <label>
         Text
-        <select value={field} onChange={(e) => setField(e.target.value)}>
-          {Object.keys(manifest.texts).map((k) => (
-            <option key={k} value={k}>
-              {pretty(k)}
-            </option>
-          ))}
-        </select>
+        <Pick
+          label="Text"
+          value={field}
+          options={Object.keys(manifest.texts).map((k) => ({ value: k, name: pretty(k), icon: wordingIcon(k) }))}
+          onPick={setField}
+        />
       </label>
       <input
         className="ld-edit"
@@ -452,11 +482,7 @@ export function Editor({
           </label>
           <label>
             Alignment
-            <select value={design.alignment} onChange={(e) => edit({ alignment: e.target.value })}>
-              <option value="center">Centre</option>
-              <option value="start">Start</option>
-              <option value="end">End</option>
-            </select>
+            <Pick label="Alignment" value={design.alignment} options={alignments} onPick={(v) => edit({ alignment: v })} />
           </label>
           <label>
             Title colour

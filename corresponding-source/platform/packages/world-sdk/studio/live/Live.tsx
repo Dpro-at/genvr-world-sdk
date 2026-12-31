@@ -1,5 +1,6 @@
 import {Looks,type Template,type Choice} from './Looks';
 import { Platforms } from './Platforms';
+import { Pick, languages } from './Pick';
 import type { Names } from '../../src/live-platforms';
 
 import { connectLiveStudio, type LiveStudioOptions } from '../live-studio';
@@ -528,11 +529,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
               </button>
             </div>
             <label>
-              <Languages />
-              <select value={lang} aria-label="Language" onChange={(e) => setLang(e.target.value as Format['lang'])}>
-                <option value="en">English</option>
-                <option value="ar">العربية</option>
-              </select>
+              <Pick label="Language" value={lang} options={languages} onPick={(v) => setLang(v as Format['lang'])} />
             </label>
           </div>
           {integration && (

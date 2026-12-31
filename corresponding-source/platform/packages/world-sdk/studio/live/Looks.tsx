@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { LayoutGrid, Check, Palette, Bookmark, Image as ImageIcon, Globe, Gamepad2, Search, MessageCircle } from 'lucide-react';
+import { LayoutGrid, Check, Palette, Bookmark, Image as ImageIcon, Globe, Gamepad2, Search, MessageCircle, Grid3x3, Sparkles, Mountain, Box } from 'lucide-react';
+import { Pick, type Pickable } from './Pick';
 import { art, asData, type Card, type Format } from './Stage';
+
+const worlds: Pickable[] = [
+  { value: 'voxel', name: 'Voxel', icon: <Grid3x3 /> },
+  { value: 'anime', name: 'Anime', icon: <Sparkles /> },
+  { value: 'realistic', name: 'Realistic', icon: <Mountain /> },
+  { value: 'blocky', name: 'Blocky', icon: <Box /> },
+];
 
 const arabic: Record<string, string> = {
   'Change look': 'تغيير الستايل',
@@ -183,11 +191,7 @@ export function Looks({ ui, current, catalog, looks, mode, lang, close, submit }
               {t('GenVR world')}
             </button>
             {world && (
-              <select aria-label="World" value={world} onChange={(e) => setWorld(e.target.value)}>
-                {['voxel', 'anime', 'realistic', 'blocky'].map((w) => (
-                  <option key={w}>{w}</option>
-                ))}
-              </select>
+              <Pick label="World" value={world} options={worlds} onPick={setWorld} />
             )}
           </div>
           <h4>{t('Colours')}</h4>

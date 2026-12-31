@@ -113,7 +113,7 @@ test('each Live control has a documented operation or a human-only reason', () =
   const doc = readFileSync(new URL('../skills/genvr-live-maker/SKILL.md',import.meta.url),'utf8');
   const kinds = LiveOperation.options.map(x=>x.shape.kind.value);
   for(const [page,list] of Object.entries(table)){
-    const controls=file('../'+page+'.tsx').toString().match(/on(?:Click|Change|Submit)=/g)||[];
+    const controls=file('../'+page+'.tsx').toString().match(/on(?:Click|Change|Submit|Pick)=/g)||[];
     expect(list.split(' '),page).toHaveLength(controls.length);
     for(const action of list.split(' '))if(!['navigation','recovery','file'].includes(action))expect(kinds).toContain('live_'+action);
   }
