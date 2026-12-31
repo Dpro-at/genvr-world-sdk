@@ -68,6 +68,41 @@ const headers = {
         );
       }
     }
+    // On air: chosen pictures show, a real source goes first and examples never show.
+    const dot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const shown = [];
+    for (const [id, scene, design, feeds] of [
+      ['pixel', 'Live', { camera: dot, program: dot }, []],
+      ['pixel', 'Live', { camera: dot, program: dot }, ['camera', 'screen']],
+      ['pixel', 'Live', {}, []],
+      ['podcast', 'Guest', { guest: dot }, ['camera']],
+    ]) {
+      await p.evaluate(
+        (init) =>
+          new Promise((resolve, reject) => {
+            const frame = document.createElement('iframe'),
+              timer = setTimeout(() => reject(Error('on air failed')), 6000);
+            frame.sandbox = 'allow-scripts';
+            const post = (m) => frame.contentWindow.postMessage({ channel: 'live.v4', ...m }, '*');
+            window.onmessage = (e) => {
+              if (e.source !== frame.contentWindow) return;
+              if (e.data.type === 'boot') post({ type: 'init', ...init });
+              if (e.data.type === 'ready') post({ type: 'design', paint: 1, value: init.design });
+              if (e.data.type === 'painted') resolve(clearTimeout(timer));
+            };
+            frame.src = '/live/frame.html';
+            document.body.replaceChildren(frame);
+          }),
+        {
+          outputOnly: true, broadcast: true, mode: 'wide', lang: 'en', scene, feeds,
+          manifest: JSON.parse(read(id + '/manifest.json')),
+          images: { wide: 'data:image/webp;base64,' + read(id + '/wide.webp').toString('base64') },
+          design: { texts: { en: {}, ar: {} }, scene, hidden: ['chat', 'goal'], shape: 'Auto', ...design },
+        },
+      );
+      shown.push(await p.frames().at(-1).evaluate(() => [...document.querySelectorAll('.source49')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.dataset.part + (e.querySelector('img')?.naturalWidth ? '' : ' empty')).sort().join()));
+    }
+    assert.deepEqual(shown, ['camera,screen', '', '', 'guest']);
     assert.deepEqual(errors, []);
     console.log('Isolated wide and tall frames passed under desktop CSP');
   } finally {

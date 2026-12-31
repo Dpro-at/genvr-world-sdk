@@ -1094,7 +1094,10 @@ function demo(b){
  const d=path49(w,h,style,n,shape),path='<path transform="translate('+x+' '+y+')" d="'+d+'"'
  el.style.clipPath='path("'+d+'")'
  const source=['game','field'].includes(n)?'screen':n
- if(!window.format65.broadcast||window.format65.feeds?.includes(source))holes+=path+' fill="black"/>'
+ // On air an example stays away, but a picture, world or avatar the person chose shows wherever OBS has no real source.
+ const chosen=window.format65.broadcast&&!window.format65.feeds?.includes(source)&&!!window.prefs?.[n==='camera'?'camera':n==='guest'?'guest':source==='screen'?'program':'']
+ el.classList.toggle('chosen49',chosen)
+ if(!window.format65.broadcast||chosen||window.format65.feeds?.includes(source))holes+=path+' fill="black"/>'
  lines+=trim65(id,n,x,y,w,h,d)
  if(id==='podcast')lines+=path+' class="ring '+n+'" stroke="#ffe0a2" stroke-width="15" fill="none"/>'
  if(['ramadan','arabic'].includes(id)&&n!=='field')lines+='<g transform="translate('+x+' '+y+') scale(.972 .966) translate('+(w*.014)+' '+(h*.017)+')"><path d="'+d+'" stroke="#ffe098" stroke-width="3" fill="none"/></g>'
@@ -1412,7 +1415,8 @@ addEventListener('message',e=>{
   window.configure(m.value)
   if(window.format65.broadcast&&m.paint){
    const art=m.value.backdrop||window.setImages[window.format65.mode]
-   Promise.all([decodeBroadcastArt(art),document.fonts.ready]).then(afterLayout).then(()=>{
+   const pictures=[...document.querySelectorAll('.chosen49 img')].map(i=>i.complete||new Promise(done=>{i.addEventListener('load',done);i.addEventListener('error',done)}))
+   Promise.all([decodeBroadcastArt(art),document.fonts.ready,...pictures]).then(afterLayout).then(()=>{
      const stage=document.querySelector('.casting')
      if(stage?.offsetWidth&&stage.offsetHeight&&stage.childElementCount)notify('painted',{paint:m.paint})
    }).catch(()=>{})
