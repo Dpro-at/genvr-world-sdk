@@ -2,7 +2,7 @@
 
 import { supportsWorldStarter, defaultPlaySettings, type PlaySettings } from '@genvr/contracts';
 import type { FilmLook } from '@genvr/film';
-import { ArrowLeft, Clapperboard, Gamepad2, Sprout } from 'lucide-react';
+import { ArrowLeft, Clapperboard, Gamepad2, Radio, Sprout } from 'lucide-react';
 import { useState } from 'react';
 import { FilmLookPicker } from './film-look-picker';
 import { NewLessonDialog, type LessonSetup } from './new-lesson-dialog';
@@ -19,13 +19,14 @@ import { WORLD_KIND_CARDS, type WorldKind } from '../lib/world-kinds';
  */
 export interface CreationOptions { style: StyleId; worldKind: WorldKind | 'small'; play: PlaySettings }
 
-export function CreateFlow({ onCreate, onCreateFilm, onImport }: {
+export function CreateFlow({ onCreate, onCreateFilm, onImport, onLive, startInFilms = false }: {
+  onLive?: () => void; startInFilms?: boolean;
   onCreate: (options: CreationOptions) => Promise<void>;
   /** Board FL3: with it the page has a Games | Films switch; Films opens the picked look's example film (empty when none is installed). */
   onCreateFilm?: (look: FilmLook, lesson?: LessonSetup) => Promise<void>;
   onImport: () => void;
 }) {
-  const [making, setMaking] = useState<'games' | 'films'>('games');
+  const [making, setMaking] = useState<'games' | 'films'>(startInFilms ? 'films' : 'games');
   const [busyLook, setBusyLook] = useState<string | null>(null);
   /** Board EL2: an E-Learning look first asks what the lesson is for. */
   const [lessonLook, setLessonLook] = useState<FilmLook | null>(null);
@@ -80,6 +81,7 @@ export function CreateFlow({ onCreate, onCreateFilm, onImport }: {
           {name}
         </button>
       ))}
+      {onLive && <button type="button" role="tab" aria-selected={false} disabled={busy !== null || busyLook !== null} onClick={onLive} className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-ink/70 hover:text-ink"><Radio className="size-4" />Live</button>}
     </div>
   ) : null;
 

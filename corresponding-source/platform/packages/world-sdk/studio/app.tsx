@@ -1,3 +1,4 @@
+import { Live } from './live/Live';
 import { ShareDialog } from './share-dialog';
 import { runAvatarStudio } from '../../../apps/web/lib/avatar-studio';
 import type { StudioSharing } from '../src/studio-sharing';
@@ -724,6 +725,12 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
 }
 
 function App({ options, beforeClose }: { options: MountedOptions; beforeClose: BeforeClose }) {
+  const [place, setPlace] = useState(() => location.hash === '#live' ? 'live' : 'games');
+  useEffect(() => {
+    const sync = () => setPlace(location.hash === '#live' ? 'live' : location.hash === '#films' ? 'films' : 'games');
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
   const [storage] = useState(() => options.storage ?? browserStudioStorage());
   const [project, setProject] = useState<StudioProject | null>(null), [recent, setRecent] = useState<Array<{ id: string; title: string }>>([]);
   // An empty place opens on light squares; the object stays the same while this work is open.
@@ -801,6 +808,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
     // Cancel opens the film without a lesson; the lesson can be planned later in Story.
     return <div className="min-h-dvh bg-paper text-ink"><NewLessonDialog look={lessonLook} startLanguages={lessonFor.film?.languages?.map(l => l.lang) ?? []} busy={planning} error={error} onPlan={setup => void plan(setup)} onCancel={() => void plan()} /></div>;
   }
+  if (!project && place === 'live') return <Live leave={target => { location.hash = target; setPlace(target); }} />;
   return project && shown ? <Editor key={`${project.id}:${project.worlds?.current ?? ''}`} showWorld={setProject} initial={shown} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id || project.kind === 'film' || project.kind === 'series'} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
     openOther={async id => { if (id) { setProject(await storage.read(id)); return; } setProject(await makeLab()); }} /> : options.onHome && (!options.showCreateFlow || options.initialProjectId || options.openLab) ? <div className="min-h-dvh bg-paper text-ink">{error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}</div> : <div className="min-h-dvh bg-paper text-ink">
     <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-ink/10 bg-surface px-4 py-2">
@@ -815,7 +823,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
       catch (error) { setError(message(error)); }
     }} />
     {error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}
-    <CreateFlow onCreate={create} onCreateFilm={createFilm} onImport={() => picker.current?.click()} />
+    <CreateFlow onLive={() => { location.hash = 'live'; setPlace('live'); }} startInFilms={place === 'films'} onCreate={create} onCreateFilm={createFilm} onImport={() => picker.current?.click()} />
   </div>;
 }
 

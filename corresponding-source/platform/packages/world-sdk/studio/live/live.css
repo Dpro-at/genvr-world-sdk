@@ -1,0 +1,37 @@
+.liveDesk{display:flex;flex-direction:column;height:100dvh;color:#171719;background:#f4f4f5;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light}
+.liveDesk :is(header,footer,button,label,.ld-caption,.ld-bar,.ld-switch,.ld-line){display:flex;align-items:center;gap:9px}
+.liveDesk header{min-height:56px;justify-content:space-between;padding:8px 16px;flex-wrap:wrap;border-bottom:1px solid #ddd;background:white}
+.liveDesk header>b{font-size:16px}
+.liveDesk svg{width:17px;height:17px;stroke-width:1.8;flex:none}
+.liveDesk button,.liveDesk label{padding:9px 12px;border-radius:9px;font-weight:600;cursor:pointer;white-space:nowrap;justify-content:center}
+.liveDesk button:is([aria-pressed=true],:hover:not(:disabled)){background:#e8e8ec}
+.liveDesk button:disabled{color:#747478;cursor:default}
+.liveDesk button:focus-visible{outline:2px solid #356eca;outline-offset:2px}
+.liveDesk .ld-switch{background:#ebebed;border-radius:12px;padding:4px;gap:1px}
+.liveDesk .ld-switch button{padding:6px 12px}
+.liveDesk .ld-switch button[aria-pressed=true],.liveDesk label{background:white;box-shadow:0 1px 3px #0001}
+.liveDesk label{border:1px solid #ddd;font-weight:400}
+.liveDesk :is(input,select,textarea){min-width:0;background:white;color:#171719;max-width:100%}
+.liveDesk input[type=search]{width:180px}
+.liveDesk .ld-work{display:flex;min-height:0;flex:1}
+.liveDesk aside{background:white;border-right:1px solid #ddd;padding:14px;width:220px;overflow:auto;flex:none}
+.liveDesk aside button{width:100%;justify-content:flex-start;font-weight:500;margin-bottom:3px}
+.liveDesk aside small,.liveDesk h1{margin-right:auto}
+.liveDesk aside small{margin-left:auto;margin-right:0}
+.liveDesk section{flex:1;min-width:0;overflow:auto;padding:26px 30px}
+.liveDesk .ld-bar{flex-wrap:wrap;margin-bottom:24px}
+.liveDesk h1{font-size:26px;font-weight:700;letter-spacing:-.7px}
+.liveDesk .ld-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:18px}
+.liveDesk .tall{grid-template-columns:repeat(auto-fill,minmax(min(156px,100%),1fr))}
+.liveDesk .ld-card,.liveDesk .ld-new{padding:0;background:white;border-radius:14px;box-shadow:0 0 0 1px #0001;flex-direction:column;overflow:hidden;gap:0;min-width:0}
+.liveDesk .ld-new{border:1px dashed #bbb;gap:10px;min-height:145px}
+.liveDesk .ld-card:hover{outline:2px solid;outline-offset:3px}
+.ld-pic{display:block;width:100%;aspect-ratio:16/9;position:relative}
+.tall .ld-pic{aspect-ratio:9/16}
+.ld-pic img,.ld-pic iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ld-caption{width:100%;padding:13px;justify-content:space-between}
+.ld-caption b{overflow:hidden;text-overflow:ellipsis}
+.liveDesk footer{background:white;padding:6px 15px;border-top:1px solid #ddd;color:#626267;font-size:12px}
+.ld-center{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;height:60vh}
+.liveDesk button.primary:not(:disabled){background:#171719;color:white;justify-content:center}
+@media(max-width:850px){.liveDesk .ld-work{flex-direction:column}.liveDesk aside{width:100%;display:flex;overflow:auto;padding:6px}.liveDesk section{padding:12px}.liveDesk aside button{width:auto}.liveDesk header{padding:5px}.liveDesk .ld-switch button{padding:6px 8px}.liveDesk input[type=search]{width:122px}}
