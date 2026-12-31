@@ -5,6 +5,7 @@ import type { Names } from '../../src/live-platforms';
 import type { LiveOperation } from '../../src/live-actions.js';
 import { useEffect, useRef, useState } from 'react';
 import {
+  Send as SendIcon,
   UserPlus,
   MessageCircleQuestion,
   ChartColumn,
@@ -531,6 +532,12 @@ export function Editor({
     }
     send(cmd);
   }
+  // The desktop frame blocks form submission, so Enter and the button send directly.
+  function say() {
+    if (!chat.trim()) return;
+    channel.current?.({ type: 'chat', value: chat });
+    setChat('');
+  }
   const events = (
     <>
       {['Follow', 'Question', 'Vote A', 'Vote B', 'Goal +10', 'Subscribe', 'Tip', 'Clear'].map((cmd, i) => {
@@ -543,24 +550,22 @@ export function Editor({
           </button>
         );
       })}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (chat.trim()) {
-            channel.current?.({ type: 'chat', value: chat });
-            setChat('');
-          }
-        }}
-      >
+      <div className="ld-form">
         <input
           className="ld-edit"
           placeholder="Local chat"
           maxLength={70}
           value={chat}
           onChange={(e) => setChat(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) say();
+          }}
         />
-        <button>Send</button>
-      </form>
+        <button onClick={say}>
+          <SendIcon />
+          Send
+        </button>
+      </div>
     </>
   );
   useEffect(() => {

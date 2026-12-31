@@ -47,7 +47,7 @@ type Props = Format & {
   close: () => void;
   submit: (v: Choice, action: 'make' | 'ask' | 'save' | 'change') => Promise<void>;
 };
-export function Looks({ ui, current, catalog, looks, mode, lang, close, submit }: Props) {
+export function Looks({ ui, current, catalog, looks, mode, close, submit }: Props) {
   const t = (key: string) => (ui === 'ar' ? arabic[key] || key : key);
   const ref = useRef<HTMLDialogElement>(null),
     file = useRef<HTMLInputElement>(null);
@@ -70,11 +70,11 @@ export function Looks({ ui, current, catalog, looks, mode, lang, close, submit }
       ? looks
       : catalog
           .filter((c) => tab === 'All 65' || c.group === tab)
-          .map((c) => ({ id: c.id, kit: c.id, name: c.names[lang] }))
+          .map((c) => ({ id: c.id, kit: c.id, name: c.names[ui] }))
     : ['voxel', 'pixel', 'fantasy', 'esports'].map((id) => ({
         id,
         kit: id,
-        name: catalog.find((c) => c.id === id)?.names[lang] || id,
+        name: catalog.find((c) => c.id === id)?.names[ui] || id,
       }));
   async function go(action: Parameters<Props['submit']>[1]) {
     if (busy) return;

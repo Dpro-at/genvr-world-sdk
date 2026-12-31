@@ -429,6 +429,17 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
         }}
       />
     );
+  // The desktop frame blocks form submission.
+  function giveName() {
+    if (!menu?.name.trim()) return;
+    if (integration) {
+      void store?.manage?.(menu.id, 'rename', menu.name.trim()).then(refreshLooks).then(() => menuFor(null)).catch(() => warn('Could not rename.'));
+      return;
+    }
+    void save({ ...menu, name: menu.name.trim() }).then((ok) => {
+      if (ok) menuFor(null);
+    });
+  }
   return (
     <div className="liveDesk" onKeyDown={navigate}>
       {making&&<Looks ui={ui} catalog={catalog} looks={templates} mode={mode} lang={lang} close={()=>make(false)} submit={async(v,a)=>{await gameLook(v,a==='ask')}}/>}
@@ -682,16 +693,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
             <X />
           </button>
           {rename ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if(integration){void store?.manage?.(menu.id,'rename',menu.name.trim()).then(refreshLooks).then(()=>menuFor(null)).catch(()=>warn('Could not rename.'));return}
-                if (menu.name.trim())
-                  void save({ ...menu, name: menu.name.trim() }).then((ok) => {
-                    if (ok) menuFor(null);
-                  });
-              }}
-            >
+            <div className="ld-form">
               <h2>Rename kit</h2>
               <label>
                 New name
@@ -700,15 +702,18 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
                   maxLength={70}
                   value={menu.name}
                   onChange={(e) => menuFor({ ...menu, name: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) giveName();
+                  }}
                 />
               </label>
               <button type="button" onClick={() => setRename(false)}>
                 Cancel
               </button>
-              <button className="primary" disabled={!menu.name.trim()}>
+              <button className="primary" disabled={!menu.name.trim()} onClick={giveName}>
                 Rename
               </button>
-            </form>
+            </div>
           ) : (
             <>
               <b>{menu.name}</b>
