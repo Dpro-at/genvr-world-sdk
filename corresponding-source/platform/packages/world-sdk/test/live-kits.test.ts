@@ -105,8 +105,9 @@ import { LiveOperation } from '../src/live-actions.js';
 test('each Live control has a documented operation or a human-only reason', () => {
   // Entries follow JSX handler order. Files and unsaved recovery require a person.
   const table = {
-    Editor: 'style style source source file file source style style text text style style style style text event chat chat navigation undo undo view recovery recovery scene platforms navigation event style style style recovery recovery film film scene navigation navigation source scene scene style style',
-    Live: 'navigation navigation file navigation navigation navigation navigation navigation style list list list list list style recovery list open manage manage navigation manage manage navigation manage manage manage manage',
+    Editor: 'style style source source file file source style style text text style style style style text event chat chat navigation undo undo view look recovery recovery recovery scene platforms navigation event style style style recovery recovery film film scene navigation navigation source scene scene style style',
+    Live: 'navigation navigation file navigation navigation navigation navigation navigation style list list list list list style recovery list template open manage manage navigation manage manage navigation manage manage manage manage',
+    Looks: 'template list list look source file file source source style style template template navigation look',
     Platforms: 'platforms platforms',
   };
   const doc = readFileSync(new URL('../skills/genvr-live-maker/SKILL.md',import.meta.url),'utf8');

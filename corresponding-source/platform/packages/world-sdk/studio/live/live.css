@@ -572,3 +572,17 @@
 .liveDesk .ld-right .ld-platforms>div{display:grid;width:100%}
 .liveDesk .ld-platforms input{width:100%;margin-block:5px}
 .liveDesk button[hidden]{display:none!important}
+.liveDesk dialog.ld-looks{width:min(780px,94vw);max-height:92vh;overflow:auto;inset:0;margin:auto;padding:24px;border:1px solid #8884;border-radius:20px;background:light-dark(#fff,#181b23);color:inherit;box-shadow:0 12px 48px #0004}
+.ld-looks::backdrop{background:#050815af}
+.ld-looks h2,.ld-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
+.ld-looks h4{margin:18px 0 8px}
+.ld-looks p{opacity:.82}
+.ld-looks label{min-width:0;flex:1}
+.ld-looks input:not([type=color]){flex:1;min-width:0}
+.ld-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-height:38vh;overflow:auto;padding:5px;margin:12px -4px}
+.liveDesk .ld-choices button{flex-direction:column;align-items:start;padding:4px;background:transparent;text-align:start;overflow-wrap:anywhere;white-space:normal}
+.ld-choices img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px}
+.liveDesk .ld-looks [aria-pressed=true]{outline:2px solid #538dff;outline-offset:1px}
+.liveDesk button.ld-color{width:28px;height:28px;min-height:0;border-radius:50%;padding:0}
+.ld-actions.ld-bottom{margin-top:22px;justify-content:flex-end}
+@media(max-width:620px){.ld-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}

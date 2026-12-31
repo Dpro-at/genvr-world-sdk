@@ -1,3 +1,4 @@
+import {Looks,type Template,type Choice} from './Looks';
 import { Platforms } from './Platforms';
 import type { Names } from '../../src/live-platforms';
 
@@ -38,7 +39,7 @@ import {
   X,
   ArrowLeft,
 } from 'lucide-react';
-import { Stage, asset, art, type Card, type Format } from './Stage';
+import { Stage, asset, asData, art, type Card, type Format } from './Stage';
 import './live.css';
 
 const groups = {
@@ -59,6 +60,7 @@ type Props = {
   integration?:
     | {
         change: (info: { id: string; name: string; kit: string; saved: boolean }) => void;
+        askLook?:(v:{id:string;name:string;kit:string;world:string;ink:string})=>void;
         register?: (execute: ((operation: unknown) => Promise<unknown>) | null) => void;
         obs?: (action: 'status' | 'ask_apply' | 'ask_remove' | 'cover') => Promise<unknown>;
       }
@@ -88,10 +90,50 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
   const [selected, setSelected] = useState<Card | null>(null);
   const [saved, setSaved] = useState<Saved[]>([]),
     [current, setCurrent] = useState<Saved | null>(null);
+  const store = host ?? (embedded ? undefined : browserLiveStorage);
+  const [making,make]=useState(false);
+  const [templates,setTemplates]=useState<Template[]>([]);
+  async function refreshLooks(){
+    if(!store||!integration)return;
+    const rows=await store.list();
+    setTemplates(rows.filter(r=>r.template));
+  }
+  useEffect(()=>{void refreshLooks().catch(()=>warn('My looks unavailable.'))},[store,integration]);
+  async function loadTemplate(id:string){
+    if(!store)throw Error();
+    const raw=await store.read(id) as Saved;
+    const item=readLiveRecord({id:raw.id,name:raw.name,kit:raw.kit,design:raw.design});
+    if(!item.design.template||item.id!==id)throw Error();
+    return item;
+  }
+  async function saveLook(name:string,kit:string,design:Design){
+    const id=crypto.randomUUID();
+    if(!store)throw Error();
+    const {lookId,...rest}=design;
+    await store.write(readLiveRecord({id,name,kit,design:{...rest,template:true}}));
+    await refreshLooks();
+    return {id,name,kit};
+  }
+  async function gameLook(v:Choice,ask:boolean){
+    const design=initial({lang,mode});
+    design.platforms=platforms;
+    design.ink=v.ink;
+    design.texts[lang].title=v.name.slice(0,22);
+    if(v.picture||v.world){
+      design.backdrop=v.picture||await asData(await (await asset('/create/style-'+v.world+'.webp',new AbortController().signal)).blob());
+      design.sources.backdrop=v.picture?'Picture':'World';
+    }
+    const t=await saveLook(v.name,v.kit,design);
+    if(ask){
+      const opened=await receive.current({kind:'live_template',action:'use',id:t.id}) as {id:string};
+      integration?.askLook?.({id:opened.id,name:v.name,kit:v.kit,world:v.world,ink:v.ink});
+    }else{setGroup('My looks');setQuery('')}
+    return t;
+  }
   const [menu, menuFor] = useState<Saved | null>(null),
     [rename, setRename] = useState(false),
     [warning, warn] = useState('');
-  const store = host ?? (embedded ? undefined : browserLiveStorage);
+
   const renamed=useRef(false);
   const draft = useRef(crypto.randomUUID());
   const [removed, restore] = useState<Saved | null>(null);
@@ -141,7 +183,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
       integration?.change({
         id: current?.id || draft.current,
         name: current?.name || selected.names[lang],
-        kit: selected.id,
+        kit: current?.kit||selected.id,
         saved: !!current,
       });
   }, [selected, current]);
@@ -189,6 +231,32 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
     if (op.kind === 'live_obs') {
       if (!integration?.obs) throw Error('OBS host unavailable');
       return integration.obs(op.action);
+    }
+    if(op.kind==='live_template'){
+      if(!store||!integration)throw Error('Open Live in Girru.');
+      if(op.action==='list')return (await store.list()).filter(r=>r.template);
+      if(op.action==='make'){
+        if(!op.name||!op.kit||!catalog.some(c=>c.id===op.kit))throw Error('Choose a game and look.');
+        return gameLook({name:op.name,kit:op.kit,world:op.world||'',ink:op.ink||'',picture:''},false);
+      }
+      if(op.action==='save'){
+        if(!op.name||!selected||!beforeClose||!await beforeClose.current())throw Error('Name and save this Live first.');
+        const raw=await store.read(current?.id||draft.current) as Saved;
+        return saveLook(op.name,raw.kit,raw.design);
+      }
+      if(!op.id)throw Error('Choose a template.');
+      const raw=await store.read(op.id) as Saved;
+      if(!raw?.design?.template)throw Error('Not a template.');
+      if(op.action==='remove'){
+        if(current?.id===op.id)throw Error('Close this template first.');
+        await store.remove(op.id);await refreshLooks();return {removed:op.id};
+      }
+      if(selected)throw Error('Return to My work first.');
+      const id=crypto.randomUUID();
+      const name=op.name||raw.name;
+      const design={...raw.design,template:false,texts:{...raw.design.texts,[raw.design.lang]:{...raw.design.texts[raw.design.lang],title:name.slice(0,22)}}};
+      await store.write(readLiveRecord({id,name,kit:raw.kit,design}));
+      return openRecord(id);
     }
     if (op.kind === 'live_create') {
       const card = catalog.find((k) => k.id === op.kit);
@@ -274,9 +342,9 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [selected]);
-  const library = group === 'Saved kits';
+  const library = group === 'Saved kits'||group==='My looks';
   const results = library
-    ? saved.flatMap((doc) => {
+    ? (integration?templates.map(t=>({...t,design:initial({mode,lang})})):saved).flatMap((doc) => {
         const card = catalog.find((k) => k.id === doc.kit);
         return card && doc.name.toLowerCase().includes(query.trim().toLowerCase()) ? [{ ...card, doc }] : [];
       })
@@ -314,19 +382,20 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
   if (selected)
     return (
       <Editor
+        looks={templates} loadTemplate={loadTemplate} saveLook={saveLook}
         hosted={!!integration}
         canSave={!!store}
         beforeClose={beforeClose}
         run={run}
         connected={connected}
         activity={activity}
-        kit={selected}
+        catalog={catalog} kit={selected}
         start={current?.design ?? { ...initial({ lang, mode }), platforms }}
         name={current?.name || selected.names[lang]}
-        onSave={async (design) => {
+        onSave={async ({lookId,...design}) => {
           const record = {
             id: current?.id || draft.current,
-            kit: selected.id,
+            kit: lookId||selected.id,
             name: (integration&&!renamed.current&&design.texts[design.lang].title?.trim()) || current?.name || design.texts[design.lang].title?.trim() || selected.names[lang],
             design,
           };
@@ -349,6 +418,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
     );
   return (
     <div className="liveDesk" onKeyDown={navigate}>
+      {making&&<Looks catalog={catalog} looks={templates} mode={mode} lang={lang} close={()=>make(false)} submit={async(v,a)=>{await gameLook(v,a==='ask')}}/>}
       <header>
         {integration ? (
           <button onClick={home}>
@@ -405,7 +475,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
       )}
       <div className="ld-work">
         <aside hidden={!sidebar}>
-          {Object.entries({ 'All kits': LayoutGrid, 'Saved kits': Bookmark, ...groups })
+          {Object.entries({ 'All kits': LayoutGrid, ...(integration?{'My looks':Bookmark}:{'Saved kits': Bookmark}), ...groups })
             .filter(([name]) => !integration || name !== 'Saved kits')
             .map(([name, Icon]) => (
               <div key={name}>
@@ -420,7 +490,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
                 >
                   <Icon />
                   {name}
-                  {name === 'All kits' && <small>{catalog.length}</small>}
+                  {name==='My looks'&&<small>{templates.length}</small>}{name === 'All kits' && <small>{catalog.length}</small>}
                 </button>
               </div>
             ))}
@@ -509,9 +579,9 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
           ) : (
             <div className={'ld-grid ' + mode}>
               {group === 'All kits' && !query && (
-                <button disabled className="ld-new">
+                <button disabled={!integration} onClick={()=>make(true)} className="ld-new">
                   <SquarePlus />
-                  Create your own<small>Later</small>
+                  Create your own{!integration&&<small>Later</small>}
                 </button>
               )}
               {results.map((k: Card & { doc?: Saved }) => {
@@ -520,13 +590,16 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
                 return (
                   <div className="ld-tile" key={key}>
                     <button
-                      className="ld-card"
+                      className="ld-card" onContextMenu={e=>{
+                       if(!integration||!k.doc)return;e.preventDefault();position({left:Math.max(4,Math.min(innerWidth-300,e.clientX)),top:Math.max(4,Math.min(innerHeight-320,e.clientY))});menuFor(k.doc);setRename(false)
+                      }}
                       onMouseEnter={() => peek(key)}
                       onMouseLeave={() => setHover('')}
                       onFocus={() => peek(key)}
                       onBlur={() => setHover('')}
                       onClick={() => {
                         setHover('');
+                        if(integration&&k.doc){void receive.current({kind:'live_template',action:'use',id:k.doc.id}).catch(()=>warn('Could not open look.'));return}
                         renamed.current=false;setCurrent(k.doc ?? null);
                         setSelected(k);
                       }}
@@ -539,7 +612,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
                             mode={mode}
                             lang={lang}
                             onReady={(_, send) => {
-                              if (k.doc) send({ type: 'design', value: { ...k.doc.design, mode, lang } });
+                              if (k.doc&&!integration) send({ type: 'design', value: { ...k.doc.design, mode, lang } });
                             }}
                           />
                         )}
@@ -553,7 +626,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
                       </span>
                     </button>
                     <button
-                      hidden={!!integration}
+                      hidden={!!integration&&!library}
                       disabled={!store}
                       className="ld-mark"
                       aria-label={(library ? 'Manage ' : marked ? 'View saved ' : 'Save ') + (k.doc?.name || k.names[lang])}
@@ -603,6 +676,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if(integration){void store?.manage?.(menu.id,'rename',menu.name.trim()).then(refreshLooks).then(()=>menuFor(null)).catch(()=>warn('Could not rename.'));return}
                 if (menu.name.trim())
                   void save({ ...menu, name: menu.name.trim() }).then((ok) => {
                     if (ok) menuFor(null);
@@ -635,7 +709,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
               </button>
               <button
                 onClick={() =>
-                  void save({ ...menu, id: crypto.randomUUID(), name: menu.name + ' copy' }).then((ok) => {
+                  integration?void store?.manage?.(menu.id,'duplicate').then(refreshLooks).then(()=>menuFor(null)).catch(()=>warn('Could not copy.')):void save({ ...menu, id: crypto.randomUUID(), name: menu.name + ' copy' }).then((ok) => {
                     if (ok) menuFor(null);
                   })
                 }
@@ -647,7 +721,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
                 onClick={async () => {
                   try {
                     await store!.remove(menu.id);
-                    restore(menu);
+                    if(integration)await refreshLooks();else restore(menu);
                     setSaved((list) => list.filter((x) => x.id !== menu.id));
                     menuFor(null);
                   } catch {
@@ -658,7 +732,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
                 <Trash2 />
                 Remove
               </button>
-              <button disabled>
+              <button hidden={!!integration} disabled>
                 <Copy />
                 Copy for OBS · Later
               </button>

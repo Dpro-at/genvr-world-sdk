@@ -72,6 +72,7 @@ import type { StyleId } from '../../../apps/web/lib/styles';
 export interface StudioOptions {
   openLive?:boolean|{id:string};
   liveHost?:{
+   askLook?:(v:{id:string;name:string;kit:string;world:string;ink:string})=>void;
    change:(info:{id:string;name:string;kit:string;saved:boolean})=>void;
    obs?:(action:'status'|'ask_apply'|'ask_remove'|'cover')=>Promise<unknown>;
    register?:(execute:((operation:unknown)=>Promise<unknown>)|null)=>void;

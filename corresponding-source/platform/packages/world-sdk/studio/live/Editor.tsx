@@ -1,3 +1,5 @@
+import {Looks,type Template} from './Looks';
+import {Palette} from 'lucide-react';
 import { Platforms } from './Platforms';
 import type { Names } from '../../src/live-platforms';
 import type { LiveOperation } from '../../src/live-actions.js';
@@ -59,6 +61,8 @@ const parts = {
   goal: Target,
 };
 export type Design = Format & {
+  template?: boolean;
+  lookId?: string;
   platforms?: Names | undefined;
   scene: string;
   shape: string;
@@ -117,6 +121,10 @@ type Props = {
   activity: string[];
   connected: boolean;
   kit: Card;
+  catalog: Card[];
+  looks:Template[];
+  loadTemplate:(id:string)=>Promise<{kit:string;design:Design}>;
+  saveLook:(name:string,kit:string,design:Design)=>Promise<unknown>;
   start: Design;
   name: string;
   onSave: (d: Design) => Promise<boolean>;
@@ -127,7 +135,7 @@ export function Editor({
 
   canSave,
   beforeClose,
-  kit,
+  kit: original, catalog,looks,loadTemplate,saveLook,
   start,
   back,
   name,
@@ -141,6 +149,17 @@ export function Editor({
     [chat, setChat] = useState('');
   const [history, setHistory] = useState({ steps: [start], at: 0 });
   const design = history.steps[history.at]!;
+  const kit=catalog.find(c=>c.id===design.lookId) || original;
+  const [changing,change]=useState(false);
+  async function changeLook(next?:string,id?:string){
+    const t=id?await loadTemplate(id):undefined;
+    const lookId=t?.kit||next;
+    if(!lookId||!catalog.some(c=>c.id===lookId))throw Error('Unknown look');
+    const style=t?.design;
+    edit(style?{lookId,ink:style.ink,typeSize:style.typeSize,alignment:style.alignment,hideTicker:style.hideTicker,hideCamera:style.hideCamera,hidden:style.hidden,shape:style.shape,...(!design.backdrop&&style.backdrop?{backdrop:style.backdrop,sources:{...design.sources,backdrop:style.sources.backdrop||'Picture'}}:{})}:{lookId});
+    return {kit:lookId};
+  }
+  const [ink,setInk]=useState('#ffffff');
   const [part, pick] = useState('scene'),
     [tools, setTools] = useState<[string, string][]>([]),
     [visible, setVisible] = useState<string[]>([]),
@@ -171,8 +190,8 @@ export function Editor({
             ? 'Kit exceeds 16 MB. Use smaller pictures.'
             : error instanceof Error && error.name === 'QuotaExceededError'
               ? 'Storage is full.'
-              : 'Local storage unavailable or kit invalid.';
-        setStatus('Could not save. ' + reason);
+              : 'Your changes did not reach local storage.';
+        setStatus('Could not save. ' + reason + ' Your work is still open here.');
         return false;
       }
     });
@@ -438,7 +457,7 @@ export function Editor({
           </label>
           <label>
             Title colour
-            <input type="color" value={design.ink || '#ffffff'} onChange={(e) => edit({ ink: e.target.value }, 'ink')} />
+            <input type="color" value={design.ink || ink} onChange={(e) => edit({ ink: e.target.value }, 'ink')} />
           </label>
           <button onClick={() => edit({ ink: '', typeSize: 0, alignment: 'center' })}>Kit typography</button>
         </>
@@ -493,7 +512,9 @@ export function Editor({
   useEffect(() => {
     if (!manifest || error) return;
     run.current = async (op) => {
-      if (op.kind === 'live_chat') {
+      if(op.kind==='live_look'){
+        return changeLook(op.kit,op.id);
+      } else if (op.kind === 'live_chat') {
         if (!channel.current) throw Error('Wait for the local preview.');
         channel.current({type:'chat',value:op.text});
       } else if (op.kind === 'live_source') {
@@ -589,12 +610,15 @@ export function Editor({
       }}
       className={'liveDesk ld-editor' + (preview ? ' is-preview' : '')}
     >
+      {changing&&<Looks current={kit.id} mode={mode} lang={lang} catalog={catalog} looks={looks} close={()=>change(false)} submit={async(v,a)=>{
+        if(a==='save')await saveLook(v.name,kit.id,design);else await changeLook(v.kit,v.template)
+      }}/>}
       <header>
         <button onClick={leave}>
           <ArrowLeft />
           {hosted ? 'My work' : 'Kits'}
         </button>
-        <b>{name}</b>
+        {!hosted&&<b>{name}</b>}
         <button onClick={() => move(-1)} disabled={!history.at} aria-label="Undo">
           <Undo2 />
         </button>
@@ -605,8 +629,9 @@ export function Editor({
           <Play />
           {preview ? 'Close preview' : 'Preview'}
         </button>
+        {hosted&&<button onClick={()=>change(true)}><Palette/>Change look</button>}
         <small role="status">{canSave ? status : 'This host does not provide saved kit storage.'}</small>
-        {status.startsWith('Could not save.') && <button onClick={back}>Leave without saving</button>}
+        {status.startsWith('Could not save.') && <> <button onClick={()=>void flush(true)}>Try again</button><button onClick={back}>Leave without saving</button></>}
         <button
           hidden={hosted}
           className="primary"
@@ -687,7 +712,7 @@ export function Editor({
             <div ref={stage} className={'ld-stage ' + mode}>
               {!error && (
                 <Stage
-                  key={retry}
+                  key={kit.id+retry}
                   id={kit.id}
                   mode={mode}
                   lang={lang}
@@ -701,6 +726,7 @@ export function Editor({
                     if (paused) send({ type: 'cmd', value: 'pause' });
                   }}
                   onMessage={(m) => {
+                    if(m.type==='ink'&&/^#[a-f0-9]{6}$/i.test(String(m.value)))setInk(String(m.value));
                     if(m.type==='report')inspections.current.get(String(m.request))?.(m.result);
                     if (m.type === 'badVideo') setNote('Cannot play this clip. Try an MP4 or WebM file.');
                     if (m.type === 'pick') select(String(m.part));

@@ -23,6 +23,8 @@ export const LiveOperation = z.discriminatedUnion('kind', [
     shape: z.enum(['wide', 'tall']),
     platforms: platformNames.optional(),
   }),
+  z.strictObject({kind:z.literal('live_look'),kit:z.string().regex(/^[a-z0-9-]{1,48}$/).optional(),id:z.string().uuid().optional()}),
+  z.strictObject({kind:z.literal('live_template'),action:z.enum(['save','list','use','remove','make']),kit:z.string().regex(/^[a-z0-9-]{1,48}$/).optional(),world:z.enum(['voxel','anime','realistic','blocky']).optional(),ink:z.string().regex(/^#[0-9a-f]{6}$/i).optional(),id:z.string().uuid().optional(),name:z.string().trim().min(1).max(80).optional()}),
   z.strictObject({ kind: z.literal('live_mine') }),
   z.strictObject({
     kind: z.literal('live_manage'),
