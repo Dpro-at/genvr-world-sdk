@@ -591,3 +591,5 @@
 .liveDesk dialog.ld-looks h2{margin-bottom:10px}
 .liveDesk dialog.ld-looks p{margin-block:0 20px}
 .liveDesk dialog.ld-looks .ld-choices{margin-top:16px}
+.liveDesk.ld-editor header.ld-obs-slot { padding-right: 188px; }
+.liveDesk.ld-editor header > b { min-width: 0; max-width: 28vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -1411,13 +1411,10 @@ addEventListener('message',e=>{
  if(m.type==='design'){
   window.configure(m.value)
   if(window.format65.broadcast&&m.paint){
-   const image=new Image()
-   image.src=m.value.backdrop||window.setImages[window.format65.mode]
-   Promise.all([image.decode(),document.fonts.ready]).then(()=>{
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const art=m.value.backdrop||window.setImages[window.format65.mode]
+   Promise.all([decodeBroadcastArt(art),document.fonts.ready]).then(afterLayout).then(()=>{
      const stage=document.querySelector('.casting')
      if(stage?.offsetWidth&&stage.offsetHeight&&stage.childElementCount)notify('painted',{paint:m.paint})
-    }))
    }).catch(()=>{})
   }
  }
@@ -1486,4 +1483,32 @@ async function inspectStage({request,picture}){
  }
  }catch{issues.push('Frame inspection unavailable')}
  notify('report',{request,result})
+}
+
+// Off-air Chromium sources suspend animation frames, even after decoding.
+function afterLayout(){
+ return new Promise(resolve=>{
+  let frame;
+  function finish(){
+   cancelAnimationFrame(frame);
+   document.removeEventListener('visibilitychange',check);
+   resolve();
+  }
+  function check(){if(document.hidden)finish()}
+  if(document.hidden)return finish();
+  document.addEventListener('visibilitychange',check);
+  frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(finish)});
+ });
+}
+
+// HTMLImageElement.decode can wait for a compositor frame in a hidden source.
+// Decode the actual embedded bytes independently of the compositor.
+async function decodeBroadcastArt(src){
+ const [header,data]=src.split(',')
+ if(!/^data:image\/(webp|png|jpeg);base64$/i.test(header))throw Error('Invalid broadcast art')
+ const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0))
+ const bitmap=await createImageBitmap(new Blob([bytes],{type:header.slice(5,-7)}))
+ try{
+  if(!bitmap.width||!bitmap.height)throw Error('Empty broadcast art')
+ }finally{bitmap.close()}
 }

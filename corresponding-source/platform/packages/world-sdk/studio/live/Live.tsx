@@ -63,6 +63,7 @@ type Props = {
         locale?: "ar"|"en";
    askLook?:(v:{id:string;name:string;kit:string;world:string;ink:string})=>void;
         register?: (execute: ((operation: unknown) => Promise<unknown>) | null) => void;
+        obsControl?: boolean;
         obs?: (action: `program:${'Starting'|'Live'|'Guest'|'Break'|'Ending'}` | 'status' | 'ask_apply' | 'ask_remove' | 'cover') => Promise<unknown>;
       }
     | undefined;
@@ -390,7 +391,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
     return (
       <Editor
         ui={ui} looks={templates} loadTemplate={loadTemplate} saveLook={saveLook}
-        hosted={!!integration}
+        hosted={!!integration} obsControl={integration?.obsControl}
         canSave={!!store}
         beforeClose={beforeClose}
         run={run}
@@ -428,10 +429,10 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
       {making&&<Looks ui={ui} catalog={catalog} looks={templates} mode={mode} lang={lang} close={()=>make(false)} submit={async(v,a)=>{await gameLook(v,a==='ask')}}/>}
       <header>
         {integration ? (
-          <button onClick={home}>
-            <ArrowLeft />
-            My work
-          </button>
+          <div className="ld-line">
+            <button onClick={home}><ArrowLeft />{ui==='ar'?'أعمالي':'My work'}</button>
+            <b>{ui==='ar'?'بث جديد':'New Live'}</b>
+          </div>
         ) : (
           <>
             <div className="ld-line">
@@ -748,7 +749,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
           {warning}
         </dialog>
       )}
-      <footer>
+      {(!integration || warning || removed || !store) && <footer>
         {!store && 'This host does not provide saved kit storage.'}
         {warning}
         {removed && (
@@ -763,9 +764,8 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
             Undo remove
           </button>
         )}
-        <Monitor />
-        Local Studio · Private preview
-      </footer>
+        {!integration && <><Monitor /> Local Studio · Private preview</>}
+      </footer>}
     </div>
   );
 }
