@@ -1,4 +1,4 @@
-# 3D World SDK 0.3.0-preview.31
+# 3D World SDK 0.3.0-preview.32
 
 Account-link support in this version requires the matching Genvr host routes and database migration 0041.
 The host implementation is prepared for review; production account linking is not active until that rollout is verified.
@@ -7,7 +7,7 @@ Account activation is not part of this release. Local authoring works independen
 Standalone authoring with the same Genvr world contracts, command engine, Core Library and assistant tools.
 No Dpro dependency; Dpro (https://agent.dpro.at) is one host that uses this package. JavaScript is bundled; declaration dependencies are ordinary npm
 packages, not private workspace packages. Install with `npm install 3d-world-sdk@preview` (Node 24+), or download the standalone `.tgz` from the GitHub SDK prerelease
-and run `npm install /path/to/3d-world-sdk-0.3.0-preview.31.tgz`. Run `npx genvr-studio` to open
+and run `npm install /path/to/3d-world-sdk-0.3.0-preview.32.tgz`. Run `npx genvr-studio` to open
 the included Studio at http://127.0.0.1:3029. Bundled Genvr source retains AGPL-3.0-only;
 the included asset credits describe their separate licenses. This preview uses the shared engine and
 authoring tools and existing website Studio components. `genvr-world-demo` remains the legacy simplified
@@ -17,6 +17,7 @@ example on3028; `genvr-studio` is the creation/building/filming application.
 
 Each release has its own notes in this repository:
 
+- [0.3.0-preview.32](RELEASE-0.3.0-preview.32.md)
 - [0.3.0-preview.31](RELEASE-0.3.0-preview.31.md)
 - [0.3.0-preview.30](RELEASE-0.3.0-preview.30.md)
 - [0.3.0-preview.29](RELEASE-0.3.0-preview.29.md)
@@ -55,7 +56,14 @@ Embedded hosts can mount with `openLive: true` and provide an asynchronous `live
 
 Connected local tools can list kits, open a kit, change text and scenes, and preview events. See [the Live skill](corresponding-source/platform/packages/world-sdk/skills/genvr-live-maker/SKILL.md). The assistant panel shows activity only. On its own, GenVR has no device capture and no stream connection: a host app and a streaming program provide them.
 
-## What's new in 0.3.0-preview.31
+## What's new in 0.3.0-preview.32
+
+- **Picture layers.** A still picture with a clear background can lie above the film as its own layer, so a figure and its background move apart. `layer.place` places one that is already in the film; `picture_import` with `layer` adds one from a file.
+- **Action effects.** `slash`, `sparks`, `dust` and `impact_wave` are drawn by the film engine and play once over their length. Agents add them with `adjustment.add`; they are not in the editor menus yet.
+- **Fixed: upside-down effects.** On devices without WebGPU, effects over the whole film and transitions between layers came out upside down. With WebGPU, the centre of Shockwave and Light burst was mirrored from top to bottom.
+- **Hosts.** A host can add a Send button to the export window that receives the finished film. Without a host handler the button does not appear.
+
+## What was new in 0.3.0-preview.31
 
 - **Live inside a host.** A host app can open Live with its own toolbar, keep the looks people save, and show a look as a clean page for a streaming program such as OBS. A chosen avatar, world, picture or clip shows on air, and the editor says when viewers still see an older look.
 - **Make your own look.** Start a game look, switch looks in an open Live with undo, and keep long titles, platform strips and labels readable in wide and tall layouts. Every choice has an icon.
