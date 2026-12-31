@@ -206,6 +206,20 @@ export function place(project: FilmProject, args: PlaceArgs, ctx: EditContext): 
   return clip.id;
 }
 
+/**
+ * Places a still picture as a layer above the film: on `track`, or on the lowest layer track (only pictures on it,
+ * above another picture track) that is free for that time, or on a new track on top. Nothing already placed is cut.
+ */
+export function placeLayer(project: FilmProject, args: { media: string; track?: string; start: Tick; duration: Tick }, ctx: EditContext): string {
+  const isPicture = (id: string) => project.media.find((m) => m.id === id)?.kind === 'image';
+  if (!isPicture(args.media)) refuse('Only a still picture can be a layer.');
+  const pictures = project.tracks.filter((t) => t.kind === 'picture');
+  const free = (t: Track) => !t.clips.some((c) => c.start < args.start + args.duration && end(c) > args.start);
+  if (args.track && !free(track(project, args.track))) refuse('Another clip is on that track at that time.');
+  const found = args.track ?? pictures.slice(0, -1).reverse().find((t) => !t.locked && !t.hidden && t.clips.every((c) => c.type === 'media' && isPicture(c.media)) && free(t))?.id;
+  return place(project, { media: args.media, track: found ?? addTrack(project, 'picture', ctx), start: args.start, duration: args.duration, mode: 'overwrite' }, ctx);
+}
+
 /** Places a recording at the end of the first picture track (what a new studio recording does). */
 export function append(project: FilmProject, mediaId: string, ctx: EditContext): string {
   const t = project.tracks.find((x) => x.kind === 'picture' && !x.locked) ?? refuse('Add an unlocked picture track first.');

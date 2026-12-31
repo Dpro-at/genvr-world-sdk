@@ -314,6 +314,13 @@ export const COMMANDS: CommandSpec[] = [
     },
   },
   {
+    id: 'layer.place', label: 'Place layer', group: 'Clip', journal: true,
+    args: z.object({ media: clipId, track: clipId.optional(), start: seconds.optional(), duration: seconds.optional() }).strict(),
+    enabled: (s, a) => s.project.media.some((m) => m.id === a.media) ? null : 'That picture is not in this film.',
+    run: (d, a, x) => edit.placeLayer(d, { media: a.media, start: a.start === undefined ? x.state.playhead : at(d, a.start),
+      duration: at(d, a.duration ?? toSeconds(d.media.find((m) => m.id === a.media)!.duration)), ...(a.track ? { track: a.track } : {}) }, x),
+  },
+  {
     id: 'clip.fill', label: 'Fill the frame', group: 'Clip', journal: true,
     args: z.object({ clip: clipId, on: z.boolean() }).strict(),
     enabled: (st, a) => lockedReason(st, [a.clip]),

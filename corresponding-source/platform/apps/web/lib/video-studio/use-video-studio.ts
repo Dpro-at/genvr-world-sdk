@@ -245,7 +245,7 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
    * A picture shot (board FL4): the picture becomes a short silent shot with a slow camera move, placed at the end of
    * the film. With a scene it joins that scene; with a planned shot of it, it fills that planned shot. One undo step.
    */
-  const addPictureShot = async (file: Blob, options: { name?: string; move?: PictureMove; seconds?: number; scene?: string; plan?: string } = {}) => {
+  const addPictureShot = async (file: Blob, options: { name?: string; move?: PictureMove; seconds?: number; scene?: string; plan?: string; layer?: boolean; start?: number; track?: string } = {}) => {
     if (!loaded()) throw new Error('Wait for your project to load before adding a picture.');
     if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Choose a PNG, JPEG or WebP picture.');
     if (file.size > 20 * 1024 * 1024) throw new Error('Choose a picture up to 20 MB.');
@@ -254,12 +254,27 @@ export function useVideoStudio(place: string, key: string | null, filmExample?: 
     if (options.scene && !scene) throw new Error('Scene not found.');
     const planned = options.plan ? scene?.plan?.find((p) => p.id === options.plan) : undefined;
     if (options.plan && !planned) throw new Error('Planned shot not found.');
+    const name = (options.name ?? planned?.name ?? (file instanceof File ? file.name.replace(/\.[^.]+$/, '') : '')).slice(0, 120) || 'Picture';
+    // A layer goes above the film as it is and keeps its transparent parts; made into a shot it would stand on black.
+    if (options.layer) {
+      if (scene) throw new Error('A layer lies above the film and does not fill a scene; leave the scene out.');
+      const asset = crypto.randomUUID(), next = [...currentAssets.current, { id: asset, blob: file }], length = Math.min(30, Math.max(0.01, options.seconds ?? 4));
+      const media: Media = { id: crypto.randomUUID(), kind: 'image', asset, name, duration: fromSeconds(length), camera: null, cues: [] };
+      currentAssets.current = next; setAssets(next);
+      const placed = film.current.batch([{ id: 'media.add', args: { media, place: 'none' } },
+        { id: 'layer.place', args: { media: media.id, duration: length, ...(options.start !== undefined ? { start: options.start } : {}), ...(options.track ? { track: options.track } : {}) } }],
+      { label: `Layer ${name}`, atomic: true });
+      if (!placed.ok) throw new Error(`Step ${placed.failed.index + 1} (${placed.failed.id}): ${placed.failed.reason}`);
+      setMessage(`${name} added as a layer above the film.`);
+      setOpen(true);
+      return media.id;
+    }
+    if (options.seconds !== undefined && options.seconds < 1) throw new Error('A picture shot lasts at least 1 second.');
     setMessage('Making the picture shot…');
     const video = await bakePicture(file, move, seconds, project.size, new AbortController().signal);
     const picture = crypto.randomUUID(), asset = crypto.randomUUID();
     const next = [...currentAssets.current, { id: picture, blob: file }, { id: asset, blob: video }];
     currentAssets.current = next; setAssets(next);
-    const name = (options.name ?? planned?.name ?? (file instanceof File ? file.name.replace(/\.[^.]+$/, '') : '')).slice(0, 120) || 'Picture';
     const media: Media = { id: crypto.randomUUID(), kind: 'video', asset, name, duration: fromSeconds(seconds), camera: null, cues: [], picture: { asset: picture, move } };
     const steps: BatchStep[] = [
       { id: 'media.add', args: { media } },

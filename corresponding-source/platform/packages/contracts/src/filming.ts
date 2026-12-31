@@ -110,10 +110,13 @@ export const FilmStudioOperation = z.discriminatedUnion('kind', [
    * A picture shot (board FL4): a PNG, JPEG or WebP picture (base64, up to 8 MB) made into a short silent shot with a slow
    * camera move, placed at the end of the film. `scene_id` puts it in that scene; `plan_id` fills that planned shot.
    * It is made in real time, so the Studio must stay visible for `seconds`.
+   * With `layer: true` the picture lies above the film as it is, with its transparent parts, from `start` (default: the playhead)
+   * for `seconds` (here from 0.01), on `track` or on a free layer track. Nothing is made in real time and `move` is not used.
    */
   z.object({ kind: z.literal('picture_import'), name: z.string().min(1).max(120), mime: z.enum(['image/png', 'image/jpeg', 'image/webp']),
     data: z.string().min(4).max(11184812).regex(/^[A-Za-z0-9+/]+={0,2}$/), move: z.enum(['in', 'out', 'left', 'right', 'still']).default('in'),
-    seconds: z.number().finite().min(1).max(30).default(4), scene_id: studioId.optional(), plan_id: studioId.optional() }).strict(),
+    seconds: z.number().finite().min(0.01).max(30).default(4), scene_id: studioId.optional(), plan_id: studioId.optional(),
+    layer: z.boolean().optional(), start: z.number().finite().min(0).max(36000).optional(), track: studioId.optional() }).strict(),
   z.object({ kind: z.literal('dialogue_voice'), cue_id: studioId, voice_id: LibraryVoiceId, language: z.string().max(8), shot_id: studioId.optional() }).strict(),
   z.object({ kind: z.literal('dialogue_track'), cue_id: studioId, shot_id: studioId, language: z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/), start: z.number().min(0).max(3600).optional(), append: z.boolean().default(false) }).strict(),
   z.object({ kind: z.literal('dialogue_preview'), cue_id: studioId, shot_id: studioId.optional() }).strict(),

@@ -69,7 +69,9 @@ export function transitionProblem(project: FilmProject, track: Track, clip: Medi
   if (beforeCut > before.duration || afterCut > clip.duration) return 'The transition is longer than one of its clips.';
   const beforeEnd = mediaEnd(project, before.media);
   const needAfter = afterCut, haveAfter = beforeEnd === undefined ? Infinity : beforeEnd - (before.in + before.duration);
-  const needBefore = beforeCut, haveBefore = clip.in;
+  // A still picture has no recording that could run out.
+  const still = project.media.find((m) => m.id === clip.media)?.kind === 'image';
+  const needBefore = beforeCut, haveBefore = still ? Infinity : clip.in;
   const name = (c: MediaClip) => c.name ?? project.media.find((m) => m.id === c.media)?.name ?? 'the clip';
   if (needAfter > haveAfter) return `${name(before)} has only ${toSeconds(Math.max(0, haveAfter)).toFixed(2)} s of recording after its end; use a shorter transition or align it to the end of the cut.`;
   if (needBefore > haveBefore) return `${name(clip)} has only ${toSeconds(haveBefore).toFixed(2)} s of recording before its start; use a shorter transition or align it to the start of the cut.`;

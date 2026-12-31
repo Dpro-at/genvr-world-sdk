@@ -456,6 +456,8 @@ MCP `studio_action` operation `sound_import` accepts `name`, an audio MIME (`aud
 
 MCP `studio_action` operation `picture_import` makes a picture shot (board FL4): `name`, `mime` (`image/png`, `image/jpeg`, `image/webp`), base64 `data` (decoded limit 8 MB; the Workflow picker accepts 20 MB), `move` (`in` closer, `out` back, `left`, `right`, `still`; default `in`) and `seconds` (1–30, default 4). The picture becomes a silent WebM shot with a slow camera move, made in real time in the open Studio, and is added at the end of the film; `scene_id` puts it in that scene and `plan_id` fills that planned shot. The film keeps the picture (`media.picture`), so the shot can be made again with another move. The result is the new shot's media id.
 
+With `layer: true` the picture becomes a **layer** instead: it lies above the film as it is and keeps its transparent parts, so a cut-out figure stands on the picture below. `start` (film seconds, default the playhead), `seconds` (0.01–30) and `track` place it; without `track` it takes the lowest free layer track or a new one, so drawings one after another share a track. A layer has the same position, size, rotation, opacity, keys, effects and transitions as any clip, in the preview, frame pictures and exported file. The film command `layer.place` puts the same picture down again. A layer cannot fill a scene.
+
 
 ### Preview6 example and recording
 

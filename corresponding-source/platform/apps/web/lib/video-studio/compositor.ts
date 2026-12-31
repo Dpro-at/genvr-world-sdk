@@ -6,7 +6,7 @@
  * `@genvr/film` (`effects.ts`) define what each effect and blend mode must do.
  */
 import {
-  CanvasTexture, Color, CustomBlending, Mesh, MeshBasicNodeMaterial, NormalBlending, OneFactor, OneMinusSrcColorFactor, OrthographicCamera,
+  CanvasTexture, Color, CustomBlending, Mesh, MeshBasicNodeMaterial, LinearFilter, NormalBlending, OneFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, OrthographicCamera,
   PlaneGeometry, RenderTarget, SRGBColorSpace, Scene, SrcAlphaFactor, SrcColorFactor, VideoTexture, WebGPURenderer, ZeroFactor,
   type Texture,
 } from 'three/webgpu';
@@ -17,7 +17,11 @@ import { IDENTITY_TRANSFORM, shakeOffset } from '@genvr/film';
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL node graphs are untyped here, as in runtime/src/post */
 const { texture, uv, uniform, vec2, vec3, vec4, float, mix, dot, clamp, smoothstep, length, step, abs, sqrt, cos, sin, atan, floor, fract, max } = TSL as any;
 
-export type MediaLayer = { kind: 'media'; clip: MediaClip; video: HTMLVideoElement; /** seconds since the clip start (shake) */ local?: number; /** Where the main frame lies in this one, in another size of the film. */ view?: FrameView | null; /** A clip that fills the frame: where its picture lies, from its size. */ fill?: (picture: { width: number; height: number }) => FrameView };
+/** What a picture layer shows: a playing recording, or a still picture (it may have transparent parts). */
+export type FrameSource = HTMLVideoElement | HTMLCanvasElement;
+export const sourceSize = (source: FrameSource) => 'videoWidth' in source ? { width: source.videoWidth, height: source.videoHeight } : { width: source.width, height: source.height };
+const isStill = (source: FrameSource): source is HTMLCanvasElement => !('videoWidth' in source);
+export type MediaLayer = { kind: 'media'; clip: MediaClip; video: FrameSource; /** seconds since the clip start (shake) */ local?: number; /** Where the main frame lies in this one, in another size of the film. */ view?: FrameView | null; /** A clip that fills the frame: where its picture lies, from its size. */ fill?: (picture: { width: number; height: number }) => FrameView };
 export type Layer =
   | MediaLayer
   | { kind: 'adjust'; clip: EffectClip; local?: number }
@@ -27,11 +31,13 @@ export type Layer =
   | { kind: 'transition'; clip: MediaClip; spec: TransitionSpec; progress: number; a: MediaLayer; b: MediaLayer };
 
 /** The mask of a transition kind at `at` for progress `p` (matches `transitionMask` in `@genvr/film`). */
-function transitionColour(kind: TransitionSpec['kind'], a: any, b: any, at: any, p: any, u: Record<string, any>, aspect: number) {
+function transitionColour(kind: TransitionSpec['kind'], a: any, b: any, at: any, p: any, u: Record<string, any>, aspect: number, cut = false) {
   if (kind === 'dissolve') return mix(a, b, p);
   if (kind === 'dip_black' || kind === 'dip_white') {
     const c = kind === 'dip_black' ? vec3(0) : vec3(1);
-    return mix(mix(a, c, clamp(p.mul(2), 0, 1)), mix(c, b, clamp(p.sub(0.5).mul(2), 0, 1)), step(0.5, p));
+    // With coverage (still pictures), only what is there turns to the colour, not the empty parts.
+    const ca = cut ? vec4(c.mul(a.a), a.a) : c, cb = cut ? vec4(c.mul(b.a), b.a) : c;
+    return mix(mix(a, ca, clamp(p.mul(2), 0, 1)), mix(cb, b, clamp(p.sub(0.5).mul(2), 0, 1)), step(0.5, p));
   }
   let mask: any;
   const soft = u.softness ?? float(0);
@@ -82,22 +88,26 @@ function chain(source: Texture, effects: { effect: string; params: EffectValues 
     at = base.sub(off.div(max(d, 1e-4)).mul(push));
   }
   const blur = effects.find((e) => e.effect === 'blur');
-  let colour: any;
+  let colour: any, alpha: any;
   if (blur) {
     const radius = uniform(Number(blur.params.radius)), pixel = uniform(vec2(1 / size.x, 1 / size.y));
     uniforms.push({ index: effects.indexOf(blur), values: { radius } });
     // 1 + 2 rings x 8 taps, weighted towards the centre.
-    let sum = texture(source, at).rgb.mul(2), weight = float(2);
+    // Weighted by coverage, so the empty parts of a cut-out do not darken its soft edge.
+    const centre = texture(source, at);
+    let sum = centre.rgb.mul(centre.a).mul(2), cover = centre.a.mul(2), weight = float(2);
     for (const ring of [0.5, 1]) for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + ring;
       const offset = vec2(Math.cos(a) * ring, Math.sin(a) * ring).mul(radius).mul(pixel);
       const w = ring === 0.5 ? 1.5 : 1;
-      sum = sum.add(texture(source, at.add(offset)).rgb.mul(w)); weight = weight.add(w);
+      const tap = texture(source, at.add(offset));
+      sum = sum.add(tap.rgb.mul(tap.a).mul(w)); cover = cover.add(tap.a.mul(w)); weight = weight.add(w);
     }
-    colour = sum.div(weight);
-  } else colour = texture(source, at).rgb;
-  // Coverage of the source (titles are drawn on a transparent canvas; videos are opaque).
-  const alpha = texture(source, at).a;
+    colour = sum.div(max(cover, 1e-4)); alpha = cover.div(weight);
+  } else {
+    // Coverage of the source (titles and still pictures can be transparent; videos are opaque).
+    colour = texture(source, at).rgb; alpha = texture(source, at).a;
+  }
   effects.forEach((e, index) => {
     if (e.effect === 'brightness_contrast') {
       const brightness = uniform(Number(e.params.brightness)), contrast = uniform(Number(e.params.contrast));
@@ -165,11 +175,16 @@ function finish(material: MeshBasicNodeMaterial, colour: any, mode: BlendMode, o
 
 interface Built { key: string; mesh: Mesh; material: MeshBasicNodeMaterial; uniforms: EffectUniforms[]; opacity: any }
 
+/** Still pictures kept on the GPU at once. */
+const KEEP_STILLS = 48;
+
 export class FilmCompositor {
   readonly canvas: HTMLCanvasElement;
   private readonly camera: OrthographicCamera;
   private readonly plane = new PlaneGeometry(1, 1);
   private readonly videos = new Map<HTMLVideoElement, VideoTexture>();
+  /** Textures of still pictures, most recently used last. */
+  private readonly stills = new Map<HTMLCanvasElement, CanvasTexture>();
   private readonly built = new Map<string, Built>();
   private readonly targets: [RenderTarget, RenderTarget];
   /** Pairs of targets for transitions (one pair per transition drawn at the same moment). */
@@ -199,6 +214,23 @@ export class FilmCompositor {
     tex.needsUpdate = true;
     return tex;
   }
+  private stillTexture(canvas: HTMLCanvasElement) {
+    let tex = this.stills.get(canvas);
+    if (!tex) {
+      tex = new CanvasTexture(canvas); tex.colorSpace = SRGBColorSpace; // its picture never changes: uploaded once
+      tex.generateMipmaps = false; tex.minFilter = LinearFilter;
+    }
+    this.stills.delete(canvas); this.stills.set(canvas, tex);
+    return tex;
+  }
+  /** Frees the oldest still pictures; called after a moment is drawn, so none of its own is taken away. */
+  private trimStills() {
+    while (this.stills.size > KEEP_STILLS) {
+      const [canvas, tex] = this.stills.entries().next().value!;
+      for (const [id, built] of this.built) if (built.key.includes(tex.uuid)) { built.material.dispose(); this.built.delete(id); }
+      tex.dispose(); this.stills.delete(canvas);
+    }
+  }
   private layerMesh(id: string, source: Texture, effects: { effect: string; params: EffectValues }[], mode: BlendMode, sourceKey: string, flipY = false) {
     // The source texture is part of the key: a shader keeps the texture it was built with.
     const key = `${sourceKey}:${source.uuid}|${mode}|${effects.map((e) => e.effect).join(',')}`;
@@ -219,14 +251,14 @@ export class FilmCompositor {
   private flip() { return (this.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true; }
   /** A picture layer's mesh, sized to fit the frame and placed with its transform; null until the video has a frame. */
   private mediaMesh(layer: MediaLayer, opacityScale = 1) {
-    const video = layer.video, t: Transform = layer.clip.transform ?? IDENTITY_TRANSFORM;
-    if (!video.videoWidth) return null;
+    const video = layer.video, { width, height } = sourceSize(video), t: Transform = layer.clip.transform ?? IDENTITY_TRANSFORM;
+    if (!width) return null;
     // Another size of the film: the clip lies in the main frame, and that frame lies over this one (`view`).
-    const frame = layer.fill?.({ width: video.videoWidth, height: video.videoHeight }) ?? layer.view ?? { width: this.width, height: this.height, x: 0, y: 0 };
+    const frame = layer.fill?.({ width, height }) ?? layer.view ?? { width: this.width, height: this.height, x: 0, y: 0 };
     const effects = (layer.clip.effects ?? []).filter((e: ClipEffect) => e.enabled);
-    const built = this.layerMesh(layer.clip.id, this.videoTexture(video), effects, layer.clip.blend ?? 'normal', 'video');
-    const fit = Math.min(frame.width / video.videoWidth, frame.height / video.videoHeight);
-    built.mesh.scale.set(video.videoWidth * fit * t.scale, video.videoHeight * fit * t.scale, 1);
+    const built = this.layerMesh(layer.clip.id, isStill(video) ? this.stillTexture(video) : this.videoTexture(video), effects, layer.clip.blend ?? 'normal', 'video');
+    const fit = Math.min(frame.width / width, frame.height / height);
+    built.mesh.scale.set(width * fit * t.scale, height * fit * t.scale, 1);
     built.mesh.position.set((t.x * frame.width) / 2 + frame.x, (t.y * frame.height) / 2 - frame.y, 0);
     built.mesh.rotation.set(0, 0, (-t.rotation * Math.PI) / 180);
     const shake = effects.find((e) => e.effect === 'shake');
@@ -253,13 +285,17 @@ export class FilmCompositor {
   private transitionMesh(layer: Extract<Layer, { kind: 'transition' }>, pairIndex: number) {
     while (this.pairs.length <= pairIndex) this.pairs.push([new RenderTarget(this.width, this.height), new RenderTarget(this.width, this.height)]);
     const pair = this.pairs[pairIndex]!;
+    // A still picture keeps its empty parts through the transition, so the film below stays visible.
+    const cut = isStill(layer.a.video) || isStill(layer.b.video);
+    if (cut) this.renderer.setClearColor(0x000000, 0);
     [layer.a, layer.b].forEach((side, n) => {
       const scene = new Scene(), mesh = this.mediaMesh(side);
       if (mesh) scene.add(mesh);
       this.renderer.setRenderTarget(pair[n]!);
       this.renderer.render(scene, this.camera);
     });
-    const spec = layer.spec, key = `transition:${layer.clip.id}:${pairIndex}:${spec.kind}:${String(spec.params.shape ?? '')}`;
+    if (cut) this.renderer.setClearColor(0x000000, 1);
+    const spec = layer.spec, key = `transition${cut ? '-cut' : ''}:${layer.clip.id}:${pairIndex}:${spec.kind}:${String(spec.params.shape ?? '')}`;
     let built = this.built.get(key);
     if (!built || built.key !== key) {
       built?.material.dispose();
@@ -268,8 +304,11 @@ export class FilmCompositor {
       const progress = uniform(0), params: Record<string, any> = {};
       for (const [name, value] of Object.entries(spec.params)) if (typeof value === 'number') params[name] = uniform(value);
       params.shapeName = spec.params.shape;
-      const colour = transitionColour(spec.kind, texture(pair[0]!.texture, at).rgb, texture(pair[1]!.texture, at).rgb, at, progress, params, this.width / this.height);
-      material.transparent = false; material.depthTest = false; material.depthWrite = false; material.colorNode = vec4(colour, 1);
+      const a = texture(pair[0]!.texture, at), b = texture(pair[1]!.texture, at);
+      const colour = transitionColour(spec.kind, cut ? a : a.rgb, cut ? b : b.rgb, at, progress, params, this.width / this.height, cut);
+      material.transparent = cut; material.depthTest = false; material.depthWrite = false; material.colorNode = cut ? colour : vec4(colour, 1);
+      // The two sides hold colour already multiplied by coverage.
+      if (cut) { material.blending = CustomBlending; material.blendSrc = OneFactor; material.blendDst = OneMinusSrcAlphaFactor; }
       built = { key, mesh: new Mesh(this.plane, material), material, uniforms: [{ index: 0, values: params }], opacity: progress };
       this.built.set(key, built);
     }
@@ -318,6 +357,7 @@ export class FilmCompositor {
       if (target) previous = target.texture;
     });
     this.renderer.setRenderTarget(null);
+    this.trimStills();
     const device = (this.renderer.backend as { device?: GPUDevice }).device;
     if (device) await device.queue.onSubmittedWorkDone();
     return this.canvas;
@@ -335,7 +375,8 @@ export class FilmCompositor {
     this.built.clear();
     for (const tex of this.videos.values()) tex.dispose();
     this.videos.clear();
-    for (const tex of this.canvases.values()) tex.dispose();
+    for (const tex of [...this.canvases.values(), ...this.stills.values()]) tex.dispose();
+    this.stills.clear();
     this.canvases.clear();
     for (const target of [...this.targets, ...this.pairs.flat()]) target.dispose();
     this.plane.dispose();

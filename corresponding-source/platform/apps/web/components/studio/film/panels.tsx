@@ -40,7 +40,7 @@ export function WorkspaceSwitch({ filming }: { filming: StudioFilming }) {
  * kept in this browser; a <video> per recording stayed black (no poster, too many decoders at once).
  */
 export function Thumb({ media, blob }: { media: Media; blob: Blob | undefined }) {
-  const strip = useJob(blob && media.kind === 'video' ? () => stripOf(media.asset, blob, toSeconds(media.duration)) : null, `${media.asset}:${!!blob}`);
+  const strip = useJob(blob && media.kind !== 'audio' ? () => stripOf(media.asset, blob, toSeconds(media.duration)) : null, `${media.asset}:${!!blob}`);
   return strip ? <span aria-hidden className="h-10 w-16 shrink-0 rounded bg-black bg-no-repeat"
     style={{ backgroundImage: `url(${strip.url})`, backgroundSize: `${strip.count * 64}px 40px`, backgroundPosition: '0 0' }} />
     : <div className="h-10 w-16 shrink-0 rounded bg-ink/10" />;
@@ -66,7 +66,7 @@ export function ShotsPanel({ filming }: { filming: StudioFilming }) {
             onBlur={() => { if (naming.name.trim()) studio.run('media.set', { media: media.id, name: naming.name.trim() }); setNaming(null); }}
             onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setNaming(null); }} />
           : <button className="block w-full truncate text-left text-xs font-semibold" title="Rename" disabled={off} onClick={() => setNaming({ id: media.id, name: media.name })}>{media.name}</button>}
-        <p className="truncate font-mono text-[10px] text-ink/50">{toSeconds(media.duration).toFixed(2)}s · {media.kind === 'audio' ? 'sound' : media.camera?.preset ?? 'gameplay'} · used {used(media)}×</p>
+        <p className="truncate font-mono text-[10px] text-ink/50">{toSeconds(media.duration).toFixed(2)}s · {media.kind === 'audio' ? 'sound' : media.kind === 'image' ? 'layer' : media.camera?.preset ?? 'gameplay'} · used {used(media)}×</p>
       </div>
       <div className="flex shrink-0 flex-col gap-1">
         <button className={button} data-film-id={`film.shots.${media.id}.open`} disabled={off} title="Open in the Source monitor"

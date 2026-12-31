@@ -1,5 +1,5 @@
-import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle, duckGain, filmSettings, fillView, frameView, type FrameView, fadeGain, filmLength, particlesAt, type ParticleKind, fromSeconds, missingAssets, previousClip, resolveAt, toSeconds, transitionWindow, type CaptionClip, type EffectClip, type TransitionSpec, type FilmProject, type Media, type MediaClip, type Track } from '@genvr/film';
-import { compositorFor, type FilmCompositor, type Layer, type MediaLayer } from './compositor';
+import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle, duckGain, filmSettings, fillView, frameView, type FrameView, fadeGain, filmLength, particlesAt, type ParticleKind, fromSeconds, missingAssets, IDENTITY_TRANSFORM, previousClip, resolveAt, toSeconds, transitionWindow, type CaptionClip, type EffectClip, type TransitionSpec, type FilmProject, type Media, type MediaClip, type Track } from '@genvr/film';
+import { compositorFor, sourceSize, type FilmCompositor, type FrameSource, type Layer, type MediaLayer } from './compositor';
 import { drawTitle } from './titles-draw';
 import { drawScreen, screenViewAt, type ScreenView } from './screen-draw';
 import type { Asset } from './model';
@@ -20,9 +20,9 @@ function event(target: EventTarget, name: string, signal: AbortSignal): Promise<
 /** One stretch of the film (seconds) and the picture clip on top during it (none: black). */
 export interface Segment { start: number; end: number; clip?: MediaClip; media?: Media }
 
-/** What the picture shows over time: the top visible picture track wins (no blending before FILM-05). */
+/** What the picture shows over time: the top visible picture track wins (no blending before FILM-05). A still picture layer says nothing, so the recording below it keeps its dialogue. */
 export function pictureSegments(project: FilmProject): Segment[] {
-  const tracks = project.tracks.filter((t) => t.kind === 'picture' && !t.hidden);
+  const tracks = project.tracks.filter((t) => t.kind === 'picture' && !t.hidden), stills = new Set(project.media.filter((m) => m.kind === 'image').map((m) => m.id));
   const cuts = new Set([0, filmLength(project)]);
   for (const t of tracks) for (const c of t.clips) { cuts.add(c.start); cuts.add(c.start + c.duration); }
   const times = [...cuts].sort((a, b) => a - b), out: Segment[] = [];
@@ -30,7 +30,7 @@ export function pictureSegments(project: FilmProject): Segment[] {
     const from = times[i]!, to = times[i + 1]!;
     let clip: MediaClip | undefined;
     for (const t of tracks) {
-      const found = t.clips.find((c) => c.type === 'media' && c.start <= from && c.start + c.duration > from);
+      const found = t.clips.find((c) => c.type === 'media' && !stills.has(c.media) && c.start <= from && c.start + c.duration > from);
       if (found) { clip = found as MediaClip; break; }
     }
     const last = out.at(-1);
@@ -134,9 +134,12 @@ export function layersAt(project: FilmProject, at: number): PlanLayer[] {
   }
   return out;
 }
-/** Every recording that must play or be seeked at a moment (both sides of a transition included). */
-const videoPlans = (layers: PlanLayer[]): MediaPlan[] =>
+const mediaPlans = (layers: PlanLayer[]): MediaPlan[] =>
   layers.flatMap((l) => l.kind === 'media' ? [l] : l.kind === 'transition' ? [l.a, l.b] : []);
+/** Every recording that must play or be seeked at a moment (both sides of a transition included). */
+const videoPlans = (layers: PlanLayer[]) => mediaPlans(layers).filter((l) => l.media.kind !== 'image');
+/** The still pictures (layers) of a moment. */
+const stillPlans = (layers: PlanLayer[]) => mediaPlans(layers).filter((l) => l.media.kind === 'image');
 /** Zoom, pointer and frame of a screen recording on top (FL7b), or null. */
 const screenAt = (project: FilmProject, layers: PlanLayer[], at: number) => screenViewAt(project, videoPlans([...layers].reverse())[0], at);
 /** The top picture layer as a segment, for dialogue captions. */
@@ -202,8 +205,9 @@ function drawFrame(ctx: CanvasRenderingContext2D, picture: HTMLCanvasElement | H
  */
 export function playerSlots(project: FilmProject): Map<string, string> {
   const pad = Math.max(0, ...project.tracks.flatMap((t) => t.clips.map((c) => c.type === 'media' && c.transition ? toSeconds(c.transition.duration) : 0)));
+  const stills = new Set(project.media.filter((m) => m.kind === 'image').map((m) => m.id));
   const clips = project.tracks.filter((t) => t.kind === 'picture' && !t.hidden).flatMap((t) => t.clips)
-    .filter((c): c is MediaClip => c.type === 'media').sort((a, b) => a.start - b.start);
+    .filter((c): c is MediaClip => c.type === 'media' && !stills.has(c.media)).sort((a, b) => a.start - b.start);
   const free = new Map<string, number[]>(), out = new Map<string, string>(); // media -> end of each player's last clip
   for (const c of clips) {
     const from = toSeconds(c.start) - pad, to = toSeconds(c.start + c.duration) + pad, ends = free.get(c.media) ?? [];
@@ -236,6 +240,43 @@ function checkPlayable(project: FilmProject, assets: Asset[]) {
   return seconds;
 }
 
+/** Decoded still pictures, most recently used last. A drawn film has hundreds, so only the ones near the playhead stay. */
+const pictures = new Map<string, Promise<HTMLCanvasElement>>();
+const KEEP_PICTURES = 48;
+/** A still picture as a canvas with its transparent parts, never larger than the film needs. */
+function pictureFor(media: Media, assets: Asset[], limit: number): Promise<HTMLCanvasElement> {
+  const key = `${media.asset}:${limit}`; let made = pictures.get(key);
+  if (!made) {
+    made = (async () => {
+      const image = await createImageBitmap(assets.find((a) => a.id === media.asset)!.blob).catch(() => { throw new Error(`The picture ${media.name} cannot be read.`); });
+      try {
+        const k = Math.min(1, limit / Math.max(image.width, image.height)), canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * k)); canvas.height = Math.max(1, Math.round(image.height * k));
+        const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Video canvas unavailable.');
+        ctx.imageSmoothingQuality = 'high'; ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas;
+      } finally { image.close(); }
+    })();
+    made.catch(() => pictures.delete(key));
+  }
+  pictures.delete(key); pictures.set(key, made);
+  while (pictures.size > KEEP_PICTURES) pictures.delete(pictures.keys().next().value!);
+  return made;
+}
+/** The still pictures of a moment, by clip id. */
+async function picturesOf(layers: PlanLayer[], project: FilmProject, assets: Asset[]): Promise<Map<string, HTMLCanvasElement>> {
+  const limit = Math.max(project.size.width, project.size.height);
+  return new Map(await Promise.all(stillPlans(layers).map(async (l) => [l.clip.id, await pictureFor(l.media, assets, limit)] as const)));
+}
+/** Still pictures that show up in the next `seconds`, so a change of drawing never waits for its file. */
+export function upcomingPictures(project: FilmProject, at: number, seconds = 1): Media[] {
+  const stills = new Map(project.media.filter((m) => m.kind === 'image').map((m) => [m.id, m]));
+  if (!stills.size) return [];
+  const ids = new Set(project.tracks.filter((t) => t.kind === 'picture' && !t.hidden).flatMap((t) => t.clips)
+    .flatMap((c) => c.type === 'media' && stills.has(c.media) && toSeconds(c.start) < at + seconds && toSeconds(c.start + c.duration) > at ? [c.media] : []));
+  return [...ids].slice(0, KEEP_PICTURES / 2).map((id) => stills.get(id)!);
+}
+
 /** Particles drawn into a transparent frame-sized canvas (positions from `particlesAt`, frame fractions). */
 function drawParticles(canvas: HTMLCanvasElement, particles: ReturnType<typeof particlesAt>) {
   const ctx = canvas.getContext('2d'); if (!ctx) return;
@@ -263,9 +304,25 @@ async function titleFonts(layers: PlanLayer[]): Promise<Fonts> {
   return loaded;
 }
 
-/** The picture of one moment: GPU layers when the compositor runs, otherwise the top picture only. */
-async function picture(compositor: FilmCompositor | null, layers: PlanLayer[], videos: Map<string, HTMLVideoElement>, size: { width: number; height: number }, view: (clip: MediaClip) => Pick<MediaLayer, 'view' | 'fill'>) {
-  if (!compositor) { const top = videoPlans(layers).filter((l) => videos.has(l.clip.id)).at(-1); return top ? videos.get(top.clip.id) : undefined; }
+/** Without a GPU: the pictures over each other, each with its place, size, turn and opacity (no effects). */
+function flatten(layers: { clip: MediaClip; source: FrameSource }[], size: { width: number; height: number }): HTMLCanvasElement {
+  const canvas = document.createElement('canvas'); canvas.width = size.width; canvas.height = size.height;
+  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Video canvas unavailable.');
+  for (const { clip, source } of layers) {
+    const { width, height } = sourceSize(source), t = clip.transform ?? IDENTITY_TRANSFORM, k = Math.min(size.width / width, size.height / height) * t.scale;
+    ctx.setTransform(1, 0, 0, 1, size.width / 2 * (1 + t.x), size.height / 2 * (1 - t.y)); ctx.rotate((t.rotation * Math.PI) / 180);
+    ctx.globalAlpha = t.opacity; ctx.drawImage(source, -width * k / 2, -height * k / 2, width * k, height * k);
+  }
+  return canvas;
+}
+
+/** The picture of one moment: GPU layers when the compositor runs, otherwise the top recording with the still pictures above it. */
+async function picture(compositor: FilmCompositor | null, layers: PlanLayer[], videos: Map<string, FrameSource>, size: { width: number; height: number }, view: (clip: MediaClip) => Pick<MediaLayer, 'view' | 'fill'>) {
+  if (!compositor) {
+    const ready = mediaPlans(layers).filter((l) => videos.has(l.clip.id)), base = ready.findLastIndex((l) => l.media.kind !== 'image');
+    const shown = ready.slice(Math.max(0, base));
+    return shown.length < 2 ? shown[0] && videos.get(shown[0].clip.id) : flatten(shown.map((l) => ({ clip: l.clip, source: videos.get(l.clip.id)! })), size);
+  }
   const face = layers.some((l) => l.kind === 'title') ? await titleFonts(layers) : undefined;
   const media = (l: MediaPlan): MediaLayer | undefined => videos.has(l.clip.id)
     ? { kind: 'media', clip: l.clip, video: videos.get(l.clip.id)!, local: l.time - toSeconds(l.clip.in), ...view(l.clip) } : undefined;
@@ -348,11 +405,12 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
     const slots = playerSlots(project), players = new Map<string, HTMLVideoElement>();
     for (const track of project.tracks) if (track.kind === 'picture' && !track.hidden) for (const clip of track.clips) {
       const media = clip.type === 'media' ? project.media.find((m) => m.id === clip.media) : undefined;
-      if (clip.type === 'media' && media) videos.set(clip.id, await videoFor(clip, media, assets, players, urls, signal, slots.get(clip.id)));
+      if (clip.type === 'media' && media && media.kind !== 'image') videos.set(clip.id, await videoFor(clip, media, assets, players, urls, signal, slots.get(clip.id)));
     }
     const firstLayers = layersAt(project, start);
     for (const l of videoPlans(firstLayers)) if (videos.has(l.clip.id)) await seek(videos.get(l.clip.id)!, l.time, signal);
-    drawFrame(ctx, await picture(compositor, firstLayers, videos, stage.size, stage.clip), [], undefined, undefined, screenAt(project, firstLayers, start), (size) => stage.frame(topSegment(firstLayers, start)?.clip, !!compositor, size));
+    await Promise.all(upcomingPictures(project, start).map((m) => pictureFor(m, assets, Math.max(project.size.width, project.size.height))));
+    drawFrame(ctx, await picture(compositor, firstLayers, new Map<string, FrameSource>([...videos, ...await picturesOf(firstLayers, project, assets)]), stage.size, stage.clip), [], undefined, undefined, screenAt(project, firstLayers, start), (size) => stage.frame(topSegment(firstLayers, start)?.clip, !!compositor, size));
     if (join) stream = join.stream;
     else if (record) {
       const mime = webmType(!!audio);
@@ -453,7 +511,8 @@ export async function render(project: FilmProject, assets: Asset[], canvas: HTML
       const playing = new Set([...live].map((id) => videos.get(id)));
       for (const [id, video] of videos) if (!live.has(id)) { stalled.delete(id); if (!playing.has(video) && !video.paused) video.pause(); }
       if (clipGain.size) { const level = soundOf(layers, at); for (const [id, gain] of clipGain) gain.gain.setTargetAtTime(level.get(id) ?? 0, audio!.currentTime, 0.02); }
-      drawFrame(ctx, await picture(compositor, layers, videos, stage.size, stage.clip), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption, screenAt(project, layers, at), (size) => stage.frame(topSegment(layers, at)?.clip, !!compositor, size)); progress(at);
+      for (const m of upcomingPictures(project, at)) void pictureFor(m, assets, Math.max(project.size.width, project.size.height)).catch(() => {});
+      drawFrame(ctx, await picture(compositor, layers, new Map<string, FrameSource>([...videos, ...await picturesOf(layers, project, assets)]), stage.size, stage.clip), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption, screenAt(project, layers, at), (size) => stage.frame(topSegment(layers, at)?.clip, !!compositor, size)); progress(at);
       if (levels && meters.size) {
         const data = new Float32Array(1024), out: Record<string, number> = {};
         for (const [lane, node] of meters) { node.getFloatTimeDomainData(data); let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v)); out[lane] = 20 * Math.log10(peak || 1e-6); }
@@ -568,7 +627,7 @@ async function drawOnce(project: FilmProject, assets: Asset[], canvas: HTMLCanva
   const live = new Set(project.tracks.flatMap((t) => t.clips.map((c) => c.id)));
   for (const id of [...still.keys()]) if (!live.has(id)) dropStill(id, compositor);
   for (const id of [...still.keys()]) if (still.size > STILL_VIDEOS && !videos.has(id)) dropStill(id, compositor);
-  drawFrame(ctx, await picture(compositor, layers, videos, stage.size, stage.clip), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption, screenAt(project, layers, at), (size) => stage.frame(topSegment(layers, at)?.clip, !!compositor, size));
+  drawFrame(ctx, await picture(compositor, layers, new Map<string, FrameSource>([...videos, ...await picturesOf(layers, project, assets)]), stage.size, stage.clip), captionsAt(project, topSegment(layers, at), at), project.subtitleStyle, filmSettings(project).caption, screenAt(project, layers, at), (size) => stage.frame(topSegment(layers, at)?.clip, !!compositor, size));
 }
 
 /** A PNG of the film at one moment (MCP `frame`). */

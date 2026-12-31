@@ -492,7 +492,8 @@ export function useStudioFilming(place: string, runtime: RefObject<GenvrRuntime 
         const bytes = Uint8Array.from(atob(operation.data), ch => ch.charCodeAt(0));
         if (bytes.length > 8 * 1024 * 1024) throw new Error('MCP picture import supports up to 8 MB.');
         const media = await s.addPictureShot(new Blob([bytes], { type: operation.mime }), { name: operation.name, move: operation.move, seconds: operation.seconds,
-          ...(operation.scene_id ? { scene: operation.scene_id } : {}), ...(operation.plan_id ? { plan: operation.plan_id } : {}) }); fresh();
+          ...(operation.scene_id ? { scene: operation.scene_id } : {}), ...(operation.plan_id ? { plan: operation.plan_id } : {}),
+          ...(operation.layer !== undefined ? { layer: operation.layer } : {}), ...(operation.start !== undefined ? { start: operation.start } : {}), ...(operation.track ? { track: operation.track } : {}) }); fresh();
         await s.flush(); return reply({ result: media });
       }
       case 'dialogue_voice': {

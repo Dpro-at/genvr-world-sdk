@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FilmSession, emptyFilm, fromSeconds, type Media } from '@genvr/film';
-import { hasPictureSound, captionsAt, layersAt, pictureSegments, playerSlots, soundEvents, wrapLine } from './render';
+import { hasPictureSound, captionsAt, layersAt, pictureSegments, playerSlots, soundEvents, upcomingPictures, wrapLine } from './render';
 import { checkTakeLength } from './model';
 
 const media = (id: string, seconds: number): Media => ({ id, kind: 'video', asset: `asset-${id}`, name: id, duration: fromSeconds(seconds), camera: null,
@@ -142,5 +142,47 @@ describe('captions in a narrow picture', () => {
     expect(wrapLine('Welcome to our island', fits(30))).toEqual(['Welcome to our island']);
     expect(wrapLine('Welcome to our island', fits(11))).toEqual(['Welcome to', 'our island']);
     expect(wrapLine('Extraordinarily long', fits(6))).toEqual(['Extraordinarily', 'long']);
+  });
+});
+
+describe('still picture layers', () => {
+  const still = (id: string): Media => ({ id, kind: 'image', asset: `asset-${id}`, name: id, duration: fromSeconds(1), camera: null, cues: [] });
+  const drawn = () => {
+    let n = 0;
+    const film = new FilmSession(emptyFilm(), () => `c${++n}`);
+    film.run('media.add', { media: media('a', 4) });
+    for (const id of ['wait', 'hit', 'other']) film.run('media.add', { media: still(id), place: 'none' });
+    return film;
+  };
+  it('puts drawings one after another on one track above the film, and a second figure above them', () => {
+    const film = drawn(), base = film.project.tracks.find((t) => t.kind === 'picture')!.id;
+    expect(film.run('layer.place', { media: 'wait', start: 0, duration: 0.5 })).toMatchObject({ ok: true });
+    expect(film.run('layer.place', { media: 'hit', start: 0.5, duration: 1 })).toMatchObject({ ok: true });
+    expect(film.run('layer.place', { media: 'other', start: 0.25, duration: 0.5 })).toMatchObject({ ok: true });
+    const pictures = film.project.tracks.filter((t) => t.kind === 'picture');
+    expect(pictures.map((t) => t.clips.length)).toEqual([1, 2, 1]);
+    expect(pictures.at(-1)!.id).toBe(base);
+    expect(layersAt(film.project, 0.3).map((l) => l.kind === 'media' ? l.media.id : l.kind)).toEqual(['a', 'wait', 'other']);
+    expect(layersAt(film.project, 0.6).map((l) => l.kind === 'media' ? l.media.id : l.kind)).toEqual(['a', 'hit', 'other']);
+    // Nothing placed is cut, and a recording is not a layer.
+    expect(film.run('layer.place', { media: 'hit', track: pictures[1]!.id, start: 0.2, duration: 1 })).toMatchObject({ ok: false });
+    expect(film.run('layer.place', { media: 'a', start: 0, duration: 1 })).toMatchObject({ ok: false });
+  });
+  it('allows a transition between two drawings, which have no recording that could run out', () => {
+    const film = drawn();
+    film.run('layer.place', { media: 'wait', start: 0, duration: 1 });
+    const hit = film.run('layer.place', { media: 'hit', start: 1, duration: 1 });
+    expect(film.run('transition.add', { clip: hit.ok ? hit.result as string : '', kind: 'dissolve', duration: 0.5 })).toMatchObject({ ok: true });
+    expect(layersAt(film.project, 1).map((l) => l.kind)).toEqual(['media', 'transition']);
+  });
+  it('keeps the dialogue of the recording below, uses no player, and reads drawings ahead', () => {
+    const film = drawn();
+    film.run('layer.place', { media: 'wait', start: 0, duration: 2 }); film.run('layer.place', { media: 'hit', start: 3, duration: 1 });
+    const segments = pictureSegments(film.project);
+    expect(segments.map((s) => s.media?.id)).toEqual(['a']);
+    expect(captionsAt(film.project, segments[0], 1.5)).toEqual(['Me: hi a']);
+    expect([...playerSlots(film.project).keys()]).toHaveLength(1);
+    expect(upcomingPictures(film.project, 0.5).map((m) => m.id)).toEqual(['wait']);
+    expect(upcomingPictures(film.project, 2.5).map((m) => m.id)).toEqual(['hit']);
   });
 });

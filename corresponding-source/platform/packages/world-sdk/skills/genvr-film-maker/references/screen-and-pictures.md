@@ -22,6 +22,22 @@ owner gave you, or a picture you made for the film.
 - Use only pictures the owner gave you, pictures you made, or pictures whose licence allows it. Never a picture of a
   pupil or of a real private person.
 
+## Picture layers
+
+A layer is a still picture that lies above the film and keeps its transparent parts. Use it for a drawn figure over its
+background, a logo, or a sign in front of the picture. It needs a host whose `picture_import` accepts `layer`.
+
+```json
+{"kind":"picture_import","name":"Runner 2","mime":"image/png","data":"<base64>","layer":true,"start":1.5,"seconds":0.15}
+```
+
+- Send a PNG or WebP with a really empty background. A painted white or checkered background is not transparent.
+- Drawings that follow each other go on one track. A second figure at the same time gets its own track above.
+- `layer.place` (`media`, `start`, `duration`) uses the same picture again without sending it twice. Every picture counts
+  toward the film's media limit, so reuse drawings.
+- Move only the layer that acts: `clip.transform`, keys, `shake` and `blur` on the figure leave the background sharp and still.
+- A layer cannot fill a planned shot. Look at one frame per layer before you go on.
+
 ## Screen films
 
 Only the owner can record the screen. The browser asks them which screen or window to share, and you never see that

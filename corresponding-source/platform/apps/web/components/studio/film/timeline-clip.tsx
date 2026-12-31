@@ -11,7 +11,7 @@ export const WAVE = '#79c0f9';
  * left-aligned at its true shape (as FilmCraft and Premiere); otherwise frames repeat across the clip.
  */
 export function ClipStrip({ clip, media, blob, zoom, height, head }: { clip: MediaClip; media: Media; blob: Blob | undefined; zoom: number; height: number; head: boolean }) {
-  const strip = useJob(blob && media.kind === 'video' ? () => stripOf(media.asset, blob, toSeconds(media.duration)) : null, `${media.asset}:${!!blob}`);
+  const strip = useJob(blob && media.kind !== 'audio' ? () => stripOf(media.asset, blob, toSeconds(media.duration)) : null, `${media.asset}:${!!blob}`);
   if (!strip || height < 12) return null;
   const tile = Math.max(8, Math.round(strip.width * (height / strip.height))), from = toSeconds(clip.in), width = toSeconds(clip.duration) * zoom;
   const tiles = head ? 1 : Math.min(400, Math.ceil(width / tile));

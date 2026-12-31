@@ -62,11 +62,25 @@ const strips = new Map<string, Promise<Strip | null>>();
 const peaks = new Map<string, Promise<Float32Array | null>>();
 const STRIP_HEIGHT = 48;
 
-/** One image holding the frames of a recording side by side (made once, in the background). */
+/** A still picture as a strip of one frame, with its transparent parts. */
+async function pictureStrip(blob: Blob): Promise<Strip | null> {
+  const image = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement('canvas'), k = (STRIP_HEIGHT * 2) / image.height;
+    canvas.height = STRIP_HEIGHT * 2; canvas.width = Math.max(1, Math.round(image.width * k));
+    const ctx = canvas.getContext('2d'); if (!ctx) return null;
+    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const small = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png'));
+    return small ? { url: URL.createObjectURL(small), count: 1, step: 1, width: canvas.width / 2, height: STRIP_HEIGHT } : null;
+  } finally { image.close(); }
+}
+
+/** One image holding the frames of a recording side by side (made once, in the background); a still picture is one frame. */
 export function stripOf(id: string, blob: Blob, duration: number): Promise<Strip | null> {
   let job = strips.get(id);
   if (!job) {
     job = (async () => {
+      if (blob.type.startsWith('image/')) return pictureStrip(blob);
       // A recording never changes under its id, so its strip is kept in this browser and made only once.
       const kept = await cacheGet<{ image: Blob; count: number; step: number; width: number; height: number }>(`strip:${id}`);
       if (kept) return { url: URL.createObjectURL(kept.image), count: kept.count, step: kept.step, width: kept.width, height: kept.height };
