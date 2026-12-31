@@ -81,6 +81,7 @@ export const LiveOperation = z.discriminatedUnion('kind', [
   }),
   z.strictObject({
     kind: z.literal('live_scene'),
+    program: z.boolean().optional(),
     scene: z.enum(['Starting', 'Live', 'Guest', 'Break', 'Ending', 'Privacy', 'Game', 'Host']),
   }),
   z.strictObject({

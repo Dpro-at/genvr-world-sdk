@@ -63,7 +63,7 @@ type Props = {
         locale?: "ar"|"en";
    askLook?:(v:{id:string;name:string;kit:string;world:string;ink:string})=>void;
         register?: (execute: ((operation: unknown) => Promise<unknown>) | null) => void;
-        obs?: (action: 'status' | 'ask_apply' | 'ask_remove' | 'cover') => Promise<unknown>;
+        obs?: (action: `program:${'Starting'|'Live'|'Guest'|'Break'|'Ending'}` | 'status' | 'ask_apply' | 'ask_remove' | 'cover') => Promise<unknown>;
       }
     | undefined;
   beforeClose?: { current: () => Promise<boolean> };
@@ -229,6 +229,11 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
     if (op.kind === 'live_manage') {
       if (!store?.manage || op.id === current?.id) throw Error('Use My work before managing this record.');
       return store.manage(op.id, op.action, op.name);
+    }
+    if (op.kind === 'live_scene' && op.program) {
+      if (!integration?.obs || op.scene === 'Game' || op.scene === 'Host') throw Error('Unavailable program scene.');
+      if (op.scene === 'Privacy') return integration.obs('cover');
+      return integration.obs(`program:${op.scene}`);
     }
     if (op.kind === 'live_obs') {
       if (!integration?.obs) throw Error('OBS host unavailable');
