@@ -137,12 +137,26 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
   function flush(force = false) {
     if (!canSave) return Promise.resolve(true);
     pending.current = pending.current.then(async () => {
-      if (last.current === design && !force) return true;
+      if (last.current === design && !force) {
+        setStatus('');
+        return true;
+      }
       setStatus('Saving…');
-      const ok = await onSave(design);
-      if (ok) last.current = design;
-      setStatus(ok ? 'Saved locally' : 'Could not save. Check space and the 16 MB limit.');
-      return ok;
+      try {
+        if (!(await onSave(design))) throw Error();
+        last.current = design;
+        setStatus('Saved locally');
+        return true;
+      } catch (error) {
+        const reason =
+          error instanceof Error && error.message === 'Live kit exceeds 16 MB.'
+            ? 'Kit exceeds 16 MB. Use smaller pictures.'
+            : error instanceof Error && error.name === 'QuotaExceededError'
+              ? 'Storage is full.'
+              : 'Local storage unavailable or kit invalid.';
+        setStatus('Could not save. ' + reason);
+        return false;
+      }
     });
     return pending.current;
   }
@@ -527,6 +541,7 @@ export function Editor({ canSave, beforeClose, kit, start, back, name, onSave, r
           {preview ? 'Close preview' : 'Preview'}
         </button>
         <small role="status">{canSave ? status : 'This host does not provide saved kit storage.'}</small>
+        {status.startsWith('Could not save.') && <button onClick={back}>Leave without saving</button>}
         <button className="primary" disabled={!canSave || status === 'Saving…'} onClick={() => void flush(true)}>
           <Bookmark />
           Save kit

@@ -105,14 +105,15 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
       active = false;
     };
   }, [store]);
-  async function save(record: Saved) {
+  async function save(record: Saved, editing = false) {
     try {
       if (!store) return false;
       await store.write(readLiveRecord(record));
       setSaved((list) => [record, ...list.filter((k) => k.id !== record.id)]);
       warn('');
       return true;
-    } catch {
+    } catch (error) {
+      if (editing) throw error;
       warn('Local save failed. Check storage space.');
       return false;
     }
@@ -232,7 +233,7 @@ export function Live({ beforeClose, embedded, host, bridge, leave, importProject
             name: current?.name || selected.names[lang],
             design,
           };
-          if (await save(record)) {
+          if (await save(record, true)) {
             setCurrent(record);
             return true;
           }

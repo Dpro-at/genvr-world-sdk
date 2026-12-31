@@ -13,6 +13,14 @@ the included asset credits describe their separate licenses. This preview uses t
 authoring tools and existing website Studio components. `genvr-world-demo` remains the legacy simplified
 example on3028; `genvr-studio` is the creation/building/filming application.
 
+## Live kits (local development preview)
+
+Open **Pick a style → Live** or append `#live` to the Studio URL. Browse 65 kits, switch between wide and tall layouts, edit English and Arabic text separately, try scenes and sample events, and save local variations. Choose a kit, edit its layers, then use **Kits → Saved kits** to reopen it. Use the same browser profile and local address. Images are limited to 5 MB each and a saved record to 16 MiB. Check the saved status before leaving. Leaving without saving discards changes since the last successful save.
+
+Embedded hosts can mount with `openLive: true` and provide an asynchronous `liveStorage` adapter with `list`, `read`, `write` and `remove` (see the Studio declarations). Scope records to the current user, keyed by UUID, independent of temporary page addresses. Saving is disabled when a host supplies `onHome` without storage.
+
+Connected local tools can list kits, open a kit, change text and scenes, and preview events. See [the Live skill](skills/genvr-live-maker/SKILL.md). The assistant panel shows activity only. This preview has no assistant chat input, device capture, stream connection, OBS export or custom kit creation.
+
 ## Films with several worlds
 
 A film or series can be made in a 3D world or from pictures. `createWork(input, sources?)` takes `world: { style, sizeTier }` for a new, empty world, or `worlds: [projectId, …]` with those projects as `sources` for copies of the owner's own worlds. In Filming the open world's name is at the top; its menu opens another world, makes a new one or copies in more. Every scene can name its world. Agents use the live tool `film_worlds`. A host's `storage.list()` may give `kind` and `style` for each project, so the Studio can show them. Projects without these fields open as before.
