@@ -69,7 +69,10 @@ import { filmWorlds, type AfterWorld, type FilmWorldsHost, type MyWorld } from '
 import { filmAgain, filmScene } from '../../../apps/web/components/studio/film/scene-work';
 import type { StyleId } from '../../../apps/web/lib/styles';
 
-export interface StudioOptions { recordings?: NonNullable<Parameters<typeof keepMediaIn>[0]>; sharing?: StudioSharing; /** Board M14: publishes shared lab motions to the GenVR community; without it a share is a local preview. */ motionSharing?: MotionSharePublisher; filmExample?: string | false; /** Board FL3: folder of the film looks' example films (`<look id>.genvrfilm`); false = start looks empty. Default `/film-looks/`. */ filmLookExamples?: string | false; liveBridge?: LiveStudioOptions; motionLibrary?: AvatarMotionLibrary; userLibrary?: false | { scope: string; storage?: UserAvatarStorage }; presentation?: AvatarPresentationOptions; storage?: StudioStorage; model?: ChatModel; forceWebGL?: boolean; initialProjectId?: string; agents?: (projectId: string) => Promise<StudioAgent[]>; catalog?: { list(): Promise<StoreEntry[]>; asset(id: string): Promise<StudioProject['assets'][number]> };
+export interface StudioOptions {
+  openLive?:boolean;
+  liveStorage?: import('../src/live-store').LiveStorage;
+ recordings?: NonNullable<Parameters<typeof keepMediaIn>[0]>; sharing?: StudioSharing; /** Board M14: publishes shared lab motions to the GenVR community; without it a share is a local preview. */ motionSharing?: MotionSharePublisher; filmExample?: string | false; /** Board FL3: folder of the film looks' example films (`<look id>.genvrfilm`); false = start looks empty. Default `/film-looks/`. */ filmLookExamples?: string | false; liveBridge?: LiveStudioOptions; motionLibrary?: AvatarMotionLibrary; userLibrary?: false | { scope: string; storage?: UserAvatarStorage }; presentation?: AvatarPresentationOptions; storage?: StudioStorage; model?: ChatModel; forceWebGL?: boolean; initialProjectId?: string; agents?: (projectId: string) => Promise<StudioAgent[]>; catalog?: { list(): Promise<StoreEntry[]>; asset(id: string): Promise<StudioProject['assets'][number]> };
   /** Board W1: told which world is open (on open, tab change, rename), so a host's own chat knows the place. */
   onContext?: (context: StudioContext) => void;
   /** Board W1: the host's own chat. The chat then shows on every tab and shows the place, its folder and who answers. */
@@ -725,12 +728,18 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
 }
 
 function App({ options, beforeClose }: { options: MountedOptions; beforeClose: BeforeClose }) {
-  const [place, setPlace] = useState(() => location.hash === '#live' ? 'live' : 'games');
+  const [place, setPlace] = useState(() => options.openLive || location.hash === '#live' ? 'live' : 'games');
   useEffect(() => {
-    const sync = () => setPlace(location.hash === '#live' ? 'live' : location.hash === '#films' ? 'films' : 'games');
+    const sync = async () => {
+      if (place === 'live' && location.hash !== '#live' && !(await beforeClose.current())) {
+        history.replaceState(history.state, '', '#live');
+        return;
+      }
+      setPlace(location.hash === '#live' ? 'live' : location.hash === '#films' ? 'films' : 'games');
+    };
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
-  }, []);
+  }, [beforeClose, place]);
   const [storage] = useState(() => options.storage ?? browserStudioStorage());
   const [project, setProject] = useState<StudioProject | null>(null), [recent, setRecent] = useState<Array<{ id: string; title: string }>>([]);
   // An empty place opens on light squares; the object stays the same while this work is open.
@@ -801,7 +810,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
   };
   const previewId = new URLSearchParams(location.search).get('studioPreview');
   if (previewId) return <PlayerPreview id={previewId} storage={storage} options={options} />;
-  if (!project) beforeClose.current = async () => true;
+  if (!project && place!=='live') beforeClose.current = async () => true;
   const lessonLook = lessonFor ? startLook(lessonFor) : undefined;
   if (lessonFor && lessonLook) {
     const plan = async (setup?: LessonSetup) => { setPlanning(true); try { await openFilm(lessonFor, setup); setError(null); } catch (error) { setError(message(error)); } finally { setPlanning(false); } };
@@ -812,7 +821,7 @@ function App({ options, beforeClose }: { options: MountedOptions; beforeClose: B
     const file=event.target.files?.[0];event.target.value='';if(!file)return;
     try{if(file.size>STUDIO_PROJECT_BYTES)throw Error('Project exceeds 64 MB.');const next={...importStudioProject(await file.text()),id:crypto.randomUUID()};await storage.write(next);setProject(next)}
     catch(e){setError(message(e))}
-  }}/>{error&&<div role="alert">{error}</div>}<Live importProject={()=>picker.current?.click()} lab={()=>void openMyLab().catch(e=>setError(message(e)))} leave={target => { location.hash = target; setPlace(target); }} /></>;
+  }}/>{error&&<div role="alert">{error}</div>}<Live beforeClose={beforeClose} host={options.liveStorage} embedded={!!options.onHome} bridge={options.liveBridge} importProject={()=>picker.current?.click()} lab={()=>void openMyLab().catch(e=>setError(message(e)))} leave={target => { if(options.onHome){options.onHome();return} location.hash = target; setPlace(target); }} /></>;
   return project && shown ? <Editor key={`${project.id}:${project.worlds?.current ?? ''}`} showWorld={setProject} initial={shown} storage={storage} options={options} beforeClose={beforeClose} startFilming={filmStart === project.id || project.kind === 'film' || project.kind === 'series'} leave={() => { if (options.onHome) { options.onHome(); return; } setProject(null); refresh(); }}
     openOther={async id => { if (id) { setProject(await storage.read(id)); return; } setProject(await makeLab()); }} /> : options.onHome && (!options.showCreateFlow || options.initialProjectId || options.openLab) ? <div className="min-h-dvh bg-paper text-ink">{error ? <p role="alert" className="mx-auto max-w-4xl p-4 text-coral">{error}</p> : null}</div> : <div className="min-h-dvh bg-paper text-ink">
     <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-ink/10 bg-surface px-4 py-2">

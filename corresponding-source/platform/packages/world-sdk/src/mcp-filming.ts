@@ -1,3 +1,4 @@
+import { LiveOperation } from './live-actions.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -14,7 +15,7 @@ export const FILMING_ARGS = {
   capture_photo: z.object({ ...target, settings: FilmPhoto.default(() => FilmPhoto.parse({})) }).strict(),
   record_video: z.object({ ...target, settings: FilmVideo.default(() => FilmVideo.parse({})) }).strict(),
   get_capture: z.object({ place_id: PlaceId, job_id: z.string().uuid() }).strict(),
-  studio_action: z.object({ ...target, operation: FilmStudioOperation }).strict(),
+  studio_action: z.object({ ...target, operation: z.union([FilmStudioOperation,LiveOperation]) }).strict(),
 };
 export type FilmingTool = keyof typeof FILMING_ARGS;
 const descriptions: Record<FilmingTool, string> = {
@@ -25,7 +26,7 @@ const descriptions: Record<FilmingTool, string> = {
   capture_photo: 'Capture a PNG through the existing connected Studio renderer. Returns job_id; poll get_capture.',
   record_video: 'Record silent WebM through the existing connected Studio renderer. Returns job_id; poll get_capture.',
   get_capture: 'Read a filming job status and its authenticated result on the configured host.',
-  studio_action: 'Control the existing film editor: inspect, discover commands, change its workspace, execute commands or batches, record shots, render frames, edit captions or sound, and plan long films: chapters, seasons, episodes, scenes and their states. Use dialogue_voice to synthesize a cue with a saved voice_id and language; dialogue_preview auditions it. Requires an authorized connected Studio session; use operation kind commands to discover current command schemas.',
+  studio_action: 'Local Live kits support live_list, live_open, live_text, live_scene and live_event. Control the existing film editor: inspect, discover commands, change its workspace, execute commands or batches, record shots, render frames, edit captions or sound, and plan long films: chapters, seasons, episodes, scenes and their states. Use dialogue_voice to synthesize a cue with a saved voice_id and language; dialogue_preview auditions it. Requires an authorized connected Studio session; use operation kind commands to discover current command schemas.',
 };
 export const FILMING_TOOLS = (Object.keys(FILMING_ARGS) as FilmingTool[]).map(name => {
   const inputSchema = z.toJSONSchema(FILMING_ARGS[name], { io: 'input' }); delete inputSchema.$schema;
@@ -41,6 +42,7 @@ export function filmingHostUrl(endpoint: string): URL {
 /** Forward to the established service; no second recorder, editor or authentication flow. */
 export async function callFilmingTool(name: FilmingTool, args: unknown, endpoint?: string, token?: string) {
   const parsed = FILMING_ARGS[name].parse(args);
+  if ('operation' in parsed && LiveOperation.safeParse(parsed.operation).success) throw Error('Open a local Live Studio session.');
   if (!endpoint || !token) throw new Error('Filming tools require GENVR_HOST_MCP_URL and GENVR_HOST_MCP_TOKEN, plus your connected Studio filming session.');
   const client = new Client({ name: 'genvr-world-sdk', version: '1' });
   const transport = new StreamableHTTPClientTransport(filmingHostUrl(endpoint), { requestInit: { headers: { Authorization: `Bearer ${token}` }, redirect: 'error' } });
