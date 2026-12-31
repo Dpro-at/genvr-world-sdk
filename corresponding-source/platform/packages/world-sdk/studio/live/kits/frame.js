@@ -1238,6 +1238,7 @@ function demo(b){
  stage.onclick=e=>notify('pick',{part:e.target.closest('[data-part]')?.dataset.part||'backdrop'})
  window.configure=next=>{
  window.prefs=next
+ if(window.format65.broadcast&&next.startedAt)elapsed=Math.max(0,Math.floor((Date.now()-next.startedAt)/1000))
  camera=!next.hideCamera;tick=!next.hideTicker;shape=next.shape||'Auto'
  for(const key of ['chat','goal'])if(next.hidden.includes(key))hidden.add(key);else hidden.delete(key)
  if(scene!==next.scene)change(next.scene);else redraw()
@@ -1254,8 +1255,8 @@ function demo(b){
  if(window.format65.thumb)return
  cycle=setInterval(()=>{
  if(paused)return
- elapsed++;if(elapsed%5===0)stage.querySelector('[data-part=platforms]')?.rotateName?.();cps=0;fill('clock');if(input&&id==='button-club')fill('detail');if(input)fill('keys')
- if(scene==='Starting'){seconds--;const el=$('.full49 span,.terminalSlate span,.slateText span');if(el){el.textContent=fmtTime(seconds);digits(el)};if(seconds<=0)change('Live')}
+ elapsed=window.format65.broadcast&&window.prefs?.startedAt?Math.max(0,Math.floor((Date.now()-window.prefs.startedAt)/1000)):elapsed+1;if(elapsed%5===0)stage.querySelector('[data-part=platforms]')?.rotateName?.();cps=0;fill('clock');if(input&&id==='button-club')fill('detail');if(input)fill('keys')
+ if(scene==='Starting'){seconds=Math.max(0,seconds-1);const el=$('.full49 span,.terminalSlate span,.slateText span');if(el){el.textContent=fmtTime(seconds);digits(el)};if(seconds<=0&&!window.format65.broadcast)change('Live');seconds=Math.max(0,seconds)}
  if(scene!=='Live')return
  if(['fitness','lofi','debate'].includes(id)&&seconds>0){seconds--;fill('metric')}
  if((id==='cooking'||id==='speedrun')&&feature){seconds++;fill('metric')}
@@ -1407,7 +1408,19 @@ addEventListener('message',e=>{
  if(m.type==='clearSource'&&[0,1,2].includes(m.slot))window.clearSource(m.slot)
  if(m.type==='highlight')window.highlight(m.value)
  if(m.type==='inspect')inspectStage(m)
- if(m.type==='design')window.configure(m.value)
+ if(m.type==='design'){
+  window.configure(m.value)
+  if(window.format65.broadcast&&m.paint){
+   const image=new Image()
+   image.src=m.value.backdrop||window.setImages[window.format65.mode]
+   Promise.all([image.decode(),document.fonts.ready]).then(()=>{
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     const stage=document.querySelector('.casting')
+     if(stage?.offsetWidth&&stage.offsetHeight&&stage.childElementCount)notify('painted',{paint:m.paint})
+    }))
+   }).catch(()=>{})
+  }
+ }
  if(m.type==='cmd'&&typeof m.value==='string')cmd(m.value)
  if(m.type==='chat'){
  const form=$('aside form');form.querySelector('input').value=String(m.value).slice(0,70);form.dispatchEvent(new Event('submit',{cancelable:true}))
