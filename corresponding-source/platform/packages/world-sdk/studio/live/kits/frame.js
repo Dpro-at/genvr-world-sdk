@@ -972,7 +972,7 @@ function demo(b){
  el.style.justifyContent=prefs.alignment
  if(prefs.typeSize)el.style.fontSize=Math.min(parseFloat(el.style.fontSize)||44,Math.max(20,prefs.typeSize))+'px'
  }
- if(n==='title'){
+ if(n==='title'||(n==='live'&&size<28)){
   el.style.lineHeight='1.06'
   el.style.overflowWrap='anywhere'
   const fits=()=>{
@@ -1026,7 +1026,7 @@ function demo(b){
  node.style.background='var(--surface)'
  const photo=window.prefs?.[slot===1?'camera':slot===2?'guest':'program']
  if(photo&&(slot||['game','screen','field'].includes(n))){
- const image=new Image();image.src=photo;image.style.cssText='display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover';node.replaceChildren(image);return
+ const image=new Image();image.src=photo;image.style.cssText='display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover';if(slot)image.onload=()=>{if(image.naturalHeight>=image.naturalWidth)image.style.objectPosition='50% 15%'};node.replaceChildren(image);return
  }
  if(videos[slot]&&(slot||['game','screen','field'].includes(n))){
  node.replaceChildren(videos[slot]);if(!paused)videos[slot].play().catch(()=>{});return
@@ -1462,7 +1462,7 @@ async function inspectStage({request,picture}){
    for(const [prev,q] of labels)if(!prev.contains(n)&&!n.contains(prev)&&Math.min(r.right,q.right)-Math.max(r.left,q.left)>2&&Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top)>2)issues.push('Check overlap '+prev.dataset.part+' / '+n.dataset.part)
    labels.push([n,r])
   }
-  if(n.scrollWidth>n.clientWidth+3||n.scrollHeight>n.clientHeight+3)issues.push('Overflow '+n.dataset.part)
+  if(!n.querySelector('.crawl49')&&(n.scrollWidth>n.clientWidth+3||n.scrollHeight>n.clientHeight+3))issues.push('Overflow '+n.dataset.part)
   if(badge&&n!==badge&&n.offsetLeft<badge.offsetLeft+badge.offsetWidth&&badge.offsetLeft<n.offsetLeft+n.offsetWidth&&n.offsetTop<badge.offsetTop+badge.offsetHeight&&badge.offsetTop<n.offsetTop+n.offsetHeight)issues.push('Strip overlap '+n.dataset.part)
  }
  if(picture){

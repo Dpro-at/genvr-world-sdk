@@ -52,7 +52,7 @@ const headers = {
                 if(e.data.type==='report'){
                   clearTimeout(timer);
                   const r=e.data.result;
-                  if(!(r.stripSize>=28)||r.issues.some(v=>v.startsWith('Strip overlap')||v==='Overflow title'))reject(Error(id+mode+JSON.stringify(r)));
+                  if(!(r.stripSize>=28)||r.issues.some(v=>v.startsWith('Strip overlap')||/^Overflow (title|live|ticker)$/.test(v)))reject(Error(id+mode+JSON.stringify(r)));
                   else resolve();
                 }
               };

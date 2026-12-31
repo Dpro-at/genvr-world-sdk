@@ -140,7 +140,7 @@ export function initial(format: Format): Design {
   };
 }
 const worlds = ['blocky', 'anime', 'voxel', 'realistic'],
-  avatars = ['robot', 'classic', 'human', 'anime-boy'];
+  avatars = ['robot', 'classic', 'anime-boy'];
 const labels: Record<string, string> = {
   screen: 'Program',
   game: 'Game',
@@ -173,6 +173,31 @@ type Props = {
   onSave: (d: Design) => Promise<boolean>;
   back: () => void;
 };
+/** The avatar pictures are whole bodies with room around them. A camera shows a person: head and shoulders. */
+function bust(img: HTMLImageElement) {
+  const whole = document.createElement('canvas'),
+    w = (whole.width = img.naturalWidth),
+    h = (whole.height = img.naturalHeight),
+    from = whole.getContext('2d', { willReadFrequently: true })!;
+  from.drawImage(img, 0, 0);
+  const seen = from.getImageData(0, 0, w, h).data;
+  const row = (y: number) => {
+    let first = -1, last = -1;
+    for (let x = 0; x < w; x++) if (seen[(y * w + x) * 4 + 3]! > 128) { if (first < 0) first = x; last = x; }
+    return first < 0 ? null : (first + last) / 2;
+  };
+  let top = 0, bottom = h - 1;
+  while (top < h - 1 && row(top) === null) top++;
+  while (bottom > top && row(bottom) === null) bottom--;
+  const tall = bottom - top + 1,
+    side = Math.round(tall / 2),
+    centre = row(Math.min(bottom, top + Math.round(tall / 10))) ?? w / 2,
+    out = document.createElement('canvas');
+  out.width = out.height = Math.max(480, side);
+  out.getContext('2d')!.drawImage(img, centre - side / 2, top - side / 10, side, side, 0, 0, out.width, out.height);
+  return out.toDataURL('image/webp', 0.9);
+}
+
 export function Editor({
   hosted, obsControl,
 
@@ -322,7 +347,7 @@ export function Editor({
     } catch {
       throw Error('Unreadable image. Try another JPG, WebP or PNG.');
     }
-    edit({ [target]: data, sources: { ...design.sources, [target]: kind } });
+    edit({ [target]: kind === 'Avatar' && target !== 'backdrop' && target !== 'program' ? bust(img) : data, sources: { ...design.sources, [target]: kind } });
     setNote('');
   };
   function choose(name: string, world: boolean) {

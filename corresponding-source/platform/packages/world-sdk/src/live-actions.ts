@@ -35,7 +35,7 @@ export const LiveOperation = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('live_source'),
     slot: z.enum(['camera', 'backdrop', 'program', 'guest']),
-    picture: z.enum(['robot', 'classic', 'human', 'anime-boy', 'blocky', 'anime', 'voxel', 'realistic', 'sample']),
+    picture: z.enum(['robot', 'classic', 'anime-boy', 'blocky', 'anime', 'voxel', 'realistic', 'sample']),
   }),
   z.strictObject({ kind: z.literal('live_platforms'), platforms: platformNames }),
   z.strictObject({ kind: z.literal('live_undo'), redo: z.boolean().optional() }),
