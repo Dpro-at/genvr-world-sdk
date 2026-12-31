@@ -1,0 +1,298 @@
+{
+  "version": 4,
+  "id": "stickers",
+  "names": {
+    "en": "Stickers",
+    "ar": "ملصقات"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        230
+      ],
+      "screen": [
+        463,
+        52,
+        1298,
+        730
+      ],
+      "camera": [
+        64,
+        302,
+        279,
+        480
+      ],
+      "metric": [
+        64,
+        802,
+        581,
+        230
+      ],
+      "slot": [
+        669,
+        802,
+        1187,
+        230
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        342,
+        125
+      ],
+      "metric": [
+        430,
+        120,
+        586,
+        125
+      ],
+      "camera": [
+        64,
+        265,
+        952,
+        417
+      ],
+      "screen": [
+        64,
+        702,
+        952,
+        707
+      ],
+      "slot": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          230
+        ],
+        "camera": [
+          463,
+          52,
+          1298,
+          730
+        ],
+        "metric": [
+          64,
+          802,
+          581,
+          230
+        ],
+        "slot": [
+          669,
+          802,
+          1187,
+          230
+        ],
+        "guest": [
+          64,
+          302,
+          279,
+          480
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          342,
+          125
+        ],
+        "metric": [
+          430,
+          120,
+          586,
+          125
+        ],
+        "camera": [
+          64,
+          702,
+          952,
+          707
+        ],
+        "slot": [
+          64,
+          1429,
+          952,
+          271
+        ],
+        "guest": [
+          64,
+          265,
+          952,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#5a2be0",
+    "#fff7ec",
+    "#5728ac"
+  ],
+  "style": "stickers",
+  "direction": "ltr",
+  "labels": [
+    "سلسلة",
+    "قلب",
+    "نجمة"
+  ],
+  "head": [
+    "Chapter",
+    "الفصل"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Stickers",
+      "ملصقات"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Combo",
+      "سلسلة"
+    ],
+    "cue1": [
+      "Heart",
+      "قلب"
+    ],
+    "cue2": [
+      "Star",
+      "نجمة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "stickers",
+    "title": "Stickers",
+    "group": "Gaming",
+    "channels": "ywk",
+    "legacy": true,
+    "src": "",
+    "tools": "Combo,Heart,Star",
+    "sampleId": "pixel",
+    "tone": "#5728ac",
+    "keys": [
+      "Combo",
+      "Heart",
+      "Star"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "label": "Chapter"
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M8 6H40V26L23 43H8ZM24 42V27H40M15 14V17M27 14V17M15 22Q20 26 26 22"
+  },
+  "slate": [
+    "tile",
+    "✧"
+  ],
+  "transition": "tile",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

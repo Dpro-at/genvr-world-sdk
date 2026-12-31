@@ -1,0 +1,311 @@
+{
+  "version": 4,
+  "id": "volt",
+  "names": {
+    "en": "Volt District",
+    "ar": "حي البرق"
+  },
+  "group": "Atelier",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        518,
+        52,
+        1338,
+        758
+      ],
+      "metric": [
+        64,
+        163,
+        430,
+        202
+      ],
+      "camera": [
+        64,
+        385,
+        430,
+        425
+      ],
+      "slot": [
+        64,
+        830,
+        1792,
+        202
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        113
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        113
+      ],
+      "screen": [
+        64,
+        253,
+        952,
+        780
+      ],
+      "metric": [
+        64,
+        1053,
+        464,
+        380
+      ],
+      "camera": [
+        552,
+        1053,
+        464,
+        380
+      ],
+      "slot": [
+        64,
+        1453,
+        952,
+        247
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          430,
+          91
+        ],
+        "metric": [
+          64,
+          163,
+          430,
+          202
+        ],
+        "camera": [
+          518,
+          52,
+          1338,
+          758
+        ],
+        "slot": [
+          64,
+          830,
+          1792,
+          202
+        ],
+        "guest": [
+          64,
+          385,
+          430,
+          425
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          113
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          113
+        ],
+        "metric": [
+          64,
+          1053,
+          464,
+          380
+        ],
+        "camera": [
+          64,
+          253,
+          952,
+          780
+        ],
+        "slot": [
+          64,
+          1453,
+          952,
+          247
+        ],
+        "guest": [
+          552,
+          1053,
+          464,
+          380
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#070826",
+    "#181342",
+    "#4afae2"
+  ],
+  "style": "slash",
+  "direction": "ltr",
+  "labels": [
+    "زقاق",
+    "أفق",
+    "مدار"
+  ],
+  "head": [
+    "Scene",
+    "المشهد"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Volt District",
+      "حي البرق"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Alley",
+      "زقاق"
+    ],
+    "cue1": [
+      "Skyline",
+      "أفق"
+    ],
+    "cue2": [
+      "Orbit",
+      "مدار"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "volt",
+    "title": "Volt District",
+    "group": "Atelier",
+    "channels": "ywkt",
+    "tone": "#4afae2",
+    "label": "Scene",
+    "keys": [
+      "Alley",
+      "Skyline",
+      "Orbit"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "tools": "Power surge · Alley / Skyline / Orbit",
+    "action": "Power surge",
+    "transition": "scan",
+    "src": "",
+    "legacy": false
+  },
+  "imprint": {
+    "finish": "neon",
+    "path": "M5 33L16 13L22 32L32 5L35 25H44M9 41H40"
+  },
+  "slate": [
+    "slash",
+    "ϟ"
+  ],
+  "transition": "scan",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

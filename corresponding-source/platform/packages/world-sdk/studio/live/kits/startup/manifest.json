@@ -1,0 +1,376 @@
+{
+  "version": 4,
+  "id": "startup",
+  "names": {
+    "en": "Launch Day",
+    "ar": "يوم الإطلاق"
+  },
+  "group": "Studio",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1035,
+        105
+      ],
+      "live": [
+        1123,
+        52,
+        279,
+        105
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "screen": [
+        64,
+        208,
+        1187,
+        668
+      ],
+      "camera": [
+        1275,
+        177,
+        581,
+        480
+      ],
+      "slot": [
+        1275,
+        677,
+        581,
+        355
+      ],
+      "goal": [
+        64,
+        927,
+        581,
+        105
+      ],
+      "metric": [
+        669,
+        927,
+        582,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        140
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        140
+      ],
+      "headline": [
+        64,
+        280,
+        952,
+        140
+      ],
+      "screen": [
+        64,
+        440,
+        952,
+        620
+      ],
+      "camera": [
+        64,
+        1080,
+        464,
+        460
+      ],
+      "slot": [
+        552,
+        1080,
+        464,
+        460
+      ],
+      "metric": [
+        64,
+        1560,
+        464,
+        140
+      ],
+      "goal": [
+        552,
+        1560,
+        464,
+        140
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1035,
+          105
+        ],
+        "live": [
+          1123,
+          52,
+          279,
+          105
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "camera": [
+          64,
+          208,
+          1187,
+          668
+        ],
+        "slot": [
+          1275,
+          677,
+          581,
+          355
+        ],
+        "goal": [
+          64,
+          927,
+          581,
+          105
+        ],
+        "metric": [
+          669,
+          927,
+          582,
+          105
+        ],
+        "guest": [
+          1275,
+          177,
+          581,
+          480
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          140
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          140
+        ],
+        "headline": [
+          64,
+          280,
+          952,
+          140
+        ],
+        "camera": [
+          64,
+          440,
+          952,
+          620
+        ],
+        "slot": [
+          552,
+          1080,
+          464,
+          460
+        ],
+        "metric": [
+          64,
+          1560,
+          464,
+          140
+        ],
+        "goal": [
+          552,
+          1560,
+          464,
+          140
+        ],
+        "guest": [
+          64,
+          1080,
+          464,
+          460
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#111239",
+    "#212052",
+    "#ff9877"
+  ],
+  "style": "slash",
+  "direction": "ltr",
+  "labels": [
+    "عرض",
+    "تجربة",
+    "إطلاق"
+  ],
+  "head": [
+    "Pitch",
+    "العرض"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Launch Day",
+      "يوم الإطلاق"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Preview",
+      "عرض"
+    ],
+    "cue1": [
+      "Demo",
+      "تجربة"
+    ],
+    "cue2": [
+      "Release",
+      "إطلاق"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "startup",
+    "title": "Launch Day",
+    "wide": "Pitch deck with presenter cutaway",
+    "portrait": "One statistic per view",
+    "tools": "countdown, questions",
+    "channels": "yf",
+    "group": "Studio",
+    "src": "",
+    "crop": [
+      10,
+      46,
+      100,
+      48
+    ],
+    "tone": "#ff8c77",
+    "label": "Launch",
+    "keys": [
+      "Preview",
+      "Demo",
+      "Release"
+    ],
+    "values": [
+      "Phase 1",
+      "Phase 2",
+      "Phase 3"
+    ]
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M12 28Q21 5 43 5Q43 27 20 36ZM12 28H4L13 16H20M20 36V44L32 35V28M12 35L5 42M30 14A4 4 0 1 1 29.9 14"
+  },
+  "slate": [
+    "window",
+    "↗"
+  ],
+  "transition": "card lift",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Create"
+}

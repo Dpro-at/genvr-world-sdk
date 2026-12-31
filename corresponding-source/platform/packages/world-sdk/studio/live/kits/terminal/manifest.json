@@ -1,0 +1,364 @@
+{
+  "version": 4,
+  "id": "terminal",
+  "names": {
+    "en": "Terminal",
+    "ar": "الطرفية"
+  },
+  "group": "Studio",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        733,
+        105
+      ],
+      "live": [
+        821,
+        52,
+        430,
+        105
+      ],
+      "clock": [
+        1275,
+        52,
+        581,
+        105
+      ],
+      "screen": [
+        64,
+        208,
+        1187,
+        668
+      ],
+      "list": [
+        1275,
+        177,
+        581,
+        355
+      ],
+      "camera": [
+        1275,
+        552,
+        278,
+        480
+      ],
+      "slot": [
+        1577,
+        552,
+        279,
+        480
+      ],
+      "metric": [
+        64,
+        927,
+        1187,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "metric": [
+        64,
+        847,
+        952,
+        126
+      ],
+      "camera": [
+        64,
+        993,
+        464,
+        416
+      ],
+      "list": [
+        552,
+        993,
+        464,
+        416
+      ],
+      "slot": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          733,
+          105
+        ],
+        "live": [
+          821,
+          52,
+          430,
+          105
+        ],
+        "clock": [
+          1275,
+          52,
+          581,
+          105
+        ],
+        "list": [
+          1275,
+          177,
+          581,
+          355
+        ],
+        "camera": [
+          64,
+          208,
+          1187,
+          668
+        ],
+        "slot": [
+          1577,
+          552,
+          279,
+          480
+        ],
+        "metric": [
+          64,
+          927,
+          1187,
+          105
+        ],
+        "guest": [
+          1275,
+          552,
+          278,
+          480
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "metric": [
+          64,
+          847,
+          952,
+          126
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "list": [
+          552,
+          993,
+          464,
+          416
+        ],
+        "slot": [
+          64,
+          1429,
+          952,
+          271
+        ],
+        "guest": [
+          64,
+          993,
+          464,
+          416
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#021009",
+    "#051c12",
+    "#46ff92"
+  ],
+  "style": "matrix",
+  "direction": "ltr",
+  "labels": [
+    "بناء",
+    "فحص",
+    "تشغيل"
+  ],
+  "head": [
+    "Process",
+    "العملية"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Terminal",
+      "الطرفية"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Build",
+      "بناء"
+    ],
+    "cue1": [
+      "Check",
+      "فحص"
+    ],
+    "cue2": [
+      "Run",
+      "تشغيل"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "terminal",
+    "title": "Terminal",
+    "wide": "Console and tiny prompt footer",
+    "portrait": "Reflow commands with safe wrap",
+    "tools": "command label, exit state",
+    "channels": "yw",
+    "group": "Studio",
+    "src": "",
+    "crop": [
+      6,
+      25,
+      136,
+      52
+    ],
+    "tone": "#20ff8a",
+    "label": "Command",
+    "keys": [
+      "Build",
+      "Check",
+      "Run"
+    ],
+    "values": [
+      "Compiling…",
+      "Exit 0",
+      "Ready"
+    ]
+  },
+  "imprint": {
+    "finish": "neon",
+    "path": "M4 6H44V42H4ZM12 17L20 24L12 31M26 31H37"
+  },
+  "slate": [
+    "console",
+    ">_"
+  ],
+  "transition": "line reveal",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Create"
+}

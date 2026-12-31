@@ -1,0 +1,323 @@
+{
+  "version": 4,
+  "id": "petal",
+  "names": {
+    "en": "Petal Station",
+    "ar": "محطة الربيع"
+  },
+  "group": "Atelier",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "screen": [
+        64,
+        52,
+        1338,
+        758
+      ],
+      "live": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "camera": [
+        1426,
+        163,
+        430,
+        425
+      ],
+      "metric": [
+        1426,
+        608,
+        430,
+        202
+      ],
+      "slot": [
+        64,
+        830,
+        884,
+        202
+      ],
+      "goal": [
+        972,
+        830,
+        884,
+        202
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        464,
+        113
+      ],
+      "metric": [
+        552,
+        120,
+        464,
+        113
+      ],
+      "screen": [
+        64,
+        253,
+        952,
+        780
+      ],
+      "goal": [
+        64,
+        1053,
+        952,
+        114
+      ],
+      "slot": [
+        64,
+        1187,
+        464,
+        513
+      ],
+      "camera": [
+        552,
+        1187,
+        464,
+        513
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "camera": [
+          64,
+          52,
+          1338,
+          758
+        ],
+        "metric": [
+          1426,
+          608,
+          430,
+          202
+        ],
+        "slot": [
+          64,
+          830,
+          884,
+          202
+        ],
+        "goal": [
+          972,
+          830,
+          884,
+          202
+        ],
+        "guest": [
+          1426,
+          163,
+          430,
+          425
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          464,
+          113
+        ],
+        "metric": [
+          552,
+          120,
+          464,
+          113
+        ],
+        "goal": [
+          64,
+          1053,
+          952,
+          114
+        ],
+        "slot": [
+          64,
+          1187,
+          464,
+          513
+        ],
+        "camera": [
+          64,
+          253,
+          952,
+          780
+        ],
+        "guest": [
+          552,
+          1187,
+          464,
+          513
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#241637",
+    "#482454",
+    "#ffb8ce"
+  ],
+  "style": "block",
+  "direction": "ltr",
+  "labels": [
+    "فجر",
+    "غروب",
+    "ليل"
+  ],
+  "head": [
+    "Scene",
+    "المشهد"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Petal Station",
+      "محطة الربيع"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Dawn",
+      "فجر"
+    ],
+    "cue1": [
+      "Twilight",
+      "غروب"
+    ],
+    "cue2": [
+      "Night",
+      "ليل"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "petal",
+    "title": "Petal Station",
+    "group": "Atelier",
+    "channels": "ywkt",
+    "tone": "#ffb8ce",
+    "label": "Scene",
+    "keys": [
+      "Dawn",
+      "Twilight",
+      "Night"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "tools": "Send train · Dawn / Twilight / Night",
+    "action": "Send train",
+    "transition": "tiles",
+    "src": "",
+    "legacy": false
+  },
+  "imprint": {
+    "finish": "stitch",
+    "path": "M24 19Q10 1 24 5Q38 1 24 19Q42 4 44 21Q42 30 29 25Q44 41 30 42L24 30Q17 49 9 38Q4 32 19 25Q1 28 5 15Q11 8 24 19Z"
+  },
+  "slate": [
+    "print",
+    "❀"
+  ],
+  "transition": "tiles",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Seasons"
+}

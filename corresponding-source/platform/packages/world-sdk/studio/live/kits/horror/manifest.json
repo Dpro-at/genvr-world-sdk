@@ -1,0 +1,447 @@
+{
+  "version": 4,
+  "id": "horror",
+  "names": {
+    "en": "Night Watch",
+    "ar": "مراقبة الليل"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        105
+      ],
+      "live": [
+        1275,
+        52,
+        278,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "screen": [
+        64,
+        177,
+        996,
+        560
+      ],
+      "second": [
+        64,
+        757,
+        312,
+        150
+      ],
+      "metric": [
+        1080,
+        177,
+        350,
+        245
+      ],
+      "camera": [
+        1450,
+        177,
+        406,
+        245
+      ],
+      "third": [
+        396,
+        757,
+        312,
+        150
+      ],
+      "fourth": [
+        728,
+        757,
+        332,
+        150
+      ],
+      "list": [
+        1080,
+        442,
+        350,
+        465
+      ],
+      "slot": [
+        1450,
+        442,
+        406,
+        465
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        140
+      ],
+      "title": [
+        308,
+        120,
+        464,
+        140
+      ],
+      "clock": [
+        796,
+        120,
+        220,
+        140
+      ],
+      "screen": [
+        64,
+        280,
+        464,
+        460
+      ],
+      "second": [
+        552,
+        280,
+        464,
+        460
+      ],
+      "third": [
+        64,
+        760,
+        464,
+        460
+      ],
+      "fourth": [
+        552,
+        760,
+        464,
+        460
+      ],
+      "metric": [
+        64,
+        1240,
+        342,
+        460
+      ],
+      "camera": [
+        430,
+        1240,
+        220,
+        460
+      ],
+      "slot": [
+        674,
+        1240,
+        342,
+        460
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          105
+        ],
+        "live": [
+          1275,
+          52,
+          278,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "second": [
+          64,
+          757,
+          312,
+          150
+        ],
+        "metric": [
+          1080,
+          177,
+          350,
+          245
+        ],
+        "camera": [
+          64,
+          177,
+          996,
+          560
+        ],
+        "third": [
+          396,
+          757,
+          312,
+          150
+        ],
+        "fourth": [
+          728,
+          757,
+          332,
+          150
+        ],
+        "list": [
+          1080,
+          442,
+          350,
+          465
+        ],
+        "slot": [
+          1450,
+          442,
+          406,
+          465
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ],
+        "guest": [
+          1450,
+          177,
+          406,
+          245
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          140
+        ],
+        "title": [
+          308,
+          120,
+          464,
+          140
+        ],
+        "clock": [
+          796,
+          120,
+          220,
+          140
+        ],
+        "second": [
+          552,
+          280,
+          464,
+          460
+        ],
+        "third": [
+          64,
+          760,
+          464,
+          460
+        ],
+        "fourth": [
+          552,
+          760,
+          464,
+          460
+        ],
+        "metric": [
+          64,
+          1240,
+          342,
+          460
+        ],
+        "camera": [
+          64,
+          280,
+          464,
+          460
+        ],
+        "slot": [
+          674,
+          1240,
+          342,
+          460
+        ],
+        "guest": [
+          430,
+          1240,
+          220,
+          460
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#050908",
+    "#101a17",
+    "#ef9369"
+  ],
+  "style": "tape",
+  "direction": "ltr",
+  "labels": [
+    "الردهة",
+    "القبو",
+    "البوابة"
+  ],
+  "head": [
+    "Security",
+    "المراقبة"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Night Watch",
+      "مراقبة الليل"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Hall",
+      "الردهة"
+    ],
+    "cue1": [
+      "Basement",
+      "القبو"
+    ],
+    "cue2": [
+      "Gate",
+      "البوابة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "horror",
+    "title": "Night Watch",
+    "group": "Gaming",
+    "channels": "ywk",
+    "legacy": false,
+    "src": "",
+    "crop": [
+      54,
+      17,
+      51,
+      30
+    ],
+    "tone": "#ff6e4b",
+    "label": "Camera",
+    "keys": [
+      "Hall",
+      "Basement",
+      "Gate"
+    ],
+    "values": [
+      "CAM 01",
+      "CAM 02",
+      "CAM 03"
+    ],
+    "tools": "Camera · Hall / Basement / Gate"
+  },
+  "imprint": {
+    "finish": "neon",
+    "path": "M3 24Q24 -2 45 24Q24 50 3 24ZM24 15A9 9 0 1 1 23.9 15M24 20V28M5 10V5H12M36 43H43V38"
+  },
+  "slate": [
+    "console",
+    "CAM 01"
+  ],
+  "transition": "quiet scan",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

@@ -1,0 +1,376 @@
+{
+  "version": 4,
+  "id": "chatting",
+  "names": {
+    "en": "Open Mic",
+    "ar": "سوالف"
+  },
+  "group": "Talk",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        105
+      ],
+      "live": [
+        1275,
+        52,
+        278,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "slot": [
+        64,
+        177,
+        430,
+        730
+      ],
+      "camera": [
+        518,
+        177,
+        884,
+        605
+      ],
+      "detail": [
+        1426,
+        177,
+        430,
+        730
+      ],
+      "name": [
+        518,
+        802,
+        884,
+        105
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        140
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        140
+      ],
+      "camera": [
+        64,
+        280,
+        952,
+        620
+      ],
+      "name": [
+        64,
+        920,
+        952,
+        140
+      ],
+      "slot": [
+        64,
+        1080,
+        586,
+        460
+      ],
+      "detail": [
+        674,
+        1080,
+        342,
+        460
+      ],
+      "ticker": [
+        64,
+        1560,
+        952,
+        140
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          105
+        ],
+        "live": [
+          1275,
+          52,
+          278,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "slot": [
+          64,
+          177,
+          430,
+          730
+        ],
+        "camera": [
+          518,
+          177,
+          432,
+          605
+        ],
+        "detail": [
+          1426,
+          177,
+          430,
+          730
+        ],
+        "name": [
+          518,
+          802,
+          884,
+          105
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ],
+        "guest": [
+          970,
+          177,
+          432,
+          605
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          140
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          140
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          300
+        ],
+        "name": [
+          64,
+          920,
+          952,
+          140
+        ],
+        "slot": [
+          64,
+          1080,
+          586,
+          460
+        ],
+        "detail": [
+          674,
+          1080,
+          342,
+          460
+        ],
+        "ticker": [
+          64,
+          1560,
+          952,
+          140
+        ],
+        "guest": [
+          64,
+          600,
+          952,
+          300
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#a53629",
+    "#fff0d9",
+    "#90382a"
+  ],
+  "style": "social",
+  "direction": "ltr",
+  "labels": [
+    "سفر",
+    "موسيقى",
+    "أفلام"
+  ],
+  "head": [
+    "Topics",
+    "المواضيع"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Open Mic",
+      "سوالف"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Travel",
+      "سفر"
+    ],
+    "cue1": [
+      "Music",
+      "موسيقى"
+    ],
+    "cue2": [
+      "Movies",
+      "أفلام"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "chatting",
+    "title": "Open Mic",
+    "wide": "Full camera with floating conversation cards",
+    "portrait": "Portrait camera over pinned comment",
+    "tools": "question queue, topic spinner, icebreaker poll",
+    "channels": "ytwki",
+    "group": "Talk",
+    "src": "",
+    "crop": [
+      40,
+      34,
+      61,
+      48
+    ],
+    "tone": "#ff8667",
+    "label": "Topic",
+    "keys": [
+      "Travel",
+      "Music",
+      "Movies"
+    ],
+    "values": [
+      "1 / 3",
+      "2 / 3",
+      "3 / 3"
+    ]
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M17 11A7 7 0 0 1 31 11V23A7 7 0 0 1 17 23ZM10 21A14 14 0 0 0 38 21M24 36V43M16 43H32"
+  },
+  "slate": [
+    "window",
+    "…"
+  ],
+  "transition": "card fan",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Talk"
+}

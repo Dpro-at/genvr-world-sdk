@@ -1,0 +1,587 @@
+[
+  {
+    "id": "voxel",
+    "names": {
+      "en": "Block Valley",
+      "ar": "وادي المكعبات"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "esports",
+    "names": {
+      "en": "Arena",
+      "ar": "الساحة"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "cyberpunk",
+    "names": {
+      "en": "Night Circuit",
+      "ar": "سباق النيون"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "pixel",
+    "names": {
+      "en": "Pixel World",
+      "ar": "عالم البكسل"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "speedrun",
+    "names": {
+      "en": "Split Time",
+      "ar": "ضد الوقت"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "retro",
+    "names": {
+      "en": "Retro Desktop",
+      "ar": "سطح المكتب"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "shift",
+    "names": {
+      "en": "Shift",
+      "ar": "سباق"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "button-club",
+    "names": {
+      "en": "Button Club",
+      "ar": "نادي الأزرار"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "pink-gaming",
+    "names": {
+      "en": "Pearl Arcade",
+      "ar": "ألعاب لؤلؤية"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "horror",
+    "names": {
+      "en": "Night Watch",
+      "ar": "مراقبة الليل"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "fantasy",
+    "names": {
+      "en": "Fantasy Office",
+      "ar": "مكتب الخيال"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "stickers",
+    "names": {
+      "en": "Stickers",
+      "ar": "ملصقات"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "comic",
+    "names": {
+      "en": "Comic Reaction",
+      "ar": "كوميك"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "volt",
+    "names": {
+      "en": "Volt District",
+      "ar": "حي البرق"
+    },
+    "group": "Gaming",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "breaking",
+    "names": {
+      "en": "Breaking News",
+      "ar": "خبر عاجل"
+    },
+    "group": "News",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "markets",
+    "names": {
+      "en": "Market Desk",
+      "ar": "الأسواق"
+    },
+    "group": "News",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "weather",
+    "names": {
+      "en": "Weather Studio",
+      "ar": "الطقس"
+    },
+    "group": "News",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "documentary",
+    "names": {
+      "en": "Field Notes",
+      "ar": "دفتر الطبيعة"
+    },
+    "group": "News",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "sports",
+    "names": {
+      "en": "Sports TV",
+      "ar": "الرياضة"
+    },
+    "group": "News",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "elections",
+    "names": {
+      "en": "Results Desk",
+      "ar": "النتائج"
+    },
+    "group": "News",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "local-news",
+    "names": {
+      "en": "City Bulletin",
+      "ar": "نشرة المدينة"
+    },
+    "group": "News",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "paper-press",
+    "names": {
+      "en": "Sunday Press",
+      "ar": "صحيفة الأحد"
+    },
+    "group": "News",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "news",
+    "names": {
+      "en": "Field Report",
+      "ar": "تقرير مباشر"
+    },
+    "group": "News",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "podcast",
+    "names": {
+      "en": "Velvet Podcast",
+      "ar": "بودكاست المخمل"
+    },
+    "group": "Talk",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "coffee",
+    "names": {
+      "en": "Coffee Talk",
+      "ar": "قهوة وسوالف"
+    },
+    "group": "Talk",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "debate",
+    "names": {
+      "en": "Debate",
+      "ar": "المناظرة"
+    },
+    "group": "Talk",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "late",
+    "names": {
+      "en": "Late Night",
+      "ar": "آخر الليل"
+    },
+    "group": "Talk",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "shopping",
+    "names": {
+      "en": "Shop Live",
+      "ar": "تسوّق مباشر"
+    },
+    "group": "Talk",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "fitness",
+    "names": {
+      "en": "Training",
+      "ar": "تمرين"
+    },
+    "group": "Talk",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "charity",
+    "names": {
+      "en": "Giving Live",
+      "ar": "عطاء"
+    },
+    "group": "Talk",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "chatting",
+    "names": {
+      "en": "Open Mic",
+      "ar": "سوالف"
+    },
+    "group": "Talk",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "cinema",
+    "names": {
+      "en": "Cinema",
+      "ar": "سينما"
+    },
+    "group": "Talk",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "radio",
+    "names": {
+      "en": "Radio FM",
+      "ar": "الإذاعة"
+    },
+    "group": "Talk",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "game-dev",
+    "names": {
+      "en": "Game Developer",
+      "ar": "ورشة الألعاب"
+    },
+    "group": "Create",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "code",
+    "names": {
+      "en": "Code Studio",
+      "ar": "مختبر الكود"
+    },
+    "group": "Create",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "terminal",
+    "names": {
+      "en": "Terminal",
+      "ar": "الطرفية"
+    },
+    "group": "Create",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "lab",
+    "names": {
+      "en": "AI Laboratory",
+      "ar": "مختبر الصور"
+    },
+    "group": "Create",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "pearl",
+    "names": {
+      "en": "Pearl Minimal",
+      "ar": "لؤلؤ"
+    },
+    "group": "Create",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "modeling",
+    "names": {
+      "en": "3D Workshop",
+      "ar": "ورشة المجسّمات"
+    },
+    "group": "Create",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "startup",
+    "names": {
+      "en": "Launch Day",
+      "ar": "يوم الإطلاق"
+    },
+    "group": "Create",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "art",
+    "names": {
+      "en": "Atelier",
+      "ar": "المرسم"
+    },
+    "group": "Create",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "scraps",
+    "names": {
+      "en": "Scrapbook Live",
+      "ar": "قصاصات"
+    },
+    "group": "Create",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "brut",
+    "names": {
+      "en": "Offset 02",
+      "ar": "أوفست ٠٢"
+    },
+    "group": "Create",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "whiteboard",
+    "names": {
+      "en": "Whiteboard",
+      "ar": "السبورة"
+    },
+    "group": "Learn",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "anime",
+    "names": {
+      "en": "Anime Studio",
+      "ar": "رسم الأنمي"
+    },
+    "group": "Learn",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "cooking",
+    "names": {
+      "en": "Recipe Live",
+      "ar": "مطبخ مباشر"
+    },
+    "group": "Learn",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "course",
+    "names": {
+      "en": "Online Course",
+      "ar": "دورة مباشرة"
+    },
+    "group": "Learn",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "kids",
+    "names": {
+      "en": "Learning Garden",
+      "ar": "حديقة التعلّم"
+    },
+    "group": "Learn",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "christmas",
+    "names": {
+      "en": "Snow Post",
+      "ar": "بريد الثلج"
+    },
+    "group": "Seasons",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "ramadan",
+    "names": {
+      "en": "Lantern Hours",
+      "ar": "ساعات الفانوس"
+    },
+    "group": "Seasons",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "eid",
+    "names": {
+      "en": "Eid Courtyard",
+      "ar": "ساحة العيد"
+    },
+    "group": "Seasons",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "petal",
+    "names": {
+      "en": "Petal Station",
+      "ar": "محطة الربيع"
+    },
+    "group": "Seasons",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "arabic",
+    "names": {
+      "en": "Arabic News",
+      "ar": "الأخبار العربية"
+    },
+    "group": "Arabic",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "nashra",
+    "names": {
+      "en": "News Desk",
+      "ar": "النشرة"
+    },
+    "group": "Arabic",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "warsha",
+    "names": {
+      "en": "Workshop",
+      "ar": "الورشة"
+    },
+    "group": "Arabic",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "sadu",
+    "names": {
+      "en": "Sadu",
+      "ar": "السدو"
+    },
+    "group": "Arabic",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "lofi",
+    "names": {
+      "en": "Lo-Fi Room",
+      "ar": "غرفة هادئة"
+    },
+    "group": "Calm",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "travel",
+    "names": {
+      "en": "Travel IRL",
+      "ar": "رحلة مباشرة"
+    },
+    "group": "Calm",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "city",
+    "names": {
+      "en": "City Live",
+      "ar": "المدينة"
+    },
+    "group": "Calm",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "quiet",
+    "names": {
+      "en": "Quiet Glass",
+      "ar": "هدوء"
+    },
+    "group": "Calm",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "abbey",
+    "names": {
+      "en": "Vesper Abbey",
+      "ar": "دير الغسق"
+    },
+    "group": "Calm",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "berry",
+    "names": {
+      "en": "Berry Desktop",
+      "ar": "سطح التوت"
+    },
+    "group": "Calm",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "lunar",
+    "names": {
+      "en": "Lunar Atlas",
+      "ar": "أطلس القمر"
+    },
+    "group": "Calm",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "tea",
+    "names": {
+      "en": "Chai Window",
+      "ar": "شباك الشاي"
+    },
+    "group": "Calm",
+    "cover": "wide.webp"
+  },
+  {
+    "id": "ridge",
+    "names": {
+      "en": "Contour White",
+      "ar": "خطوط القمم"
+    },
+    "group": "Calm",
+    "cover": "wide.webp"
+  }
+]

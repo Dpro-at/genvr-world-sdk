@@ -1,0 +1,388 @@
+{
+  "version": 4,
+  "id": "local-news",
+  "names": {
+    "en": "City Bulletin",
+    "ar": "نشرة المدينة"
+  },
+  "group": "News",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        105
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        105
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "screen": [
+        64,
+        177,
+        884,
+        730
+      ],
+      "detail": [
+        972,
+        177,
+        430,
+        355
+      ],
+      "list": [
+        1426,
+        177,
+        430,
+        355
+      ],
+      "camera": [
+        972,
+        552,
+        430,
+        355
+      ],
+      "slot": [
+        1426,
+        552,
+        430,
+        355
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "detail": [
+        64,
+        847,
+        464,
+        271
+      ],
+      "list": [
+        552,
+        847,
+        464,
+        271
+      ],
+      "camera": [
+        64,
+        1138,
+        342,
+        417
+      ],
+      "slot": [
+        430,
+        1138,
+        586,
+        417
+      ],
+      "ticker": [
+        64,
+        1575,
+        952,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          105
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          105
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "detail": [
+          972,
+          177,
+          430,
+          355
+        ],
+        "list": [
+          1426,
+          177,
+          430,
+          355
+        ],
+        "camera": [
+          64,
+          177,
+          884,
+          730
+        ],
+        "slot": [
+          1426,
+          552,
+          430,
+          355
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ],
+        "guest": [
+          972,
+          552,
+          430,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "detail": [
+          64,
+          847,
+          464,
+          271
+        ],
+        "list": [
+          552,
+          847,
+          464,
+          271
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "slot": [
+          430,
+          1138,
+          586,
+          417
+        ],
+        "ticker": [
+          64,
+          1575,
+          952,
+          125
+        ],
+        "guest": [
+          64,
+          1138,
+          342,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#083d4a",
+    "#104960",
+    "#ffdb59"
+  ],
+  "style": "transit",
+  "direction": "ltr",
+  "labels": [
+    "النقل",
+    "الطقس",
+    "فعاليات"
+  ],
+  "head": [
+    "Districts",
+    "الأحياء"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "City Bulletin",
+      "نشرة المدينة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Transit",
+      "النقل"
+    ],
+    "cue1": [
+      "Weather",
+      "الطقس"
+    ],
+    "cue2": [
+      "Events",
+      "فعاليات"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "local-news",
+    "title": "City Bulletin",
+    "wide": "Map inset beside local feed",
+    "portrait": "Street feed above local update",
+    "tools": "district map, bulletin, weather, local time",
+    "channels": "yft",
+    "group": "News",
+    "src": "",
+    "crop": [
+      7,
+      37,
+      87,
+      49
+    ],
+    "tone": "#ffcc51",
+    "label": "City desk",
+    "keys": [
+      "Transit",
+      "Weather",
+      "Events"
+    ],
+    "values": [
+      "Bus 12",
+      "24°C",
+      "18:30"
+    ]
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M8 37V12Q8 5 15 5H33Q40 5 40 12V37ZM9 24H39M10 13H38M14 30H18M30 30H34M14 38V43M34 38V43"
+  },
+  "slate": [
+    "rail",
+    "12 →"
+  ],
+  "transition": "map unfold",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "News"
+}

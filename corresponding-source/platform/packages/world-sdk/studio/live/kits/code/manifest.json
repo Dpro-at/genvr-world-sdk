@@ -1,0 +1,398 @@
+{
+  "version": 4,
+  "id": "code",
+  "names": {
+    "en": "Code Studio",
+    "ar": "مختبر الكود"
+  },
+  "group": "Studio",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        40,
+        520,
+        64
+      ],
+      "task": [
+        1040,
+        40,
+        816,
+        64
+      ],
+      "screen": [
+        64,
+        120,
+        1376,
+        774
+      ],
+      "camera": [
+        1464,
+        120,
+        392,
+        294
+      ],
+      "name": [
+        1464,
+        426,
+        392,
+        84
+      ],
+      "slot": [
+        1464,
+        534,
+        392,
+        360
+      ],
+      "tests": [
+        64,
+        918,
+        900,
+        98
+      ],
+      "clock": [
+        988,
+        918,
+        452,
+        98
+      ],
+      "goal": [
+        1464,
+        918,
+        392,
+        98
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        420,
+        64
+      ],
+      "clock": [
+        716,
+        120,
+        300,
+        64
+      ],
+      "task": [
+        64,
+        204,
+        952,
+        72
+      ],
+      "screen": [
+        64,
+        296,
+        952,
+        884
+      ],
+      "tests": [
+        64,
+        1200,
+        952,
+        110
+      ],
+      "camera": [
+        64,
+        1330,
+        460,
+        284
+      ],
+      "name": [
+        64,
+        1636,
+        460,
+        64
+      ],
+      "slot": [
+        548,
+        1330,
+        468,
+        370
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          40,
+          520,
+          64
+        ],
+        "task": [
+          972,
+          40,
+          884,
+          64
+        ],
+        "screen": [
+          64,
+          120,
+          1280,
+          720
+        ],
+        "camera": [
+          1368,
+          120,
+          488,
+          280
+        ],
+        "name": [
+          1368,
+          412,
+          488,
+          64
+        ],
+        "guest": [
+          1368,
+          488,
+          488,
+          280
+        ],
+        "guestname": [
+          1368,
+          780,
+          488,
+          60
+        ],
+        "tests": [
+          64,
+          862,
+          858,
+          146
+        ],
+        "slot": [
+          946,
+          862,
+          910,
+          146
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          100,
+          420,
+          64
+        ],
+        "task": [
+          504,
+          100,
+          512,
+          64
+        ],
+        "screen": [
+          64,
+          184,
+          952,
+          882
+        ],
+        "tests": [
+          64,
+          1086,
+          952,
+          94
+        ],
+        "camera": [
+          64,
+          1200,
+          464,
+          268
+        ],
+        "guest": [
+          552,
+          1200,
+          464,
+          268
+        ],
+        "name": [
+          64,
+          1480,
+          464,
+          64
+        ],
+        "guestname": [
+          552,
+          1480,
+          464,
+          64
+        ],
+        "slot": [
+          64,
+          1558,
+          952,
+          142
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#08121e",
+    "#102334",
+    "#8ef2a2"
+  ],
+  "style": "grid",
+  "direction": "ltr",
+  "labels": [
+    "تحليل",
+    "عرض",
+    "صورة"
+  ],
+  "head": [
+    "Tests",
+    "الفحوصات"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Code Studio",
+      "مختبر الكود"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Parse",
+      "تحليل"
+    ],
+    "cue1": [
+      "Render",
+      "عرض"
+    ],
+    "cue2": [
+      "Snapshot",
+      "صورة"
+    ],
+    "before": [
+      "scene.fit(1)",
+      "scene.fit(1)"
+    ],
+    "after": [
+      "scene.fit(scale)",
+      "scene.fit(scale)"
+    ],
+    "taskText": [
+      "T-104 Fix failing tests",
+      "T-104 إصلاح الاختبارات"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "code",
+    "title": "Code Studio",
+    "wide": "Editor with test panel below",
+    "portrait": "Diff hunk above result",
+    "tools": "pass count, task",
+    "channels": "yw",
+    "group": "Studio",
+    "src": "",
+    "crop": [
+      5,
+      26,
+      132,
+      48
+    ],
+    "tone": "#9bed97",
+    "label": "Tests",
+    "keys": [
+      "Parse",
+      "Render",
+      "Snapshot"
+    ],
+    "values": [
+      "4 passed",
+      "8 passed",
+      "12 passed"
+    ]
+  },
+  "transition": "cursor slide",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Create"
+}

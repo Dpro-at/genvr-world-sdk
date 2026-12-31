@@ -91,6 +91,7 @@ for (const folder of packages) {
   notices.push({ name: pkg.name, version: pkg.version, license: pkg.license, files, ...(fallback ? { provenance: fallback } : {}) });
 }
 await writeFile('dist/studio-assets/licenses/dependencies.json', JSON.stringify(notices, null, 2));
+await cp("studio/live/kits", "dist/studio-assets/live", { recursive: true });
 const inventory = [];
 async function inventoryAssets(folder) {
   for (const entry of await readdir(folder, { withFileTypes: true })) {

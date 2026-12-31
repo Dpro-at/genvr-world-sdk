@@ -1,0 +1,376 @@
+{
+  "version": 4,
+  "id": "travel",
+  "names": {
+    "en": "Travel IRL",
+    "ar": "رحلة مباشرة"
+  },
+  "group": "Lifestyle",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1035,
+        91
+      ],
+      "live": [
+        1123,
+        52,
+        279,
+        91
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        64,
+        163,
+        1187,
+        758
+      ],
+      "detail": [
+        1275,
+        163,
+        581,
+        425
+      ],
+      "camera": [
+        1275,
+        608,
+        278,
+        424
+      ],
+      "slot": [
+        1577,
+        608,
+        279,
+        424
+      ],
+      "headline": [
+        64,
+        941,
+        1187,
+        91
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        125
+      ],
+      "title": [
+        308,
+        120,
+        464,
+        125
+      ],
+      "clock": [
+        796,
+        120,
+        220,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "detail": [
+        64,
+        847,
+        464,
+        417
+      ],
+      "camera": [
+        552,
+        847,
+        464,
+        417
+      ],
+      "slot": [
+        64,
+        1284,
+        952,
+        271
+      ],
+      "headline": [
+        64,
+        1575,
+        952,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1035,
+          91
+        ],
+        "live": [
+          1123,
+          52,
+          279,
+          91
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "detail": [
+          1275,
+          163,
+          581,
+          425
+        ],
+        "camera": [
+          64,
+          163,
+          1187,
+          758
+        ],
+        "slot": [
+          1577,
+          608,
+          279,
+          424
+        ],
+        "headline": [
+          64,
+          941,
+          1187,
+          91
+        ],
+        "guest": [
+          1275,
+          608,
+          278,
+          424
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          125
+        ],
+        "title": [
+          308,
+          120,
+          464,
+          125
+        ],
+        "clock": [
+          796,
+          120,
+          220,
+          125
+        ],
+        "detail": [
+          64,
+          847,
+          464,
+          417
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "slot": [
+          64,
+          1284,
+          952,
+          271
+        ],
+        "headline": [
+          64,
+          1575,
+          952,
+          125
+        ],
+        "guest": [
+          552,
+          847,
+          464,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#13595b",
+    "#fff0cd",
+    "#106466"
+  ],
+  "style": "ticket",
+  "direction": "ltr",
+  "labels": [
+    "البلدة",
+    "الميناء",
+    "السوق"
+  ],
+  "head": [
+    "Delayed route",
+    "مسار مؤخر"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Travel IRL",
+      "رحلة مباشرة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Old town",
+      "البلدة"
+    ],
+    "cue1": [
+      "Harbor",
+      "الميناء"
+    ],
+    "cue2": [
+      "Market",
+      "السوق"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "travel",
+    "title": "Travel IRL",
+    "wide": "Wide view with delayed route inset",
+    "portrait": "Full portrait and city label",
+    "tools": "delayed location, chapter",
+    "channels": "yit",
+    "group": "Lifestyle",
+    "src": "",
+    "crop": [
+      6,
+      35,
+      85,
+      51
+    ],
+    "tone": "#5ce4de",
+    "label": "Route",
+    "keys": [
+      "Old town",
+      "Harbor",
+      "Market"
+    ],
+    "values": [
+      "0.2 km",
+      "1.4 km",
+      "2.1 km"
+    ]
+  },
+  "imprint": {
+    "finish": "stitch",
+    "path": "M4 13L16 7L31 12L44 6V35L31 41L16 36L4 42ZM16 8V36M31 13V40M8 28Q24 11 38 25M36 19L40 25L33 27"
+  },
+  "slate": [
+    "strip",
+    "✈"
+  ],
+  "transition": "map fold",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Calm"
+}

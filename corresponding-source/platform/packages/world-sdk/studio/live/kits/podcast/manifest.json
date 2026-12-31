@@ -1,0 +1,388 @@
+{
+  "version": 4,
+  "id": "podcast",
+  "names": {
+    "en": "Velvet Podcast",
+    "ar": "بودكاست المخمل"
+  },
+  "group": "Talk",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        48,
+        360,
+        72
+      ],
+      "title": [
+        1360,
+        48,
+        496,
+        72
+      ],
+      "camera": [
+        120,
+        170,
+        560,
+        560
+      ],
+      "guest": [
+        720,
+        170,
+        560,
+        560
+      ],
+      "name": [
+        180,
+        750,
+        440,
+        88
+      ],
+      "guestname": [
+        780,
+        750,
+        440,
+        88
+      ],
+      "chapters": [
+        1360,
+        170,
+        496,
+        420
+      ],
+      "slot": [
+        1360,
+        614,
+        496,
+        224
+      ],
+      "now": [
+        64,
+        920,
+        1792,
+        96
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        420,
+        64
+      ],
+      "camera": [
+        160,
+        220,
+        760,
+        760
+      ],
+      "name": [
+        240,
+        1000,
+        600,
+        90
+      ],
+      "slot": [
+        64,
+        1120,
+        952,
+        300
+      ],
+      "guest": [
+        64,
+        1450,
+        240,
+        240
+      ],
+      "chapters": [
+        328,
+        1450,
+        688,
+        110
+      ],
+      "now": [
+        328,
+        1580,
+        688,
+        110
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          48,
+          360,
+          72
+        ],
+        "title": [
+          1360,
+          48,
+          496,
+          72
+        ],
+        "camera": [
+          120,
+          170,
+          560,
+          560
+        ],
+        "guest": [
+          720,
+          170,
+          560,
+          560
+        ],
+        "name": [
+          180,
+          750,
+          440,
+          88
+        ],
+        "guestname": [
+          780,
+          750,
+          440,
+          88
+        ],
+        "chapters": [
+          1360,
+          170,
+          496,
+          420
+        ],
+        "slot": [
+          1360,
+          614,
+          496,
+          224
+        ],
+        "now": [
+          64,
+          920,
+          1792,
+          96
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          420,
+          64
+        ],
+        "camera": [
+          160,
+          220,
+          760,
+          760
+        ],
+        "name": [
+          240,
+          1000,
+          600,
+          90
+        ],
+        "slot": [
+          64,
+          1120,
+          952,
+          300
+        ],
+        "guest": [
+          64,
+          1450,
+          240,
+          240
+        ],
+        "chapters": [
+          328,
+          1450,
+          688,
+          110
+        ],
+        "now": [
+          328,
+          1580,
+          688,
+          110
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#260910",
+    "#430e1d",
+    "#f3c779"
+  ],
+  "style": "velvet",
+  "direction": "ltr",
+  "labels": [
+    "المضيف",
+    "الضيف",
+    "أسئلة"
+  ],
+  "head": [
+    "Chapters",
+    "الفصول"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Velvet Podcast",
+      "بودكاست المخمل"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Host",
+      "المضيف"
+    ],
+    "cue1": [
+      "Guest",
+      "الضيف"
+    ],
+    "cue2": [
+      "Questions",
+      "أسئلة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "chapter0": [
+      "Opening",
+      "المقدمة"
+    ],
+    "chapter1": [
+      "The big idea",
+      "الفكرة الرئيسية"
+    ],
+    "chapter2": [
+      "Deep dive",
+      "التفاصيل"
+    ],
+    "chapter3": [
+      "Takeaways",
+      "الخلاصة"
+    ],
+    "quote": [
+      "A bigger idea starts with a simple question.",
+      "تبدأ الفكرة الكبيرة بسؤال بسيط."
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "podcast",
+    "title": "Velvet Podcast",
+    "wide": "Two circular studio feeds on dark stage",
+    "portrait": "Active speaker above quote",
+    "tools": "speaker, chapter",
+    "channels": "ywfi",
+    "group": "Talk",
+    "src": "",
+    "crop": [
+      5,
+      24,
+      142,
+      69
+    ],
+    "tone": "#e9b46b",
+    "label": "Speaker",
+    "keys": [
+      "Host",
+      "Guest",
+      "Questions"
+    ],
+    "values": [
+      "Mic 01",
+      "Mic 02",
+      "Mic 03"
+    ]
+  },
+  "transition": "crossfade",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Talk"
+}

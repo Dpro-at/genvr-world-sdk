@@ -1,0 +1,363 @@
+{
+  "version": 4,
+  "id": "christmas",
+  "names": {
+    "en": "Snow Post",
+    "ar": "بريد الثلج"
+  },
+  "group": "Seasonal",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        430,
+        105
+      ],
+      "screen": [
+        518,
+        294,
+        884,
+        497
+      ],
+      "live": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "camera": [
+        64,
+        177,
+        430,
+        480
+      ],
+      "slot": [
+        1426,
+        177,
+        430,
+        605
+      ],
+      "name": [
+        64,
+        677,
+        430,
+        105
+      ],
+      "goal": [
+        64,
+        802,
+        430,
+        230
+      ],
+      "list": [
+        1426,
+        802,
+        430,
+        230
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        708
+      ],
+      "camera": [
+        64,
+        993,
+        464,
+        416
+      ],
+      "slot": [
+        552,
+        993,
+        464,
+        416
+      ],
+      "goal": [
+        64,
+        1429,
+        464,
+        271
+      ],
+      "list": [
+        552,
+        1429,
+        464,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          430,
+          105
+        ],
+        "live": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "camera": [
+          518,
+          294,
+          884,
+          497
+        ],
+        "slot": [
+          1426,
+          177,
+          430,
+          605
+        ],
+        "name": [
+          64,
+          677,
+          430,
+          105
+        ],
+        "goal": [
+          64,
+          802,
+          430,
+          230
+        ],
+        "list": [
+          1426,
+          802,
+          430,
+          230
+        ],
+        "guest": [
+          64,
+          177,
+          430,
+          480
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          708
+        ],
+        "slot": [
+          552,
+          993,
+          464,
+          416
+        ],
+        "goal": [
+          64,
+          1429,
+          464,
+          271
+        ],
+        "list": [
+          552,
+          1429,
+          464,
+          271
+        ],
+        "guest": [
+          64,
+          993,
+          464,
+          416
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#751d1b",
+    "#fff2d9",
+    "#156045"
+  ],
+  "style": "post",
+  "direction": "ltr",
+  "labels": [
+    "تغليف",
+    "توصيل",
+    "فتح"
+  ],
+  "head": [
+    "Gift list",
+    "قائمة الهدايا"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Snow Post",
+      "بريد الثلج"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Wrap",
+      "تغليف"
+    ],
+    "cue1": [
+      "Deliver",
+      "توصيل"
+    ],
+    "cue2": [
+      "Unbox",
+      "فتح"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "christmas",
+    "title": "Snow Post",
+    "group": "Seasonal",
+    "channels": "yift",
+    "legacy": false,
+    "src": "",
+    "crop": [
+      53,
+      26,
+      94,
+      46
+    ],
+    "tone": "#ff6a61",
+    "label": "Gifts",
+    "keys": [
+      "Wrap",
+      "Deliver",
+      "Unbox"
+    ],
+    "values": [
+      "4 / 10",
+      "7 / 10",
+      "10 / 10"
+    ],
+    "tools": "Gifts · Wrap / Deliver / Unbox"
+  },
+  "imprint": {
+    "finish": "stitch",
+    "path": "M4 12H44V39H4ZM4 13L24 29L44 13M5 38L17 24M43 38L31 24M18 7H30"
+  },
+  "slate": [
+    "strip",
+    "❆"
+  ],
+  "transition": "ribbon unfurl",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Seasons"
+}

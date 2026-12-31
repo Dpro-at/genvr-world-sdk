@@ -1,0 +1,355 @@
+{
+  "version": 4,
+  "id": "shift",
+  "names": {
+    "en": "Shift",
+    "ar": "سباق"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "game": [
+        0,
+        0,
+        1472,
+        828
+      ],
+      "live*": [
+        64,
+        852,
+        248,
+        164
+      ],
+      "camera": [
+        1496,
+        48,
+        360,
+        270
+      ],
+      "name": [
+        1496,
+        330,
+        360,
+        64
+      ],
+      "chat": [
+        1496,
+        414,
+        360,
+        414
+      ],
+      "score": [
+        336,
+        852,
+        360,
+        164
+      ],
+      "lap": [
+        720,
+        852,
+        428,
+        164
+      ],
+      "keys": [
+        1172,
+        852,
+        300,
+        164
+      ],
+      "slot": [
+        1496,
+        852,
+        360,
+        164
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        420,
+        64
+      ],
+      "score": [
+        508,
+        120,
+        508,
+        64
+      ],
+      "camera": [
+        64,
+        204,
+        952,
+        520
+      ],
+      "name*": [
+        88,
+        636,
+        460,
+        64
+      ],
+      "game": [
+        0,
+        744,
+        1080,
+        608
+      ],
+      "lap": [
+        64,
+        1376,
+        464,
+        110
+      ],
+      "keys": [
+        552,
+        1376,
+        464,
+        110
+      ],
+      "slot": [
+        64,
+        1506,
+        952,
+        194
+      ]
+    },
+    "guest": {
+      "wide": {
+        "game": [
+          0,
+          0,
+          1312,
+          736
+        ],
+        "camera": [
+          1340,
+          50,
+          516,
+          314
+        ],
+        "guest": [
+          1340,
+          392,
+          516,
+          314
+        ],
+        "score": [
+          64,
+          770,
+          556,
+          200
+        ],
+        "lap": [
+          644,
+          770,
+          550,
+          200
+        ],
+        "slot": [
+          1218,
+          770,
+          638,
+          200
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          420,
+          64
+        ],
+        "score": [
+          506,
+          120,
+          510,
+          64
+        ],
+        "game": [
+          0,
+          204,
+          1080,
+          610
+        ],
+        "camera": [
+          64,
+          842,
+          466,
+          326
+        ],
+        "guest": [
+          550,
+          842,
+          466,
+          326
+        ],
+        "lap": [
+          64,
+          1190,
+          952,
+          120
+        ],
+        "slot": [
+          64,
+          1330,
+          952,
+          350
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#0e1016",
+    "#20232d",
+    "#e0ff3d"
+  ],
+  "style": "race",
+  "direction": "ltr",
+  "labels": [
+    "بداية",
+    "قطاع",
+    "نهاية"
+  ],
+  "head": [
+    "Lap",
+    "لفة"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Shift",
+      "سباق"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Start",
+      "بداية"
+    ],
+    "cue1": [
+      "Sector 2",
+      "قطاع"
+    ],
+    "cue2": [
+      "Finish",
+      "نهاية"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "shift",
+    "title": "Shift",
+    "group": "Gaming",
+    "channels": "ywtk",
+    "legacy": false,
+    "src": "",
+    "crop": [
+      9,
+      34,
+      120,
+      45
+    ],
+    "tone": "#d8ff3c",
+    "label": "Lap",
+    "keys": [
+      "Start",
+      "Sector 2",
+      "Finish"
+    ],
+    "values": [
+      "0:00",
+      "0:42",
+      "1:18"
+    ],
+    "tools": "Lap · Start / Sector 2 / Finish"
+  },
+  "transition": "diagonal wipe",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

@@ -1,0 +1,376 @@
+{
+  "version": 4,
+  "id": "breaking",
+  "names": {
+    "en": "Breaking News",
+    "ar": "خبر عاجل"
+  },
+  "group": "News",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        91
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        91
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        158,
+        163,
+        1150,
+        647
+      ],
+      "camera": [
+        1426,
+        163,
+        430,
+        313
+      ],
+      "slot": [
+        1426,
+        496,
+        430,
+        314
+      ],
+      "headline": [
+        64,
+        830,
+        1792,
+        91
+      ],
+      "ticker": [
+        64,
+        941,
+        1792,
+        91
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        342,
+        125
+      ],
+      "title": [
+        430,
+        120,
+        342,
+        125
+      ],
+      "clock": [
+        796,
+        120,
+        220,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "headline": [
+        64,
+        847,
+        952,
+        271
+      ],
+      "camera": [
+        64,
+        1138,
+        342,
+        417
+      ],
+      "slot": [
+        430,
+        1138,
+        586,
+        417
+      ],
+      "ticker": [
+        64,
+        1575,
+        952,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          91
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          91
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "camera": [
+          158,
+          163,
+          1150,
+          647
+        ],
+        "slot": [
+          1426,
+          496,
+          430,
+          314
+        ],
+        "headline": [
+          64,
+          830,
+          1792,
+          91
+        ],
+        "ticker": [
+          64,
+          941,
+          1792,
+          91
+        ],
+        "guest": [
+          1426,
+          163,
+          430,
+          313
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          342,
+          125
+        ],
+        "title": [
+          430,
+          120,
+          342,
+          125
+        ],
+        "clock": [
+          796,
+          120,
+          220,
+          125
+        ],
+        "headline": [
+          64,
+          847,
+          952,
+          271
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "slot": [
+          430,
+          1138,
+          586,
+          417
+        ],
+        "ticker": [
+          64,
+          1575,
+          952,
+          125
+        ],
+        "guest": [
+          64,
+          1138,
+          342,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#b22327",
+    "#ffffff",
+    "#ae1522"
+  ],
+  "style": "press",
+  "direction": "ltr",
+  "labels": [
+    "المحطة",
+    "الخدمة",
+    "تحديث"
+  ],
+  "head": [
+    "Train service update",
+    "تحديث حركة القطارات"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Breaking News",
+      "خبر عاجل"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Station",
+      "المحطة"
+    ],
+    "cue1": [
+      "Service",
+      "الخدمة"
+    ],
+    "cue2": [
+      "Update",
+      "تحديث"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "breaking",
+    "title": "Breaking News",
+    "wide": "Full location with bottom bulletin",
+    "portrait": "Location under fixed time bar",
+    "tools": "verified source, time",
+    "channels": "yft",
+    "group": "News",
+    "src": "",
+    "crop": [
+      6,
+      39,
+      134,
+      46
+    ],
+    "tone": "#ff4c54",
+    "label": "Bulletin",
+    "keys": [
+      "Station",
+      "Service",
+      "Update"
+    ],
+    "values": [
+      "11:30",
+      "11:45",
+      "12:00"
+    ]
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M4 19H17L38 7V39L17 27H4ZM12 29L15 41H22L19 30M44 16V31M30 13V34"
+  },
+  "slate": [
+    "flash",
+    "●"
+  ],
+  "transition": "hard cut",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "News"
+}

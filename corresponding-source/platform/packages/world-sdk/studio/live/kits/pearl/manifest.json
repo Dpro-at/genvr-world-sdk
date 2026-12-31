@@ -1,0 +1,364 @@
+{
+  "version": 4,
+  "id": "pearl",
+  "names": {
+    "en": "Pearl Minimal",
+    "ar": "لؤلؤ"
+  },
+  "group": "Studio",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        290,
+        123
+      ],
+      "screen": [
+        378,
+        215,
+        1164,
+        655
+      ],
+      "title": [
+        1566,
+        52,
+        290,
+        123
+      ],
+      "camera": [
+        64,
+        195,
+        290,
+        694
+      ],
+      "slot": [
+        1566,
+        195,
+        290,
+        694
+      ],
+      "metric": [
+        64,
+        909,
+        290,
+        123
+      ],
+      "goal": [
+        1566,
+        909,
+        290,
+        123
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        140
+      ],
+      "title": [
+        308,
+        120,
+        464,
+        140
+      ],
+      "clock": [
+        796,
+        120,
+        220,
+        140
+      ],
+      "screen": [
+        64,
+        280,
+        952,
+        780
+      ],
+      "camera": [
+        64,
+        1080,
+        342,
+        460
+      ],
+      "slot": [
+        430,
+        1080,
+        586,
+        460
+      ],
+      "metric": [
+        64,
+        1560,
+        464,
+        140
+      ],
+      "goal": [
+        552,
+        1560,
+        464,
+        140
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          290,
+          123
+        ],
+        "title": [
+          1566,
+          52,
+          290,
+          123
+        ],
+        "camera": [
+          378,
+          215,
+          1164,
+          655
+        ],
+        "slot": [
+          1566,
+          195,
+          290,
+          694
+        ],
+        "metric": [
+          64,
+          909,
+          290,
+          123
+        ],
+        "goal": [
+          1566,
+          909,
+          290,
+          123
+        ],
+        "guest": [
+          64,
+          195,
+          290,
+          694
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          140
+        ],
+        "title": [
+          308,
+          120,
+          464,
+          140
+        ],
+        "clock": [
+          796,
+          120,
+          220,
+          140
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          780
+        ],
+        "slot": [
+          430,
+          1080,
+          586,
+          460
+        ],
+        "metric": [
+          64,
+          1560,
+          464,
+          140
+        ],
+        "goal": [
+          552,
+          1560,
+          464,
+          140
+        ],
+        "guest": [
+          64,
+          1080,
+          342,
+          460
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#eae9e5",
+    "#fffdfa",
+    "#644e41"
+  ],
+  "style": "soft",
+  "direction": "ltr",
+  "labels": [
+    "الشكل",
+    "السطح",
+    "الصوت"
+  ],
+  "head": [
+    "Chapter",
+    "الفصل"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Pearl Minimal",
+      "لؤلؤ"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Form",
+      "الشكل"
+    ],
+    "cue1": [
+      "Finish",
+      "السطح"
+    ],
+    "cue2": [
+      "Sound",
+      "الصوت"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "pearl",
+    "title": "Pearl Minimal",
+    "wide": "Centered product on airy stage",
+    "portrait": "Single product and short caption",
+    "tools": "chapter, Q&A",
+    "channels": "yit",
+    "group": "Studio",
+    "src": "",
+    "crop": [
+      8,
+      29,
+      96,
+      58
+    ],
+    "tone": "#f4ead7",
+    "label": "Feature",
+    "keys": [
+      "Form",
+      "Finish",
+      "Sound"
+    ],
+    "values": [
+      "01 / 03",
+      "02 / 03",
+      "03 / 03"
+    ]
+  },
+  "imprint": {
+    "finish": "foil",
+    "path": "M24 6A18 18 0 1 1 23.9 6M12 24Q13 13 24 12M31 34L34 31"
+  },
+  "slate": [
+    "disc",
+    "◯"
+  ],
+  "transition": "soft lift",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Create"
+}

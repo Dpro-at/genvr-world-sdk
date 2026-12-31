@@ -1,0 +1,376 @@
+{
+  "version": 4,
+  "id": "late",
+  "names": {
+    "en": "Late Night",
+    "ar": "آخر الليل"
+  },
+  "group": "Talk",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        105
+      ],
+      "live": [
+        1275,
+        52,
+        278,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "screen": [
+        64,
+        177,
+        581,
+        730
+      ],
+      "camera": [
+        669,
+        177,
+        733,
+        355
+      ],
+      "detail": [
+        1426,
+        177,
+        430,
+        355
+      ],
+      "guest": [
+        669,
+        552,
+        733,
+        355
+      ],
+      "slot": [
+        1426,
+        552,
+        430,
+        355
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        140
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        140
+      ],
+      "camera": [
+        64,
+        280,
+        952,
+        460
+      ],
+      "guest": [
+        64,
+        760,
+        464,
+        460
+      ],
+      "detail": [
+        552,
+        760,
+        464,
+        460
+      ],
+      "slot": [
+        64,
+        1240,
+        952,
+        300
+      ],
+      "ticker": [
+        64,
+        1560,
+        952,
+        140
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          105
+        ],
+        "live": [
+          1275,
+          52,
+          278,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "screen": [
+          64,
+          177,
+          581,
+          730
+        ],
+        "camera": [
+          669,
+          177,
+          733,
+          355
+        ],
+        "detail": [
+          1426,
+          177,
+          430,
+          355
+        ],
+        "guest": [
+          669,
+          552,
+          733,
+          355
+        ],
+        "slot": [
+          1426,
+          552,
+          430,
+          355
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          140
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          140
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          460
+        ],
+        "guest": [
+          64,
+          760,
+          464,
+          460
+        ],
+        "detail": [
+          552,
+          760,
+          464,
+          460
+        ],
+        "slot": [
+          64,
+          1240,
+          952,
+          300
+        ],
+        "ticker": [
+          64,
+          1560,
+          952,
+          140
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#200e26",
+    "#3e2036",
+    "#ffbd72"
+  ],
+  "style": "marquee",
+  "direction": "ltr",
+  "labels": [
+    "مقدمة",
+    "ضيف",
+    "ختام"
+  ],
+  "head": [
+    "Tonight",
+    "الليلة"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Late Night",
+      "آخر الليل"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Opening",
+      "مقدمة"
+    ],
+    "cue1": [
+      "Guest",
+      "ضيف"
+    ],
+    "cue2": [
+      "Encore",
+      "ختام"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "late",
+    "title": "Late Night",
+    "wide": "Host foreground with guest window in skyline",
+    "portrait": "Guest replaces skyline",
+    "tools": "guest, segment",
+    "channels": "ywt",
+    "group": "Talk",
+    "src": "",
+    "crop": [
+      6,
+      28,
+      79,
+      60
+    ],
+    "tone": "#ffa36b",
+    "label": "Segment",
+    "keys": [
+      "Opening",
+      "Guest",
+      "Encore"
+    ],
+    "values": [
+      "20:00",
+      "20:15",
+      "20:35"
+    ]
+  },
+  "imprint": {
+    "finish": "foil",
+    "path": "M35 6A20 20 0 1 0 43 31Q15 34 35 6ZM12 17L16 20L19 17M37 9V21M31 15H43"
+  },
+  "slate": [
+    "marquee",
+    "★"
+  ],
+  "transition": "curtain",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Talk"
+}

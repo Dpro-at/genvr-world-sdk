@@ -1,0 +1,352 @@
+{
+  "version": 4,
+  "id": "esports",
+  "names": {
+    "en": "Arena",
+    "ar": "الساحة"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        430,
+        105
+      ],
+      "metric": [
+        518,
+        52,
+        884,
+        105
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "screen": [
+        84,
+        177,
+        1298,
+        730
+      ],
+      "camera": [
+        1426,
+        177,
+        430,
+        355
+      ],
+      "slot": [
+        1426,
+        552,
+        430,
+        355
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        140
+      ],
+      "metric": [
+        308,
+        120,
+        464,
+        140
+      ],
+      "clock": [
+        796,
+        120,
+        220,
+        140
+      ],
+      "screen": [
+        64,
+        280,
+        952,
+        780
+      ],
+      "camera": [
+        64,
+        1080,
+        464,
+        460
+      ],
+      "slot": [
+        552,
+        1080,
+        464,
+        460
+      ],
+      "ticker": [
+        64,
+        1560,
+        952,
+        140
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          430,
+          105
+        ],
+        "metric": [
+          518,
+          52,
+          884,
+          105
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "camera": [
+          84,
+          177,
+          1298,
+          730
+        ],
+        "slot": [
+          1426,
+          552,
+          430,
+          355
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ],
+        "guest": [
+          1426,
+          177,
+          430,
+          355
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          140
+        ],
+        "metric": [
+          308,
+          120,
+          464,
+          140
+        ],
+        "clock": [
+          796,
+          120,
+          220,
+          140
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          780
+        ],
+        "slot": [
+          552,
+          1080,
+          464,
+          460
+        ],
+        "ticker": [
+          64,
+          1560,
+          952,
+          140
+        ],
+        "guest": [
+          64,
+          1080,
+          464,
+          460
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#1c090e",
+    "#31151c",
+    "#ff685a"
+  ],
+  "style": "slash",
+  "direction": "ltr",
+  "labels": [
+    "الأزرق",
+    "الأحمر",
+    "الحسم"
+  ],
+  "head": [
+    "Match point",
+    "نقطة الحسم"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Arena",
+      "الساحة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Blue scores",
+      "الأزرق"
+    ],
+    "cue1": [
+      "Red scores",
+      "الأحمر"
+    ],
+    "cue2": [
+      "Match point",
+      "الحسم"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "esports",
+    "title": "Arena",
+    "wide": "Teams flanking match clock",
+    "portrait": "Compact score over action",
+    "tools": "rounds, team score",
+    "channels": "ywkt",
+    "group": "Gaming",
+    "src": "",
+    "crop": [
+      10,
+      50,
+      131,
+      43
+    ],
+    "tone": "#ff5145",
+    "label": "Round",
+    "keys": [
+      "Blue scores",
+      "Red scores",
+      "Match point"
+    ],
+    "values": [
+      "01 – 00",
+      "01 – 01",
+      "02 – 01"
+    ]
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M12 5H36V18A12 12 0 0 1 12 18ZM12 10H4Q4 24 14 24M36 10H44Q44 24 34 24M24 31V39M14 42H34"
+  },
+  "slate": [
+    "arena",
+    "VS"
+  ],
+  "transition": "snap",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

@@ -1,0 +1,364 @@
+{
+  "version": 4,
+  "id": "city",
+  "names": {
+    "en": "City Live",
+    "ar": "المدينة"
+  },
+  "group": "Lifestyle",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        884,
+        105
+      ],
+      "live": [
+        972,
+        52,
+        279,
+        105
+      ],
+      "clock": [
+        1275,
+        52,
+        581,
+        105
+      ],
+      "screen": [
+        64,
+        177,
+        1338,
+        730
+      ],
+      "camera": [
+        1426,
+        177,
+        430,
+        355
+      ],
+      "slot": [
+        1426,
+        552,
+        430,
+        480
+      ],
+      "metric": [
+        64,
+        927,
+        581,
+        105
+      ],
+      "list": [
+        669,
+        927,
+        733,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        708
+      ],
+      "metric": [
+        64,
+        993,
+        464,
+        271
+      ],
+      "list": [
+        552,
+        993,
+        464,
+        271
+      ],
+      "camera": [
+        64,
+        1284,
+        342,
+        416
+      ],
+      "slot": [
+        430,
+        1284,
+        586,
+        416
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          884,
+          105
+        ],
+        "live": [
+          972,
+          52,
+          279,
+          105
+        ],
+        "clock": [
+          1275,
+          52,
+          581,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          1338,
+          730
+        ],
+        "slot": [
+          1426,
+          552,
+          430,
+          480
+        ],
+        "metric": [
+          64,
+          927,
+          581,
+          105
+        ],
+        "list": [
+          669,
+          927,
+          733,
+          105
+        ],
+        "guest": [
+          1426,
+          177,
+          430,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "metric": [
+          64,
+          993,
+          464,
+          271
+        ],
+        "list": [
+          552,
+          993,
+          464,
+          271
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          708
+        ],
+        "slot": [
+          430,
+          1284,
+          586,
+          416
+        ],
+        "guest": [
+          64,
+          1284,
+          342,
+          416
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#0d2648",
+    "#173458",
+    "#ffb67b"
+  ],
+  "style": "city",
+  "direction": "ltr",
+  "labels": [
+    "فيينا",
+    "بغداد",
+    "طوكيو"
+  ],
+  "head": [
+    "World time",
+    "توقيت المدن"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "City Live",
+      "المدينة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Vienna",
+      "فيينا"
+    ],
+    "cue1": [
+      "Baghdad",
+      "بغداد"
+    ],
+    "cue2": [
+      "Tokyo",
+      "طوكيو"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "city",
+    "title": "City Live",
+    "wide": "Wide skyline with horizon clock",
+    "portrait": "Landmark crop over time",
+    "tools": "local time, weather source",
+    "channels": "yf",
+    "group": "Lifestyle",
+    "src": "",
+    "crop": [
+      6,
+      31,
+      139,
+      48
+    ],
+    "tone": "#ffc68d",
+    "label": "Local time",
+    "keys": [
+      "Vienna",
+      "Baghdad",
+      "Tokyo"
+    ],
+    "values": [
+      "09:00",
+      "11:00",
+      "17:00"
+    ]
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M4 41H45M7 39V21H18V40M18 18V11H28V40M23 11V4M28 21H40V39M12 27V30M34 25V31"
+  },
+  "slate": [
+    "flash",
+    "◉"
+  ],
+  "transition": "sunrise",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Calm"
+}

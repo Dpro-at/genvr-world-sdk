@@ -1,0 +1,335 @@
+{
+  "version": 4,
+  "id": "ridge",
+  "names": {
+    "en": "Contour White",
+    "ar": "خطوط القمم"
+  },
+  "group": "Atelier",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        105
+      ],
+      "title": [
+        367,
+        52,
+        884,
+        105
+      ],
+      "metric": [
+        1275,
+        52,
+        581,
+        105
+      ],
+      "screen": [
+        422,
+        177,
+        1076,
+        605
+      ],
+      "camera": [
+        64,
+        802,
+        581,
+        230
+      ],
+      "slot": [
+        669,
+        802,
+        733,
+        230
+      ],
+      "goal": [
+        1426,
+        802,
+        430,
+        230
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        342,
+        125
+      ],
+      "title": [
+        430,
+        120,
+        586,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        708
+      ],
+      "metric": [
+        64,
+        993,
+        464,
+        416
+      ],
+      "camera": [
+        552,
+        993,
+        464,
+        416
+      ],
+      "slot": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          105
+        ],
+        "title": [
+          367,
+          52,
+          884,
+          105
+        ],
+        "metric": [
+          1275,
+          52,
+          581,
+          105
+        ],
+        "camera": [
+          422,
+          177,
+          1076,
+          605
+        ],
+        "slot": [
+          669,
+          802,
+          733,
+          230
+        ],
+        "goal": [
+          1426,
+          802,
+          430,
+          230
+        ],
+        "guest": [
+          64,
+          802,
+          581,
+          230
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          342,
+          125
+        ],
+        "title": [
+          430,
+          120,
+          586,
+          125
+        ],
+        "metric": [
+          64,
+          993,
+          464,
+          416
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          708
+        ],
+        "slot": [
+          64,
+          1429,
+          952,
+          271
+        ],
+        "guest": [
+          552,
+          993,
+          464,
+          416
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#dbe3e4",
+    "#f9faf6",
+    "#195960"
+  ],
+  "style": "matrix",
+  "direction": "ltr",
+  "labels": [
+    "وادي",
+    "ممر",
+    "قمة"
+  ],
+  "head": [
+    "Scene",
+    "المشهد"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Contour White",
+      "خطوط القمم"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Valley",
+      "وادي"
+    ],
+    "cue1": [
+      "Pass",
+      "ممر"
+    ],
+    "cue2": [
+      "Summit",
+      "قمة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "ridge",
+    "title": "Contour White",
+    "group": "Atelier",
+    "channels": "ywkt",
+    "tone": "#195960",
+    "label": "Scene",
+    "keys": [
+      "Valley",
+      "Pass",
+      "Summit"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "tools": "Trace route · Valley / Pass / Summit",
+    "action": "Trace route",
+    "transition": "scan",
+    "src": "",
+    "legacy": false
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M4 35L15 17L24 26L31 8L44 35ZM9 41H40M25 21L31 24L36 18"
+  },
+  "slate": [
+    "rail",
+    "△"
+  ],
+  "transition": "scan",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Calm"
+}

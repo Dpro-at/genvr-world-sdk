@@ -1,0 +1,388 @@
+{
+  "version": 4,
+  "id": "game-dev",
+  "names": {
+    "en": "Game Developer",
+    "ar": "ورشة الألعاب"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        91
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        91
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        64,
+        163,
+        1338,
+        752
+      ],
+      "camera": [
+        1426,
+        163,
+        430,
+        230
+      ],
+      "list": [
+        1426,
+        413,
+        430,
+        244
+      ],
+      "metric": [
+        64,
+        935,
+        657,
+        97
+      ],
+      "goal": [
+        745,
+        935,
+        657,
+        97
+      ],
+      "slot": [
+        1426,
+        677,
+        430,
+        355
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "camera": [
+        64,
+        847,
+        464,
+        417
+      ],
+      "list": [
+        552,
+        847,
+        464,
+        417
+      ],
+      "metric": [
+        64,
+        1284,
+        464,
+        125
+      ],
+      "goal": [
+        552,
+        1284,
+        464,
+        125
+      ],
+      "slot": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          91
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          91
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "camera": [
+          64,
+          163,
+          1338,
+          752
+        ],
+        "list": [
+          1426,
+          413,
+          430,
+          244
+        ],
+        "metric": [
+          64,
+          935,
+          657,
+          97
+        ],
+        "goal": [
+          745,
+          935,
+          657,
+          97
+        ],
+        "slot": [
+          1426,
+          677,
+          430,
+          355
+        ],
+        "guest": [
+          1426,
+          163,
+          430,
+          230
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "list": [
+          552,
+          847,
+          464,
+          417
+        ],
+        "metric": [
+          64,
+          1284,
+          464,
+          125
+        ],
+        "goal": [
+          552,
+          1284,
+          464,
+          125
+        ],
+        "slot": [
+          64,
+          1429,
+          952,
+          271
+        ],
+        "guest": [
+          64,
+          847,
+          464,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#08262c",
+    "#10383d",
+    "#65f0cd"
+  ],
+  "style": "grid",
+  "direction": "ltr",
+  "labels": [
+    "تجميع",
+    "فيزياء",
+    "اختبار"
+  ],
+  "head": [
+    "Inspector",
+    "المفتش"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Game Developer",
+      "ورشة الألعاب"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Compile",
+      "تجميع"
+    ],
+    "cue1": [
+      "Physics",
+      "فيزياء"
+    ],
+    "cue2": [
+      "Playtest",
+      "اختبار"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "game-dev",
+    "title": "Game Developer",
+    "wide": "Build over profiler with inspector inset",
+    "portrait": "Build then one metric",
+    "tools": "frame time, version",
+    "channels": "ywkt",
+    "group": "Gaming",
+    "src": "",
+    "crop": [
+      5,
+      29,
+      107,
+      53
+    ],
+    "tone": "#64f8db",
+    "label": "Build",
+    "keys": [
+      "Compile",
+      "Physics",
+      "Playtest"
+    ],
+    "values": [
+      "16.7 ms",
+      "11.3 ms",
+      "8.2 ms"
+    ]
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M12 12L4 24L12 36M36 12L44 24L36 36M18 14L32 24L18 34Z"
+  },
+  "slate": [
+    "split",
+    "{ }"
+  ],
+  "transition": "compile sweep",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Create"
+}

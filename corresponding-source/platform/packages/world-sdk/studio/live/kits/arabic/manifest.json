@@ -1,0 +1,386 @@
+{
+  "version": 4,
+  "id": "arabic",
+  "names": {
+    "en": "Arabic News",
+    "ar": "الأخبار العربية"
+  },
+  "group": "News",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        1496,
+        40,
+        360,
+        64
+      ],
+      "clock": [
+        64,
+        40,
+        420,
+        64
+      ],
+      "camera": [
+        1376,
+        120,
+        480,
+        640
+      ],
+      "name": [
+        1376,
+        776,
+        480,
+        72
+      ],
+      "slot": [
+        1012,
+        120,
+        340,
+        728
+      ],
+      "field": [
+        64,
+        120,
+        924,
+        728
+      ],
+      "headline": [
+        64,
+        868,
+        1792,
+        108
+      ],
+      "ticker": [
+        0,
+        1000,
+        1920,
+        80
+      ]
+    },
+    "tall": {
+      "live": [
+        596,
+        120,
+        420,
+        64
+      ],
+      "clock": [
+        64,
+        120,
+        420,
+        64
+      ],
+      "camera": [
+        190,
+        210,
+        700,
+        820
+      ],
+      "name": [
+        290,
+        1050,
+        500,
+        72
+      ],
+      "headline": [
+        64,
+        1146,
+        952,
+        200
+      ],
+      "slot": [
+        64,
+        1370,
+        952,
+        220
+      ],
+      "ticker": [
+        0,
+        1620,
+        1080,
+        80
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          1480,
+          50,
+          376,
+          70
+        ],
+        "clock": [
+          64,
+          50,
+          420,
+          70
+        ],
+        "camera": [
+          1200,
+          154,
+          656,
+          595
+        ],
+        "guest": [
+          64,
+          154,
+          656,
+          595
+        ],
+        "name": [
+          1200,
+          769,
+          656,
+          74
+        ],
+        "guestname": [
+          64,
+          769,
+          656,
+          74
+        ],
+        "slot": [
+          750,
+          154,
+          420,
+          689
+        ],
+        "headline": [
+          64,
+          862,
+          1792,
+          108
+        ],
+        "ticker": [
+          0,
+          992,
+          1920,
+          88
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          420,
+          64
+        ],
+        "clock": [
+          600,
+          120,
+          416,
+          64
+        ],
+        "guest": [
+          64,
+          228,
+          460,
+          650
+        ],
+        "camera": [
+          556,
+          228,
+          460,
+          650
+        ],
+        "guestname": [
+          64,
+          900,
+          460,
+          80
+        ],
+        "name": [
+          556,
+          900,
+          460,
+          80
+        ],
+        "headline": [
+          64,
+          1000,
+          952,
+          190
+        ],
+        "slot": [
+          64,
+          1210,
+          952,
+          340
+        ],
+        "ticker": [
+          0,
+          1580,
+          1080,
+          110
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#081938",
+    "#112b53",
+    "#ffd17d"
+  ],
+  "style": "arch",
+  "direction": "rtl",
+  "labels": [
+    "بغداد",
+    "البصرة",
+    "الموصل"
+  ],
+  "head": [
+    "City headlines",
+    "أخبار المدن"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Arabic News",
+      "الأخبار العربية"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Baghdad",
+      "بغداد"
+    ],
+    "cue1": [
+      "Basra",
+      "البصرة"
+    ],
+    "cue2": [
+      "Mosul",
+      "الموصل"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "story0": [
+      "Baghdad opens a riverside library",
+      "افتتاح مكتبة على ضفاف دجلة في بغداد"
+    ],
+    "story1": [
+      "Basra expands its ferry service",
+      "البصرة توسّع خدمة النقل النهري"
+    ],
+    "story2": [
+      "Mosul hosts a book fair",
+      "الموصل تستضيف معرض الكتاب"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "arabic",
+    "title": "Arabic News",
+    "wide": "Right anchor and RTL story rail",
+    "portrait": "One RTL headline below anchor",
+    "tools": "RTL ticker, location",
+    "channels": "yft",
+    "group": "News",
+    "src": "",
+    "crop": [
+      6,
+      46,
+      102,
+      43
+    ],
+    "tone": "#f1c475",
+    "label": "النشرة",
+    "keys": [
+      "بغداد",
+      "البصرة",
+      "الموصل"
+    ],
+    "values": [
+      "١٩:٠٠",
+      "١٩:٣٠",
+      "٢٠:٠٠"
+    ]
+  },
+  "transition": "right reveal",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Arabic"
+}

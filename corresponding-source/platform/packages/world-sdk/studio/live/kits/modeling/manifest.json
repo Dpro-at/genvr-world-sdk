@@ -1,0 +1,364 @@
+{
+  "version": 4,
+  "id": "modeling",
+  "names": {
+    "en": "3D Workshop",
+    "ar": "ورشة المجسّمات"
+  },
+  "group": "Studio",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        105
+      ],
+      "live": [
+        1275,
+        52,
+        278,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "camera": [
+        64,
+        177,
+        290,
+        355
+      ],
+      "screen": [
+        378,
+        277,
+        1164,
+        655
+      ],
+      "list": [
+        1566,
+        177,
+        290,
+        730
+      ],
+      "slot": [
+        64,
+        552,
+        290,
+        480
+      ],
+      "metric": [
+        1566,
+        927,
+        290,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        708,
+        125
+      ],
+      "live": [
+        796,
+        120,
+        220,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "list": [
+        64,
+        847,
+        952,
+        271
+      ],
+      "camera": [
+        64,
+        1138,
+        464,
+        417
+      ],
+      "slot": [
+        552,
+        1138,
+        464,
+        417
+      ],
+      "metric": [
+        64,
+        1575,
+        952,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          105
+        ],
+        "live": [
+          1275,
+          52,
+          278,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "camera": [
+          378,
+          277,
+          1164,
+          655
+        ],
+        "list": [
+          1566,
+          177,
+          290,
+          730
+        ],
+        "slot": [
+          64,
+          552,
+          290,
+          480
+        ],
+        "metric": [
+          1566,
+          927,
+          290,
+          105
+        ],
+        "guest": [
+          64,
+          177,
+          290,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          708,
+          125
+        ],
+        "live": [
+          796,
+          120,
+          220,
+          125
+        ],
+        "list": [
+          64,
+          847,
+          952,
+          271
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "slot": [
+          552,
+          1138,
+          464,
+          417
+        ],
+        "metric": [
+          64,
+          1575,
+          952,
+          125
+        ],
+        "guest": [
+          64,
+          1138,
+          464,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#572f20",
+    "#73452e",
+    "#ffc494"
+  ],
+  "style": "clay",
+  "direction": "ltr",
+  "labels": [
+    "طين",
+    "خامة",
+    "نتيجة"
+  ],
+  "head": [
+    "Materials",
+    "الخامات"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "3D Workshop",
+      "ورشة المجسّمات"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Clay",
+      "طين"
+    ],
+    "cue1": [
+      "Material",
+      "خامة"
+    ],
+    "cue2": [
+      "Final",
+      "نتيجة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "modeling",
+    "title": "3D Workshop",
+    "wide": "Viewport beside material swatches",
+    "portrait": "Turntable over swatch wheel",
+    "tools": "poly count, render progress",
+    "channels": "yw",
+    "group": "Studio",
+    "src": "",
+    "crop": [
+      24,
+      35,
+      83,
+      48
+    ],
+    "tone": "#ffb575",
+    "label": "Render",
+    "keys": [
+      "Clay",
+      "Material",
+      "Final"
+    ],
+    "values": [
+      "16%",
+      "58%",
+      "100%"
+    ]
+  },
+  "imprint": {
+    "finish": "stitch",
+    "path": "M4 30L15 25L21 15H31L38 25L44 28V34H39M27 34H18M6 34H4V30M12 29A5 5 0 1 0 12.1 29M33 29A5 5 0 1 0 33.1 29M19 24H34"
+  },
+  "slate": [
+    "disc",
+    "◈"
+  ],
+  "transition": "turn",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Create"
+}

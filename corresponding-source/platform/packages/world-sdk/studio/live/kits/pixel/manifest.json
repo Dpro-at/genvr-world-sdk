@@ -1,0 +1,376 @@
+{
+  "version": 4,
+  "id": "pixel",
+  "names": {
+    "en": "Pixel World",
+    "ar": "عالم البكسل"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        105
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        105
+      ],
+      "metric": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "screen": [
+        84,
+        177,
+        1298,
+        730
+      ],
+      "slot": [
+        1426,
+        177,
+        430,
+        480
+      ],
+      "camera": [
+        1426,
+        677,
+        430,
+        230
+      ],
+      "list": [
+        64,
+        927,
+        1338,
+        105
+      ],
+      "goal": [
+        1426,
+        927,
+        430,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "list": [
+        64,
+        847,
+        952,
+        271
+      ],
+      "slot": [
+        64,
+        1138,
+        586,
+        417
+      ],
+      "camera": [
+        674,
+        1138,
+        342,
+        417
+      ],
+      "metric": [
+        64,
+        1575,
+        464,
+        125
+      ],
+      "goal": [
+        552,
+        1575,
+        464,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          105
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          105
+        ],
+        "metric": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "slot": [
+          1426,
+          177,
+          430,
+          480
+        ],
+        "camera": [
+          84,
+          177,
+          1298,
+          730
+        ],
+        "list": [
+          64,
+          927,
+          1338,
+          105
+        ],
+        "goal": [
+          1426,
+          927,
+          430,
+          105
+        ],
+        "guest": [
+          1426,
+          677,
+          430,
+          230
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "list": [
+          64,
+          847,
+          952,
+          271
+        ],
+        "slot": [
+          64,
+          1138,
+          586,
+          417
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "metric": [
+          64,
+          1575,
+          464,
+          125
+        ],
+        "goal": [
+          552,
+          1575,
+          464,
+          125
+        ],
+        "guest": [
+          674,
+          1138,
+          342,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#32144f",
+    "#45226d",
+    "#ffc452"
+  ],
+  "style": "leaf",
+  "direction": "ltr",
+  "labels": [
+    "عملة",
+    "قلب",
+    "قوة"
+  ],
+  "head": [
+    "Inventory",
+    "المخزون"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Pixel World",
+      "عالم البكسل"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Coin",
+      "عملة"
+    ],
+    "cue1": [
+      "Heart",
+      "قلب"
+    ],
+    "cue2": [
+      "Power-up",
+      "قوة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "pixel",
+    "title": "Pixel World",
+    "wide": "Side scroller above inventory",
+    "portrait": "Game above pixel map",
+    "tools": "lives, collectibles",
+    "channels": "ywt",
+    "group": "Gaming",
+    "src": "",
+    "crop": [
+      6,
+      34,
+      134,
+      50
+    ],
+    "tone": "#ffc335",
+    "label": "Loot",
+    "keys": [
+      "Coin",
+      "Heart",
+      "Power-up"
+    ],
+    "values": [
+      "× 12",
+      "× 03",
+      "× 04"
+    ]
+  },
+  "imprint": {
+    "finish": "sprocket",
+    "path": "M6 38V28H12V18H20V12H32V6H42V23H36V31H26V37H12V43ZM14 34L34 16"
+  },
+  "slate": [
+    "tile",
+    "♥ ♥ ♥"
+  ],
+  "transition": "tile fill",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

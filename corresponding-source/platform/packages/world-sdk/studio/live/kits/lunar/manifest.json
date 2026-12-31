@@ -1,0 +1,347 @@
+{
+  "version": 4,
+  "id": "lunar",
+  "names": {
+    "en": "Lunar Atlas",
+    "ar": "أطلس القمر"
+  },
+  "group": "Atelier",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        430,
+        91
+      ],
+      "title": [
+        518,
+        52,
+        884,
+        91
+      ],
+      "metric": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        64,
+        163,
+        581,
+        647
+      ],
+      "camera": [
+        669,
+        163,
+        582,
+        647
+      ],
+      "second": [
+        1275,
+        163,
+        581,
+        647
+      ],
+      "slot": [
+        64,
+        830,
+        884,
+        202
+      ],
+      "goal": [
+        972,
+        830,
+        884,
+        202
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        464,
+        113
+      ],
+      "title": [
+        552,
+        120,
+        464,
+        113
+      ],
+      "screen": [
+        64,
+        253,
+        952,
+        514
+      ],
+      "camera": [
+        64,
+        787,
+        464,
+        513
+      ],
+      "metric": [
+        552,
+        787,
+        464,
+        513
+      ],
+      "slot": [
+        64,
+        1320,
+        952,
+        380
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          430,
+          91
+        ],
+        "title": [
+          518,
+          52,
+          884,
+          91
+        ],
+        "metric": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "camera": [
+          669,
+          163,
+          582,
+          647
+        ],
+        "second": [
+          1275,
+          163,
+          581,
+          647
+        ],
+        "slot": [
+          64,
+          830,
+          884,
+          202
+        ],
+        "goal": [
+          972,
+          830,
+          884,
+          202
+        ],
+        "guest": [
+          64,
+          163,
+          581,
+          647
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          464,
+          113
+        ],
+        "title": [
+          552,
+          120,
+          464,
+          113
+        ],
+        "camera": [
+          64,
+          253,
+          952,
+          514
+        ],
+        "metric": [
+          552,
+          787,
+          464,
+          513
+        ],
+        "slot": [
+          64,
+          1320,
+          952,
+          380
+        ],
+        "guest": [
+          64,
+          787,
+          464,
+          513
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#0a122d",
+    "#20264a",
+    "#e5d3ff"
+  ],
+  "style": "velvet",
+  "direction": "ltr",
+  "labels": [
+    "هلال",
+    "تربيع",
+    "بدر"
+  ],
+  "head": [
+    "Scene",
+    "المشهد"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Lunar Atlas",
+      "أطلس القمر"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Crescent",
+      "هلال"
+    ],
+    "cue1": [
+      "Half moon",
+      "تربيع"
+    ],
+    "cue2": [
+      "Full moon",
+      "بدر"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "lunar",
+    "title": "Lunar Atlas",
+    "group": "Atelier",
+    "channels": "ywkt",
+    "tone": "#e5d3ff",
+    "label": "Scene",
+    "keys": [
+      "Crescent",
+      "Half moon",
+      "Full moon"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "tools": "Meteor shower · Crescent / Half moon / Full moon",
+    "action": "Meteor shower",
+    "transition": "iris",
+    "src": "",
+    "legacy": false
+  },
+  "imprint": {
+    "finish": "foil",
+    "path": "M32 6A19 19 0 1 0 43 31Q15 34 32 6ZM6 33Q-4 44 23 32T43 13"
+  },
+  "slate": [
+    "disc",
+    "◒"
+  ],
+  "transition": "iris",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Calm"
+}

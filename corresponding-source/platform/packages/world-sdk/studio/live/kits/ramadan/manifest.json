@@ -1,0 +1,361 @@
+{
+  "version": 4,
+  "id": "ramadan",
+  "names": {
+    "en": "Lantern Hours",
+    "ar": "ساعات الفانوس"
+  },
+  "group": "Seasonal",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        760,
+        32,
+        400,
+        64
+      ],
+      "camera": [
+        448,
+        120,
+        1024,
+        760
+      ],
+      "slot": [
+        64,
+        200,
+        352,
+        560
+      ],
+      "name": [
+        64,
+        790,
+        352,
+        90
+      ],
+      "clock": [
+        1504,
+        200,
+        352,
+        250
+      ],
+      "next": [
+        1504,
+        480,
+        352,
+        280
+      ],
+      "alert": [
+        1504,
+        790,
+        352,
+        90
+      ],
+      "goal": [
+        448,
+        910,
+        1024,
+        84
+      ]
+    },
+    "tall": {
+      "live": [
+        340,
+        120,
+        400,
+        64
+      ],
+      "camera": [
+        64,
+        210,
+        952,
+        860
+      ],
+      "name": [
+        240,
+        1090,
+        600,
+        84
+      ],
+      "clock": [
+        64,
+        1198,
+        464,
+        130
+      ],
+      "next": [
+        552,
+        1198,
+        464,
+        130
+      ],
+      "slot": [
+        64,
+        1352,
+        952,
+        230
+      ],
+      "goal": [
+        64,
+        1606,
+        952,
+        90
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          760,
+          36,
+          400,
+          64
+        ],
+        "camera": [
+          64,
+          205,
+          590,
+          567
+        ],
+        "guest": [
+          1266,
+          205,
+          590,
+          567
+        ],
+        "name": [
+          64,
+          795,
+          590,
+          80
+        ],
+        "guestname": [
+          1266,
+          795,
+          590,
+          80
+        ],
+        "slot": [
+          680,
+          205,
+          560,
+          438
+        ],
+        "next": [
+          680,
+          665,
+          560,
+          210
+        ],
+        "goal": [
+          440,
+          910,
+          1040,
+          88
+        ]
+      },
+      "tall": {
+        "live": [
+          346,
+          120,
+          388,
+          64
+        ],
+        "camera": [
+          64,
+          245,
+          460,
+          594
+        ],
+        "guest": [
+          556,
+          245,
+          460,
+          594
+        ],
+        "name": [
+          64,
+          860,
+          460,
+          72
+        ],
+        "guestname": [
+          556,
+          860,
+          460,
+          72
+        ],
+        "slot": [
+          64,
+          960,
+          952,
+          402
+        ],
+        "next": [
+          64,
+          1390,
+          952,
+          160
+        ],
+        "goal": [
+          64,
+          1570,
+          952,
+          100
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#090d2c",
+    "#161c40",
+    "#ffd58b"
+  ],
+  "style": "night",
+  "direction": "ltr",
+  "labels": [
+    "الغروب",
+    "المساء",
+    "الفجر"
+  ],
+  "head": [
+    "Next",
+    "التالي"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Lantern Hours",
+      "ساعات الفانوس"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Sunset",
+      "الغروب"
+    ],
+    "cue1": [
+      "Evening",
+      "المساء"
+    ],
+    "cue2": [
+      "Dawn",
+      "الفجر"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "ramadan",
+    "title": "Lantern Hours",
+    "group": "Seasonal",
+    "channels": "yfit",
+    "legacy": false,
+    "src": "",
+    "crop": [
+      84,
+      11,
+      67,
+      52
+    ],
+    "tone": "#ebc374",
+    "label": "Lantern",
+    "keys": [
+      "Sunset",
+      "Evening",
+      "Dawn"
+    ],
+    "values": [
+      "18:14",
+      "19:30",
+      "04:28"
+    ],
+    "tools": "Lantern · Sunset / Evening / Dawn"
+  },
+  "transition": "lantern fade",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Seasons"
+}

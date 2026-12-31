@@ -1,0 +1,352 @@
+{
+  "version": 4,
+  "id": "voxel",
+  "names": {
+    "en": "Block Valley",
+    "ar": "وادي المكعبات"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        105
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        105
+      ],
+      "clock": [
+        1566,
+        52,
+        290,
+        105
+      ],
+      "list": [
+        64,
+        177,
+        290,
+        730
+      ],
+      "screen": [
+        378,
+        277,
+        1164,
+        655
+      ],
+      "camera": [
+        1566,
+        177,
+        290,
+        355
+      ],
+      "slot": [
+        1566,
+        552,
+        290,
+        480
+      ],
+      "metric": [
+        64,
+        927,
+        290,
+        105
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        464,
+        125
+      ],
+      "metric": [
+        552,
+        120,
+        464,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "list": [
+        64,
+        847,
+        464,
+        853
+      ],
+      "camera": [
+        552,
+        847,
+        464,
+        417
+      ],
+      "slot": [
+        552,
+        1284,
+        464,
+        416
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          105
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          105
+        ],
+        "clock": [
+          1566,
+          52,
+          290,
+          105
+        ],
+        "list": [
+          64,
+          177,
+          290,
+          730
+        ],
+        "camera": [
+          378,
+          277,
+          1164,
+          655
+        ],
+        "slot": [
+          1566,
+          552,
+          290,
+          480
+        ],
+        "metric": [
+          64,
+          927,
+          290,
+          105
+        ],
+        "guest": [
+          1566,
+          177,
+          290,
+          355
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          464,
+          125
+        ],
+        "metric": [
+          552,
+          120,
+          464,
+          125
+        ],
+        "list": [
+          64,
+          847,
+          464,
+          853
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "slot": [
+          552,
+          1284,
+          464,
+          416
+        ],
+        "guest": [
+          552,
+          847,
+          464,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#3a2819",
+    "#574531",
+    "#c8f68b"
+  ],
+  "style": "block",
+  "direction": "ltr",
+  "labels": [
+    "خشب",
+    "حجر",
+    "زجاج"
+  ],
+  "head": [
+    "Materials",
+    "المواد"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Block Valley",
+      "وادي المكعبات"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Wood",
+      "خشب"
+    ],
+    "cue1": [
+      "Stone",
+      "حجر"
+    ],
+    "cue2": [
+      "Glass",
+      "زجاج"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "voxel",
+    "title": "Block Valley",
+    "wide": "Isometric build beside materials shelf",
+    "portrait": "Build over hotbar",
+    "tools": "material counts, objective",
+    "channels": "ywkt",
+    "group": "Gaming",
+    "src": "",
+    "crop": [
+      44,
+      35,
+      74,
+      52
+    ],
+    "tone": "#a5db63",
+    "label": "Gather",
+    "keys": [
+      "Wood",
+      "Stone",
+      "Glass"
+    ],
+    "values": [
+      "18 / 24",
+      "12 / 15",
+      "8 / 8"
+    ]
+  },
+  "imprint": {
+    "finish": "print",
+    "path": "M4 13L24 4L44 13V34L24 44L4 34ZM4 13L24 23L44 13M24 23V44M14 18L34 9M4 24L24 34L44 24"
+  },
+  "slate": [
+    "tile",
+    "▦"
+  ],
+  "transition": "block stack",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

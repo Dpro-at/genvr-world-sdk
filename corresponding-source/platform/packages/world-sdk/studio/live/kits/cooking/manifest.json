@@ -1,0 +1,364 @@
+{
+  "version": 4,
+  "id": "cooking",
+  "names": {
+    "en": "Recipe Live",
+    "ar": "مطبخ مباشر"
+  },
+  "group": "Learn",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        91
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        91
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        158,
+        163,
+        1150,
+        647
+      ],
+      "list": [
+        1426,
+        163,
+        430,
+        425
+      ],
+      "camera": [
+        1426,
+        608,
+        430,
+        202
+      ],
+      "metric": [
+        64,
+        830,
+        1187,
+        202
+      ],
+      "slot": [
+        1275,
+        830,
+        581,
+        202
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "list": [
+        64,
+        847,
+        586,
+        417
+      ],
+      "metric": [
+        674,
+        847,
+        342,
+        417
+      ],
+      "camera": [
+        64,
+        1284,
+        464,
+        416
+      ],
+      "slot": [
+        552,
+        1284,
+        464,
+        416
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          91
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          91
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "list": [
+          1426,
+          163,
+          430,
+          425
+        ],
+        "camera": [
+          158,
+          163,
+          1150,
+          647
+        ],
+        "metric": [
+          64,
+          830,
+          1187,
+          202
+        ],
+        "slot": [
+          1275,
+          830,
+          581,
+          202
+        ],
+        "guest": [
+          1426,
+          608,
+          430,
+          202
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "list": [
+          64,
+          847,
+          586,
+          417
+        ],
+        "metric": [
+          674,
+          847,
+          342,
+          417
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "slot": [
+          552,
+          1284,
+          464,
+          416
+        ],
+        "guest": [
+          64,
+          1284,
+          464,
+          416
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#30462a",
+    "#fdf2d8",
+    "#38612e"
+  ],
+  "style": "basil",
+  "direction": "ltr",
+  "labels": [
+    "معكرونة",
+    "طماطم",
+    "ريحان"
+  ],
+  "head": [
+    "Ingredients",
+    "المقادير"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Recipe Live",
+      "مطبخ مباشر"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Pasta",
+      "معكرونة"
+    ],
+    "cue1": [
+      "Tomato",
+      "طماطم"
+    ],
+    "cue2": [
+      "Basil",
+      "ريحان"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "cooking",
+    "title": "Recipe Live",
+    "wide": "Overhead worktop beside ingredients",
+    "portrait": "Pan closeup over current step",
+    "tools": "quantity, timer, allergens",
+    "channels": "yfit",
+    "group": "Learn",
+    "src": "",
+    "crop": [
+      7,
+      35,
+      91,
+      56
+    ],
+    "tone": "#abdb64",
+    "label": "Recipe",
+    "keys": [
+      "Pasta",
+      "Tomato",
+      "Basil"
+    ],
+    "values": [
+      "200 g",
+      "3 pcs",
+      "6 leaves"
+    ]
+  },
+  "imprint": {
+    "finish": "stitch",
+    "path": "M5 22H43L36 39H12ZM4 17H44M20 16V11H28V16M12 12Q8 8 12 4M36 12Q32 8 36 4"
+  },
+  "slate": [
+    "print",
+    "◷"
+  ],
+  "transition": "page slide",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Learn"
+}

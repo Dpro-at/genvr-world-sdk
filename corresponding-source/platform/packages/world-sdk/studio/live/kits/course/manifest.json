@@ -1,0 +1,364 @@
+{
+  "version": 4,
+  "id": "course",
+  "names": {
+    "en": "Online Course",
+    "ar": "دورة مباشرة"
+  },
+  "group": "Learn",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        105
+      ],
+      "live": [
+        1275,
+        52,
+        278,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "list": [
+        64,
+        177,
+        290,
+        730
+      ],
+      "screen": [
+        378,
+        215,
+        1164,
+        655
+      ],
+      "camera": [
+        1566,
+        177,
+        290,
+        355
+      ],
+      "slot": [
+        1566,
+        552,
+        290,
+        480
+      ],
+      "goal": [
+        64,
+        927,
+        1338,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "list": [
+        64,
+        847,
+        586,
+        417
+      ],
+      "camera": [
+        674,
+        847,
+        342,
+        417
+      ],
+      "goal": [
+        64,
+        1284,
+        952,
+        125
+      ],
+      "slot": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          105
+        ],
+        "live": [
+          1275,
+          52,
+          278,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "list": [
+          64,
+          177,
+          290,
+          730
+        ],
+        "camera": [
+          378,
+          215,
+          1164,
+          655
+        ],
+        "slot": [
+          1566,
+          552,
+          290,
+          480
+        ],
+        "goal": [
+          64,
+          927,
+          1338,
+          105
+        ],
+        "guest": [
+          1566,
+          177,
+          290,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "list": [
+          64,
+          847,
+          586,
+          417
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "goal": [
+          64,
+          1284,
+          952,
+          125
+        ],
+        "slot": [
+          64,
+          1429,
+          952,
+          271
+        ],
+        "guest": [
+          674,
+          847,
+          342,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#120d34",
+    "#251a52",
+    "#c2a5ff"
+  ],
+  "style": "lesson",
+  "direction": "ltr",
+  "labels": [
+    "درجة",
+    "تفتيح",
+    "تغميق"
+  ],
+  "head": [
+    "Lessons",
+    "الدروس"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Online Course",
+      "دورة مباشرة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Hue",
+      "درجة"
+    ],
+    "cue1": [
+      "Tint",
+      "تفتيح"
+    ],
+    "cue2": [
+      "Shade",
+      "تغميق"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "course",
+    "title": "Online Course",
+    "wide": "Slides above progress ruler",
+    "portrait": "One diagram and quiz",
+    "tools": "quiz, lesson",
+    "channels": "yf",
+    "group": "Learn",
+    "src": "",
+    "crop": [
+      8,
+      34,
+      125,
+      55
+    ],
+    "tone": "#bfa3ff",
+    "label": "Lesson",
+    "keys": [
+      "Hue",
+      "Tint",
+      "Shade"
+    ],
+    "values": [
+      "1 / 3",
+      "2 / 3",
+      "3 / 3"
+    ]
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M4 7Q15 4 24 12Q33 4 44 7V38Q32 35 24 42Q16 35 4 38ZM24 12V42M10 15L18 17M10 22L18 24"
+  },
+  "slate": [
+    "rail",
+    "01 / 03"
+  ],
+  "transition": "underline",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Learn"
+}

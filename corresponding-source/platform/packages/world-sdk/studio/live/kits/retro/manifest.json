@@ -1,0 +1,352 @@
+{
+  "version": 4,
+  "id": "retro",
+  "names": {
+    "en": "Retro Desktop",
+    "ar": "سطح المكتب"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1338,
+        105
+      ],
+      "live": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "screen": [
+        64,
+        251,
+        1035,
+        582
+      ],
+      "list": [
+        1123,
+        177,
+        733,
+        355
+      ],
+      "camera": [
+        1123,
+        552,
+        279,
+        355
+      ],
+      "slot": [
+        1426,
+        552,
+        430,
+        355
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "list": [
+        64,
+        847,
+        464,
+        417
+      ],
+      "camera": [
+        552,
+        847,
+        464,
+        417
+      ],
+      "slot": [
+        64,
+        1284,
+        952,
+        271
+      ],
+      "ticker": [
+        64,
+        1575,
+        952,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1338,
+          105
+        ],
+        "live": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "list": [
+          1123,
+          177,
+          733,
+          355
+        ],
+        "camera": [
+          64,
+          251,
+          1035,
+          582
+        ],
+        "slot": [
+          1426,
+          552,
+          430,
+          355
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ],
+        "guest": [
+          1123,
+          552,
+          279,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "list": [
+          64,
+          847,
+          464,
+          417
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "slot": [
+          64,
+          1284,
+          952,
+          271
+        ],
+        "ticker": [
+          64,
+          1575,
+          952,
+          125
+        ],
+        "guest": [
+          552,
+          847,
+          464,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#b3a5db",
+    "#e3dcff",
+    "#7451ad"
+  ],
+  "style": "os",
+  "direction": "ltr",
+  "labels": [
+    "مفكرة",
+    "بريد",
+    "المكتب"
+  ],
+  "head": [
+    "Queue",
+    "قائمة الانتظار"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Retro Desktop",
+      "سطح المكتب"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Notes",
+      "مفكرة"
+    ],
+    "cue1": [
+      "Inbox",
+      "بريد"
+    ],
+    "cue2": [
+      "Desktop",
+      "المكتب"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "retro",
+    "title": "Retro Desktop",
+    "wide": "Overlapping desktop windows",
+    "portrait": "One active window",
+    "tools": "taskbar, queue",
+    "channels": "yw",
+    "group": "Gaming",
+    "src": "",
+    "crop": [
+      13,
+      25,
+      134,
+      67
+    ],
+    "tone": "#d3b1ff",
+    "label": "Window",
+    "keys": [
+      "Notes",
+      "Inbox",
+      "Desktop"
+    ],
+    "values": [
+      "5 tasks",
+      "3 new",
+      "Ready"
+    ]
+  },
+  "imprint": {
+    "finish": "print",
+    "path": "M4 6H44V40H4ZM4 15H44M9 10H11M17 10H19M16 21L31 28L24 30L22 37Z"
+  },
+  "slate": [
+    "window",
+    "_ □ ×"
+  ],
+  "transition": "window roll",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

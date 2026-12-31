@@ -1,0 +1,310 @@
+{
+  "version": 4,
+  "id": "quiet",
+  "names": {
+    "en": "Quiet Glass",
+    "ar": "هدوء"
+  },
+  "group": "Studio",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        105
+      ],
+      "title": [
+        367,
+        52,
+        1186,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "screen": [
+        64,
+        186,
+        1489,
+        838
+      ],
+      "camera": [
+        1577,
+        177,
+        279,
+        480
+      ],
+      "slot": [
+        1577,
+        677,
+        279,
+        355
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        125
+      ],
+      "title": [
+        308,
+        120,
+        708,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        853
+      ],
+      "camera": [
+        64,
+        1138,
+        342,
+        562
+      ],
+      "slot": [
+        430,
+        1138,
+        586,
+        562
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          105
+        ],
+        "title": [
+          367,
+          52,
+          1186,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "camera": [
+          64,
+          186,
+          1489,
+          838
+        ],
+        "slot": [
+          1577,
+          677,
+          279,
+          355
+        ],
+        "guest": [
+          1577,
+          177,
+          279,
+          480
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          125
+        ],
+        "title": [
+          308,
+          120,
+          708,
+          125
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          853
+        ],
+        "slot": [
+          430,
+          1138,
+          586,
+          562
+        ],
+        "guest": [
+          64,
+          1138,
+          342,
+          562
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#edf5fa",
+    "#162736",
+    "#b3f3de"
+  ],
+  "style": "quiet",
+  "direction": "ltr",
+  "labels": [
+    "تركيز",
+    "ملاحظات",
+    "استراحة"
+  ],
+  "head": [
+    "Chapter",
+    "الفصل"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Quiet Glass",
+      "هدوء"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Focus",
+      "تركيز"
+    ],
+    "cue1": [
+      "Notes",
+      "ملاحظات"
+    ],
+    "cue2": [
+      "Pause",
+      "استراحة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "quiet",
+    "title": "Quiet Glass",
+    "group": "Studio",
+    "channels": "yw",
+    "legacy": true,
+    "src": "",
+    "tools": "Focus,Notes,Pause",
+    "sampleId": "terminal",
+    "tone": "#b3f3de",
+    "keys": [
+      "Focus",
+      "Notes",
+      "Pause"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "label": "Chapter"
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M4 26Q8 19 14 26T24 26T34 26T44 26M12 34Q18 29 24 34T36 34M21 11L24 5L27 11L33 14L27 17L24 22L21 17L15 14Z"
+  },
+  "slate": [
+    "split",
+    "✧"
+  ],
+  "transition": "split",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Calm"
+}

@@ -1,0 +1,340 @@
+{
+  "version": 4,
+  "id": "fantasy",
+  "names": {
+    "en": "Fantasy Office",
+    "ar": "مكتب الخيال"
+  },
+  "group": "Lifestyle",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1338,
+        105
+      ],
+      "live": [
+        1566,
+        52,
+        290,
+        105
+      ],
+      "camera": [
+        64,
+        177,
+        290,
+        355
+      ],
+      "screen": [
+        378,
+        277,
+        1164,
+        655
+      ],
+      "list": [
+        1566,
+        177,
+        290,
+        730
+      ],
+      "slot": [
+        64,
+        552,
+        290,
+        480
+      ],
+      "goal": [
+        1566,
+        927,
+        290,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        708
+      ],
+      "list": [
+        64,
+        993,
+        952,
+        271
+      ],
+      "camera": [
+        64,
+        1284,
+        464,
+        416
+      ],
+      "slot": [
+        552,
+        1284,
+        464,
+        416
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1338,
+          105
+        ],
+        "live": [
+          1566,
+          52,
+          290,
+          105
+        ],
+        "camera": [
+          378,
+          277,
+          1164,
+          655
+        ],
+        "list": [
+          1566,
+          177,
+          290,
+          730
+        ],
+        "slot": [
+          64,
+          552,
+          290,
+          480
+        ],
+        "goal": [
+          1566,
+          927,
+          290,
+          105
+        ],
+        "guest": [
+          64,
+          177,
+          290,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "list": [
+          64,
+          993,
+          952,
+          271
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          708
+        ],
+        "slot": [
+          552,
+          1284,
+          464,
+          416
+        ],
+        "guest": [
+          64,
+          1284,
+          464,
+          416
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#072b2d",
+    "#113a3d",
+    "#ffcd84"
+  ],
+  "style": "brass",
+  "direction": "ltr",
+  "labels": [
+    "المكتب",
+    "الطريق",
+    "الأرشيف"
+  ],
+  "head": [
+    "Parcels",
+    "الطرود"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Fantasy Office",
+      "مكتب الخيال"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Desk",
+      "المكتب"
+    ],
+    "cue1": [
+      "Transit",
+      "الطريق"
+    ],
+    "cue2": [
+      "Archive",
+      "الأرشيف"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "fantasy",
+    "title": "Fantasy Office",
+    "wide": "Workspace over miniature transit route",
+    "portrait": "Tall lift beside desk",
+    "tools": "task stations, milestones",
+    "channels": "ywkt",
+    "group": "Lifestyle",
+    "src": "",
+    "crop": [
+      40,
+      34,
+      64,
+      46
+    ],
+    "tone": "#ffd782",
+    "label": "Dispatch",
+    "keys": [
+      "Desk",
+      "Transit",
+      "Archive"
+    ],
+    "values": [
+      "Packed",
+      "On route",
+      "Delivered"
+    ]
+  },
+  "imprint": {
+    "finish": "foil",
+    "path": "M24 3L29 18L44 23L29 28L24 45L19 28L4 23L19 18ZM36 5V13M32 9H40M8 32V42M3 37H13"
+  },
+  "slate": [
+    "disc",
+    "✧"
+  ],
+  "transition": "carriage ride",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

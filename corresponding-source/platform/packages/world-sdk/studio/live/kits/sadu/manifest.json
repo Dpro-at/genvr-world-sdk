@@ -1,0 +1,358 @@
+{
+  "version": 4,
+  "id": "sadu",
+  "names": {
+    "en": "Sadu",
+    "ar": "السدو"
+  },
+  "group": "Talk",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1338,
+        105
+      ],
+      "live": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "camera": [
+        64,
+        177,
+        733,
+        605
+      ],
+      "guest": [
+        821,
+        177,
+        732,
+        605
+      ],
+      "slot": [
+        1577,
+        177,
+        279,
+        730
+      ],
+      "name": [
+        64,
+        802,
+        733,
+        105
+      ],
+      "guestname": [
+        821,
+        802,
+        732,
+        105
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        125
+      ],
+      "title": [
+        308,
+        120,
+        708,
+        125
+      ],
+      "camera": [
+        64,
+        265,
+        952,
+        417
+      ],
+      "name": [
+        64,
+        702,
+        952,
+        125
+      ],
+      "guest": [
+        64,
+        847,
+        952,
+        417
+      ],
+      "guestname": [
+        64,
+        1284,
+        952,
+        125
+      ],
+      "slot": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1338,
+          105
+        ],
+        "live": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          733,
+          605
+        ],
+        "guest": [
+          821,
+          177,
+          732,
+          605
+        ],
+        "slot": [
+          1577,
+          177,
+          279,
+          730
+        ],
+        "name": [
+          64,
+          802,
+          733,
+          105
+        ],
+        "guestname": [
+          821,
+          802,
+          732,
+          105
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          125
+        ],
+        "title": [
+          308,
+          120,
+          708,
+          125
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          417
+        ],
+        "name": [
+          64,
+          702,
+          952,
+          125
+        ],
+        "guest": [
+          64,
+          847,
+          952,
+          417
+        ],
+        "guestname": [
+          64,
+          1284,
+          952,
+          125
+        ],
+        "slot": [
+          64,
+          1429,
+          952,
+          271
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#8d1a2f",
+    "#211515",
+    "#eeb03c"
+  ],
+  "style": "sadu",
+  "direction": "ltr",
+  "labels": [
+    "خيط",
+    "نقشة",
+    "قصة"
+  ],
+  "head": [
+    "Chapter",
+    "الفصل"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Sadu",
+      "السدو"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Thread",
+      "خيط"
+    ],
+    "cue1": [
+      "Pattern",
+      "نقشة"
+    ],
+    "cue2": [
+      "Story",
+      "قصة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "sadu",
+    "title": "Sadu",
+    "group": "Talk",
+    "channels": "yf",
+    "legacy": true,
+    "src": "",
+    "tools": "Thread,Pattern,Story",
+    "sampleId": "coffee",
+    "tone": "#eeb03c",
+    "keys": [
+      "Thread",
+      "Pattern",
+      "Story"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "label": "Chapter"
+  },
+  "imprint": {
+    "finish": "stitch",
+    "path": "M4 24L24 4L44 24L24 44ZM14 24L24 14L34 24L24 34ZM21 24H27"
+  },
+  "slate": [
+    "rail",
+    "✧"
+  ],
+  "transition": "rail",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Arabic"
+}

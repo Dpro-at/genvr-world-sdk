@@ -1,0 +1,334 @@
+{
+  "version": 4,
+  "id": "cinema",
+  "names": {
+    "en": "Cinema",
+    "ar": "سينما"
+  },
+  "group": "Talk",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        430,
+        105
+      ],
+      "title": [
+        518,
+        52,
+        884,
+        105
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "screen": [
+        64,
+        177,
+        1338,
+        730
+      ],
+      "camera": [
+        1426,
+        177,
+        430,
+        480
+      ],
+      "slot": [
+        1426,
+        677,
+        430,
+        355
+      ],
+      "headline": [
+        64,
+        927,
+        1338,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        708,
+        125
+      ],
+      "live": [
+        796,
+        120,
+        220,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        708
+      ],
+      "headline": [
+        64,
+        993,
+        952,
+        125
+      ],
+      "slot": [
+        64,
+        1138,
+        586,
+        562
+      ],
+      "camera": [
+        674,
+        1138,
+        342,
+        562
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          430,
+          105
+        ],
+        "title": [
+          518,
+          52,
+          884,
+          105
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          1338,
+          730
+        ],
+        "slot": [
+          1426,
+          677,
+          430,
+          355
+        ],
+        "headline": [
+          64,
+          927,
+          1338,
+          105
+        ],
+        "guest": [
+          1426,
+          177,
+          430,
+          480
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          708,
+          125
+        ],
+        "live": [
+          796,
+          120,
+          220,
+          125
+        ],
+        "headline": [
+          64,
+          993,
+          952,
+          125
+        ],
+        "slot": [
+          64,
+          1138,
+          586,
+          562
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          708
+        ],
+        "guest": [
+          674,
+          1138,
+          342,
+          562
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#100e14",
+    "#20131d",
+    "#ffbf58"
+  ],
+  "style": "cinema",
+  "direction": "ltr",
+  "labels": [
+    "افتتاح",
+    "فصل",
+    "ختام"
+  ],
+  "head": [
+    "Chapter",
+    "الفصل"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Cinema",
+      "سينما"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Opening",
+      "افتتاح"
+    ],
+    "cue1": [
+      "Act",
+      "فصل"
+    ],
+    "cue2": [
+      "Credits",
+      "ختام"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "cinema",
+    "title": "Cinema",
+    "group": "Talk",
+    "channels": "yt",
+    "legacy": true,
+    "src": "",
+    "tools": "Opening,Act,Credits",
+    "sampleId": "documentary",
+    "tone": "#ffbf58",
+    "keys": [
+      "Opening",
+      "Act",
+      "Credits"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "label": "Chapter"
+  },
+  "imprint": {
+    "finish": "sprocket",
+    "path": "M4 11H44V18Q33 24 44 31V38H4V31Q15 24 4 18ZM31 15V18M31 22V25M31 29V32"
+  },
+  "slate": [
+    "strip",
+    "✧"
+  ],
+  "transition": "strip",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Talk"
+}

@@ -1,0 +1,339 @@
+{
+  "version": 4,
+  "id": "eid",
+  "names": {
+    "en": "Eid Courtyard",
+    "ar": "ساحة العيد"
+  },
+  "group": "Seasonal",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1338,
+        105
+      ],
+      "live": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "camera": [
+        64,
+        177,
+        430,
+        355
+      ],
+      "screen": [
+        518,
+        294,
+        884,
+        497
+      ],
+      "slot": [
+        1426,
+        177,
+        430,
+        730
+      ],
+      "guest": [
+        64,
+        552,
+        430,
+        355
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        140
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        140
+      ],
+      "screen": [
+        64,
+        280,
+        952,
+        620
+      ],
+      "camera": [
+        64,
+        920,
+        464,
+        460
+      ],
+      "guest": [
+        552,
+        920,
+        464,
+        460
+      ],
+      "slot": [
+        64,
+        1400,
+        952,
+        300
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1338,
+          105
+        ],
+        "live": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          430,
+          355
+        ],
+        "screen": [
+          518,
+          294,
+          884,
+          497
+        ],
+        "slot": [
+          1426,
+          177,
+          430,
+          730
+        ],
+        "guest": [
+          64,
+          552,
+          430,
+          355
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          140
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          140
+        ],
+        "screen": [
+          64,
+          280,
+          952,
+          620
+        ],
+        "camera": [
+          64,
+          920,
+          464,
+          460
+        ],
+        "guest": [
+          552,
+          920,
+          464,
+          460
+        ],
+        "slot": [
+          64,
+          1400,
+          952,
+          300
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#075847",
+    "#fff3cf",
+    "#14684d"
+  ],
+  "style": "courtyard",
+  "direction": "ltr",
+  "labels": [
+    "إرسال",
+    "استلام",
+    "فتح"
+  ],
+  "head": [
+    "Greetings",
+    "التهاني"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Eid Courtyard",
+      "ساحة العيد"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Send",
+      "إرسال"
+    ],
+    "cue1": [
+      "Receive",
+      "استلام"
+    ],
+    "cue2": [
+      "Open",
+      "فتح"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "eid",
+    "title": "Eid Courtyard",
+    "group": "Seasonal",
+    "channels": "yfit",
+    "legacy": false,
+    "src": "",
+    "crop": [
+      52,
+      39,
+      91,
+      38
+    ],
+    "tone": "#ffcf76",
+    "label": "Greeting",
+    "keys": [
+      "Send",
+      "Receive",
+      "Open"
+    ],
+    "values": [
+      "Eid Mubarak",
+      "For you",
+      "Best wishes"
+    ],
+    "tools": "Greeting · Send / Receive / Open"
+  },
+  "imprint": {
+    "finish": "foil",
+    "path": "M23 5Q5 15 7 28V42H41V28Q43 15 23 5ZM29 16Q17 28 34 31A12 12 0 1 1 29 16Z"
+  },
+  "slate": [
+    "marquee",
+    "☾"
+  ],
+  "transition": "paper fan",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Seasons"
+}

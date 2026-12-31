@@ -1,0 +1,382 @@
+{
+  "version": 4,
+  "id": "radio",
+  "names": {
+    "en": "Radio FM",
+    "ar": "الإذاعة"
+  },
+  "group": "Talk",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        105
+      ],
+      "live": [
+        1275,
+        52,
+        278,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "screen": [
+        64,
+        177,
+        581,
+        605
+      ],
+      "camera": [
+        669,
+        177,
+        582,
+        480
+      ],
+      "guest": [
+        1275,
+        177,
+        581,
+        480
+      ],
+      "name": [
+        669,
+        677,
+        582,
+        105
+      ],
+      "guestname": [
+        1275,
+        677,
+        581,
+        105
+      ],
+      "metric": [
+        64,
+        802,
+        581,
+        230
+      ],
+      "slot": [
+        669,
+        802,
+        1187,
+        230
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        417
+      ],
+      "camera": [
+        64,
+        702,
+        464,
+        562
+      ],
+      "guest": [
+        552,
+        702,
+        464,
+        562
+      ],
+      "metric": [
+        64,
+        1284,
+        952,
+        125
+      ],
+      "slot": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          105
+        ],
+        "live": [
+          1275,
+          52,
+          278,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "screen": [
+          64,
+          177,
+          581,
+          605
+        ],
+        "camera": [
+          669,
+          177,
+          582,
+          480
+        ],
+        "guest": [
+          1275,
+          177,
+          581,
+          480
+        ],
+        "name": [
+          669,
+          677,
+          582,
+          105
+        ],
+        "guestname": [
+          1275,
+          677,
+          581,
+          105
+        ],
+        "metric": [
+          64,
+          802,
+          581,
+          230
+        ],
+        "slot": [
+          669,
+          802,
+          1187,
+          230
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "screen": [
+          64,
+          265,
+          952,
+          417
+        ],
+        "camera": [
+          64,
+          702,
+          464,
+          562
+        ],
+        "guest": [
+          552,
+          702,
+          464,
+          562
+        ],
+        "metric": [
+          64,
+          1284,
+          952,
+          125
+        ],
+        "slot": [
+          64,
+          1429,
+          952,
+          271
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#221b19",
+    "#372323",
+    "#ffdeaa"
+  ],
+  "style": "radio",
+  "direction": "ltr",
+  "labels": [
+    "الهواء",
+    "حوار",
+    "ملخص"
+  ],
+  "head": [
+    "Chapter",
+    "الفصل"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Radio FM",
+      "الإذاعة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "On air",
+      "الهواء"
+    ],
+    "cue1": [
+      "Interview",
+      "حوار"
+    ],
+    "cue2": [
+      "Recap",
+      "ملخص"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "radio",
+    "title": "Radio FM",
+    "group": "Talk",
+    "channels": "yi",
+    "legacy": true,
+    "src": "",
+    "tools": "On air,Interview,Recap",
+    "sampleId": "podcast",
+    "tone": "#ffdeaa",
+    "keys": [
+      "On air",
+      "Interview",
+      "Recap"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "label": "Chapter"
+  },
+  "imprint": {
+    "finish": "foil",
+    "path": "M6 17H42V40H6ZM9 17L36 4M18 22A6 6 0 1 0 18.1 22M29 24H37M29 30H37"
+  },
+  "slate": [
+    "disc",
+    "✧"
+  ],
+  "transition": "disc",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Talk"
+}

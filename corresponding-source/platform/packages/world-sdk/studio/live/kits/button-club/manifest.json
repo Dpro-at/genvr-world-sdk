@@ -1,0 +1,375 @@
+{
+  "version": 4,
+  "id": "button-club",
+  "names": {
+    "en": "Button Club",
+    "ar": "نادي الأزرار"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1338,
+        91
+      ],
+      "live": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        64,
+        163,
+        1120,
+        630
+      ],
+      "slot": [
+        1204,
+        550,
+        652,
+        371
+      ],
+      "camera": [
+        1204,
+        163,
+        652,
+        367
+      ],
+      "keys": [
+        64,
+        813,
+        550,
+        108
+      ],
+      "detail": [
+        634,
+        813,
+        550,
+        108
+      ],
+      "ticker": [
+        64,
+        941,
+        1792,
+        91
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        140
+      ],
+      "title": [
+        308,
+        120,
+        464,
+        140
+      ],
+      "clock": [
+        796,
+        120,
+        220,
+        140
+      ],
+      "screen": [
+        64,
+        280,
+        952,
+        620
+      ],
+      "keys": [
+        64,
+        920,
+        464,
+        300
+      ],
+      "detail": [
+        552,
+        920,
+        464,
+        300
+      ],
+      "camera": [
+        64,
+        1240,
+        342,
+        460
+      ],
+      "slot": [
+        430,
+        1240,
+        586,
+        460
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1338,
+          91
+        ],
+        "live": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "slot": [
+          1204,
+          550,
+          652,
+          371
+        ],
+        "camera": [
+          64,
+          163,
+          1120,
+          630
+        ],
+        "keys": [
+          64,
+          813,
+          550,
+          108
+        ],
+        "detail": [
+          634,
+          813,
+          550,
+          108
+        ],
+        "ticker": [
+          64,
+          941,
+          1792,
+          91
+        ],
+        "guest": [
+          1204,
+          163,
+          652,
+          367
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          140
+        ],
+        "title": [
+          308,
+          120,
+          464,
+          140
+        ],
+        "clock": [
+          796,
+          120,
+          220,
+          140
+        ],
+        "keys": [
+          64,
+          920,
+          464,
+          300
+        ],
+        "detail": [
+          552,
+          920,
+          464,
+          300
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          620
+        ],
+        "slot": [
+          430,
+          1240,
+          586,
+          460
+        ],
+        "guest": [
+          64,
+          1240,
+          342,
+          460
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#9fdeda",
+    "#fff9e7",
+    "#963660"
+  ],
+  "style": "buttons",
+  "direction": "ltr",
+  "labels": [
+    "قفز",
+    "اندفاع",
+    "حركة"
+  ],
+  "head": [
+    "Input camera",
+    "عرض الإدخال"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Button Club",
+      "نادي الأزرار"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Jump",
+      "قفز"
+    ],
+    "cue1": [
+      "Dash",
+      "اندفاع"
+    ],
+    "cue2": [
+      "Action",
+      "حركة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "button-club",
+    "title": "Button Club",
+    "group": "Gaming",
+    "channels": "wky",
+    "legacy": false,
+    "src": "",
+    "crop": [
+      8,
+      28,
+      126,
+      36
+    ],
+    "tone": "#ff9aaf",
+    "label": "Combo",
+    "keys": [
+      "Jump",
+      "Dash",
+      "Action"
+    ],
+    "values": [
+      "Space",
+      "Shift",
+      "LMB"
+    ],
+    "tools": "Combo · Jump / Dash / Action"
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M12 12H36Q43 12 44 34Q44 44 32 32H16Q4 44 4 34Q5 12 12 12ZM11 22H21M16 17V27M30 24H31M36 19H37"
+  },
+  "slate": [
+    "tile",
+    "A + B"
+  ],
+  "transition": "pixel wipe",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

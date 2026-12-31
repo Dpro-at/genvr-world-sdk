@@ -1,0 +1,340 @@
+{
+  "version": 4,
+  "id": "documentary",
+  "names": {
+    "en": "Field Notes",
+    "ar": "دفتر الطبيعة"
+  },
+  "group": "News",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        123
+      ],
+      "screen": [
+        367,
+        265,
+        732,
+        412
+      ],
+      "headline": [
+        1123,
+        52,
+        733,
+        123
+      ],
+      "camera": [
+        64,
+        195,
+        279,
+        408
+      ],
+      "slot": [
+        1123,
+        195,
+        733,
+        694
+      ],
+      "metric": [
+        64,
+        623,
+        279,
+        266
+      ],
+      "ticker": [
+        64,
+        909,
+        1792,
+        123
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        140
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        140
+      ],
+      "screen": [
+        64,
+        280,
+        952,
+        780
+      ],
+      "metric": [
+        64,
+        1080,
+        464,
+        300
+      ],
+      "camera": [
+        552,
+        1080,
+        464,
+        300
+      ],
+      "slot": [
+        64,
+        1400,
+        952,
+        300
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          123
+        ],
+        "headline": [
+          1123,
+          52,
+          733,
+          123
+        ],
+        "camera": [
+          367,
+          265,
+          732,
+          412
+        ],
+        "slot": [
+          1123,
+          195,
+          733,
+          694
+        ],
+        "metric": [
+          64,
+          623,
+          279,
+          266
+        ],
+        "ticker": [
+          64,
+          909,
+          1792,
+          123
+        ],
+        "guest": [
+          64,
+          195,
+          279,
+          408
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          140
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          140
+        ],
+        "metric": [
+          64,
+          1080,
+          464,
+          300
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          780
+        ],
+        "slot": [
+          64,
+          1400,
+          952,
+          300
+        ],
+        "guest": [
+          552,
+          1080,
+          464,
+          300
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#d6c6a5",
+    "#fff3d8",
+    "#5a522f"
+  ],
+  "style": "journal",
+  "direction": "ltr",
+  "labels": [
+    "الوادي",
+    "الحافة",
+    "القمة"
+  ],
+  "head": [
+    "Field notes",
+    "ملاحظات ميدانية"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Field Notes",
+      "دفتر الطبيعة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Valley",
+      "الوادي"
+    ],
+    "cue1": [
+      "Ridge",
+      "الحافة"
+    ],
+    "cue2": [
+      "Summit",
+      "القمة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "documentary",
+    "title": "Field Notes",
+    "wide": "Full footage with marginal notes",
+    "portrait": "Portrait footage with footnote",
+    "tools": "chapter, location",
+    "channels": "yf",
+    "group": "News",
+    "src": "",
+    "crop": [
+      8,
+      32,
+      102,
+      54
+    ],
+    "tone": "#edd9a6",
+    "label": "Chapter",
+    "keys": [
+      "Valley",
+      "Ridge",
+      "Summit"
+    ],
+    "values": [
+      "620 m",
+      "910 m",
+      "1480 m"
+    ]
+  },
+  "imprint": {
+    "finish": "stitch",
+    "path": "M5 35L18 10L32 35ZM24 21L31 13L44 35H32M12 22L17 24L21 19M6 41H42"
+  },
+  "slate": [
+    "print",
+    "N · 48°"
+  ],
+  "transition": "ink fade",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "News"
+}

@@ -1,0 +1,424 @@
+{
+  "version": 4,
+  "id": "debate",
+  "names": {
+    "en": "Debate",
+    "ar": "المناظرة"
+  },
+  "group": "Talk",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        105
+      ],
+      "title": [
+        367,
+        52,
+        1186,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "camera": [
+        64,
+        177,
+        733,
+        480
+      ],
+      "metric": [
+        821,
+        177,
+        278,
+        480
+      ],
+      "guest": [
+        1123,
+        177,
+        733,
+        480
+      ],
+      "name": [
+        64,
+        677,
+        733,
+        105
+      ],
+      "slot": [
+        821,
+        677,
+        278,
+        355
+      ],
+      "guestname": [
+        1123,
+        677,
+        733,
+        105
+      ],
+      "list": [
+        64,
+        802,
+        733,
+        230
+      ],
+      "headline": [
+        1123,
+        802,
+        733,
+        230
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "camera": [
+        64,
+        265,
+        952,
+        417
+      ],
+      "name": [
+        64,
+        702,
+        464,
+        125
+      ],
+      "metric": [
+        552,
+        702,
+        464,
+        125
+      ],
+      "guest": [
+        64,
+        847,
+        952,
+        417
+      ],
+      "guestname": [
+        64,
+        1284,
+        464,
+        125
+      ],
+      "headline": [
+        552,
+        1284,
+        464,
+        125
+      ],
+      "slot": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          105
+        ],
+        "title": [
+          367,
+          52,
+          1186,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          733,
+          480
+        ],
+        "metric": [
+          821,
+          177,
+          278,
+          480
+        ],
+        "guest": [
+          1123,
+          177,
+          733,
+          480
+        ],
+        "name": [
+          64,
+          677,
+          733,
+          105
+        ],
+        "slot": [
+          821,
+          677,
+          278,
+          355
+        ],
+        "guestname": [
+          1123,
+          677,
+          733,
+          105
+        ],
+        "list": [
+          64,
+          802,
+          733,
+          230
+        ],
+        "headline": [
+          1123,
+          802,
+          733,
+          230
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          417
+        ],
+        "name": [
+          64,
+          702,
+          464,
+          125
+        ],
+        "metric": [
+          552,
+          702,
+          464,
+          125
+        ],
+        "guest": [
+          64,
+          847,
+          952,
+          417
+        ],
+        "guestname": [
+          64,
+          1284,
+          464,
+          125
+        ],
+        "headline": [
+          552,
+          1284,
+          464,
+          125
+        ],
+        "slot": [
+          64,
+          1429,
+          952,
+          271
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#081d40",
+    "#122f52",
+    "#ffce68"
+  ],
+  "style": "duel",
+  "direction": "ltr",
+  "labels": [
+    "الأزرق",
+    "الذهبي",
+    "الختام"
+  ],
+  "head": [
+    "The floor",
+    "وقت الكلام"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Debate",
+      "المناظرة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Blue",
+      "الأزرق"
+    ],
+    "cue1": [
+      "Gold",
+      "الذهبي"
+    ],
+    "cue2": [
+      "Closing",
+      "الختام"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "debate",
+    "title": "Debate",
+    "wide": "Equal opposing feeds around clock",
+    "portrait": "Stack equal speakers",
+    "tools": "speaking time, topic",
+    "channels": "yf",
+    "group": "Talk",
+    "src": "",
+    "crop": [
+      8,
+      26,
+      134,
+      65
+    ],
+    "tone": "#ffcf60",
+    "label": "Floor",
+    "keys": [
+      "Blue",
+      "Gold",
+      "Closing"
+    ],
+    "values": [
+      "60 s",
+      "60 s",
+      "30 s"
+    ]
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M4 8H31V27H15L9 34V27H4ZM36 16H44V36H39V42L31 36H20M10 15H24M10 21H18"
+  },
+  "slate": [
+    "split",
+    "A · B"
+  ],
+  "transition": "clock sweep",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Talk"
+}

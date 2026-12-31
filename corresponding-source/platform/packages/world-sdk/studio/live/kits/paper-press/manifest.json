@@ -1,0 +1,340 @@
+{
+  "version": 4,
+  "id": "paper-press",
+  "names": {
+    "en": "Sunday Press",
+    "ar": "صحيفة الأحد"
+  },
+  "group": "Paper",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        105
+      ],
+      "live": [
+        1275,
+        52,
+        278,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "screen": [
+        64,
+        177,
+        1338,
+        730
+      ],
+      "camera": [
+        1426,
+        177,
+        430,
+        355
+      ],
+      "slot": [
+        1426,
+        552,
+        430,
+        355
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        140
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        140
+      ],
+      "screen": [
+        64,
+        280,
+        952,
+        780
+      ],
+      "camera": [
+        64,
+        1080,
+        342,
+        460
+      ],
+      "slot": [
+        430,
+        1080,
+        586,
+        460
+      ],
+      "ticker": [
+        64,
+        1560,
+        952,
+        140
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          105
+        ],
+        "live": [
+          1275,
+          52,
+          278,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          1338,
+          730
+        ],
+        "slot": [
+          1426,
+          552,
+          430,
+          355
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ],
+        "guest": [
+          1426,
+          177,
+          430,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          140
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          140
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          780
+        ],
+        "slot": [
+          430,
+          1080,
+          586,
+          460
+        ],
+        "ticker": [
+          64,
+          1560,
+          952,
+          140
+        ],
+        "guest": [
+          64,
+          1080,
+          342,
+          460
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#d9c7a6",
+    "#f6ead2",
+    "#74331c"
+  ],
+  "style": "presskit",
+  "direction": "ltr",
+  "labels": [
+    "محلي",
+    "عالم",
+    "فنون"
+  ],
+  "head": [
+    "The edition",
+    "العدد"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Sunday Press",
+      "صحيفة الأحد"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Local",
+      "محلي"
+    ],
+    "cue1": [
+      "World",
+      "عالم"
+    ],
+    "cue2": [
+      "Arts",
+      "فنون"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "paper-press",
+    "title": "Sunday Press",
+    "wide": "Lead photo beside newspaper columns",
+    "portrait": "Headline over front page photo",
+    "tools": "headline rail, date stamp, editorial quote",
+    "channels": "yf",
+    "group": "Paper",
+    "src": "",
+    "crop": [
+      8,
+      39,
+      78,
+      47
+    ],
+    "tone": "#ffb92c",
+    "label": "Edition",
+    "keys": [
+      "Local",
+      "World",
+      "Arts"
+    ],
+    "values": [
+      "Page 1",
+      "Page 2",
+      "Page 3"
+    ]
+  },
+  "imprint": {
+    "finish": "print",
+    "path": "M9 35V5H43V37Q43 43 37 43H8Q3 43 3 37V14M15 12H36M15 19H24V29H15ZM29 19H37M29 27H37M15 36H37"
+  },
+  "slate": [
+    "print",
+    "¶"
+  ],
+  "transition": "page curl",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "News"
+}

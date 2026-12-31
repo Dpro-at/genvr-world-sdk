@@ -1,0 +1,376 @@
+{
+  "version": 4,
+  "id": "elections",
+  "names": {
+    "en": "Results Desk",
+    "ar": "النتائج"
+  },
+  "group": "News",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        91
+      ],
+      "live": [
+        1275,
+        52,
+        278,
+        91
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        91
+      ],
+      "screen": [
+        64,
+        163,
+        884,
+        758
+      ],
+      "detail": [
+        972,
+        163,
+        884,
+        425
+      ],
+      "camera": [
+        972,
+        608,
+        279,
+        313
+      ],
+      "slot": [
+        1275,
+        608,
+        581,
+        313
+      ],
+      "ticker": [
+        64,
+        941,
+        1792,
+        91
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "detail": [
+        64,
+        847,
+        952,
+        271
+      ],
+      "metric": [
+        64,
+        1138,
+        342,
+        417
+      ],
+      "camera": [
+        430,
+        1138,
+        220,
+        417
+      ],
+      "slot": [
+        674,
+        1138,
+        342,
+        417
+      ],
+      "ticker": [
+        64,
+        1575,
+        952,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          91
+        ],
+        "live": [
+          1275,
+          52,
+          278,
+          91
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          91
+        ],
+        "detail": [
+          972,
+          163,
+          884,
+          425
+        ],
+        "camera": [
+          64,
+          163,
+          884,
+          758
+        ],
+        "slot": [
+          1275,
+          608,
+          581,
+          313
+        ],
+        "ticker": [
+          64,
+          941,
+          1792,
+          91
+        ],
+        "guest": [
+          972,
+          608,
+          279,
+          313
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "detail": [
+          64,
+          847,
+          952,
+          271
+        ],
+        "metric": [
+          64,
+          1138,
+          342,
+          417
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "slot": [
+          674,
+          1138,
+          342,
+          417
+        ],
+        "ticker": [
+          64,
+          1575,
+          952,
+          125
+        ],
+        "guest": [
+          430,
+          1138,
+          220,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#200d30",
+    "#371445",
+    "#f29ace"
+  ],
+  "style": "district",
+  "direction": "ltr",
+  "labels": [
+    "شمال",
+    "جنوب",
+    "وسط"
+  ],
+  "head": [
+    "Sample districts",
+    "دوائر افتراضية"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Results Desk",
+      "النتائج"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "North",
+      "شمال"
+    ],
+    "cue1": [
+      "South",
+      "جنوب"
+    ],
+    "cue2": [
+      "Central",
+      "وسط"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "elections",
+    "title": "Results Desk",
+    "wide": "Map with seats arc at side",
+    "portrait": "Seats above district detail",
+    "tools": "source, reporting percentage",
+    "channels": "yf",
+    "group": "News",
+    "src": "",
+    "crop": [
+      10,
+      36,
+      83,
+      51
+    ],
+    "tone": "#e29bfe",
+    "label": "Votes",
+    "keys": [
+      "North",
+      "South",
+      "Central"
+    ],
+    "values": [
+      "31%",
+      "68%",
+      "94%"
+    ]
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M9 21L25 4L39 18L29 29M14 18L19 24L29 14M15 29H35M4 41V24H11M38 24H44V41H4"
+  },
+  "slate": [
+    "flash",
+    "✓"
+  ],
+  "transition": "bar rise",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "News"
+}

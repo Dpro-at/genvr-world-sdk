@@ -1,0 +1,323 @@
+{
+  "version": 4,
+  "id": "abbey",
+  "names": {
+    "en": "Vesper Abbey",
+    "ar": "دير الغسق"
+  },
+  "group": "Atelier",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        91
+      ],
+      "title": [
+        367,
+        52,
+        1489,
+        91
+      ],
+      "camera": [
+        64,
+        163,
+        430,
+        425
+      ],
+      "screen": [
+        518,
+        163,
+        1338,
+        869
+      ],
+      "slot": [
+        64,
+        608,
+        430,
+        313
+      ],
+      "metric": [
+        64,
+        941,
+        430,
+        91
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        464,
+        113
+      ],
+      "title": [
+        552,
+        120,
+        464,
+        113
+      ],
+      "screen": [
+        64,
+        253,
+        952,
+        647
+      ],
+      "camera": [
+        64,
+        920,
+        464,
+        513
+      ],
+      "slot": [
+        552,
+        920,
+        464,
+        513
+      ],
+      "metric": [
+        64,
+        1453,
+        952,
+        247
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          91
+        ],
+        "title": [
+          367,
+          52,
+          1489,
+          91
+        ],
+        "camera": [
+          518,
+          163,
+          1338,
+          869
+        ],
+        "slot": [
+          64,
+          608,
+          430,
+          313
+        ],
+        "metric": [
+          64,
+          941,
+          430,
+          91
+        ],
+        "guest": [
+          64,
+          163,
+          430,
+          425
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          464,
+          113
+        ],
+        "title": [
+          552,
+          120,
+          464,
+          113
+        ],
+        "camera": [
+          64,
+          253,
+          952,
+          647
+        ],
+        "slot": [
+          552,
+          920,
+          464,
+          513
+        ],
+        "metric": [
+          64,
+          1453,
+          952,
+          247
+        ],
+        "guest": [
+          64,
+          920,
+          464,
+          513
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#100e1a",
+    "#292036",
+    "#e9cb91"
+  ],
+  "style": "arch",
+  "direction": "ltr",
+  "labels": [
+    "جرس",
+    "وردة",
+    "منتصف الليل"
+  ],
+  "head": [
+    "Scene",
+    "المشهد"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Vesper Abbey",
+      "دير الغسق"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Bell toll",
+      "جرس"
+    ],
+    "cue1": [
+      "Rose window",
+      "وردة"
+    ],
+    "cue2": [
+      "Midnight",
+      "منتصف الليل"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "abbey",
+    "title": "Vesper Abbey",
+    "group": "Atelier",
+    "channels": "ywkt",
+    "tone": "#e9cb91",
+    "label": "Scene",
+    "keys": [
+      "Bell toll",
+      "Rose window",
+      "Midnight"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "tools": "Light candles · Bell toll / Rose window / Midnight",
+    "action": "Light candles",
+    "transition": "iris",
+    "src": "",
+    "legacy": false
+  },
+  "imprint": {
+    "finish": "foil",
+    "path": "M6 42V23Q6 13 24 4Q42 13 42 23V42ZM24 15V37M15 24H33M24 15L33 24L24 33L15 24Z"
+  },
+  "slate": [
+    "arena",
+    "✣"
+  ],
+  "transition": "iris",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Calm"
+}

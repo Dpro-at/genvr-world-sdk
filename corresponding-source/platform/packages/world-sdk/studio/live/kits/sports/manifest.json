@@ -1,0 +1,364 @@
+{
+  "version": 4,
+  "id": "sports",
+  "names": {
+    "en": "Sports TV",
+    "ar": "الرياضة"
+  },
+  "group": "News",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        430,
+        105
+      ],
+      "metric": [
+        518,
+        52,
+        884,
+        105
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "screen": [
+        64,
+        177,
+        1338,
+        730
+      ],
+      "camera": [
+        1426,
+        177,
+        430,
+        355
+      ],
+      "slot": [
+        1426,
+        552,
+        430,
+        355
+      ],
+      "list": [
+        64,
+        927,
+        884,
+        105
+      ],
+      "ticker": [
+        972,
+        927,
+        884,
+        105
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        140
+      ],
+      "metric": [
+        308,
+        120,
+        464,
+        140
+      ],
+      "clock": [
+        796,
+        120,
+        220,
+        140
+      ],
+      "screen": [
+        64,
+        280,
+        952,
+        780
+      ],
+      "list": [
+        64,
+        1080,
+        952,
+        140
+      ],
+      "camera": [
+        64,
+        1240,
+        342,
+        460
+      ],
+      "slot": [
+        430,
+        1240,
+        586,
+        460
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          430,
+          105
+        ],
+        "metric": [
+          518,
+          52,
+          884,
+          105
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          1338,
+          730
+        ],
+        "slot": [
+          1426,
+          552,
+          430,
+          355
+        ],
+        "list": [
+          64,
+          927,
+          884,
+          105
+        ],
+        "ticker": [
+          972,
+          927,
+          884,
+          105
+        ],
+        "guest": [
+          1426,
+          177,
+          430,
+          355
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          140
+        ],
+        "metric": [
+          308,
+          120,
+          464,
+          140
+        ],
+        "clock": [
+          796,
+          120,
+          220,
+          140
+        ],
+        "list": [
+          64,
+          1080,
+          952,
+          140
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          780
+        ],
+        "slot": [
+          430,
+          1240,
+          586,
+          460
+        ],
+        "guest": [
+          64,
+          1240,
+          342,
+          460
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#122414",
+    "#142e1b",
+    "#cbff47"
+  ],
+  "style": "pitch",
+  "direction": "ltr",
+  "labels": [
+    "صاحب الأرض",
+    "الضيف",
+    "التمديد"
+  ],
+  "head": [
+    "Match center",
+    "المباراة"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Sports TV",
+      "الرياضة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Home goal",
+      "صاحب الأرض"
+    ],
+    "cue1": [
+      "Away goal",
+      "الضيف"
+    ],
+    "cue2": [
+      "Extra time",
+      "التمديد"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "sports",
+    "title": "Sports TV",
+    "wide": "Wide action with upper score bug",
+    "portrait": "Two team rows above replay",
+    "tools": "score, replay flag",
+    "channels": "yfwt",
+    "group": "News",
+    "src": "",
+    "crop": [
+      5,
+      37,
+      141,
+      48
+    ],
+    "tone": "#cdff40",
+    "label": "Score",
+    "keys": [
+      "Home goal",
+      "Away goal",
+      "Extra time"
+    ],
+    "values": [
+      "1 – 0",
+      "1 – 1",
+      "+3 min"
+    ]
+  },
+  "imprint": {
+    "finish": "stitch",
+    "path": "M24 4A20 20 0 1 1 23.9 4M24 14L34 21L30 32H18L14 21ZM24 14V4M14 21L6 17M34 21L42 17M18 32L13 40M30 32L35 40"
+  },
+  "slate": [
+    "arena",
+    "45′"
+  ],
+  "transition": "sweep",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "News"
+}

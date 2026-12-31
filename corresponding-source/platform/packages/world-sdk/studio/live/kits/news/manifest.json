@@ -1,0 +1,387 @@
+{
+  "version": 4,
+  "id": "news",
+  "names": {
+    "en": "Field Report",
+    "ar": "تقرير مباشر"
+  },
+  "group": "News",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        91
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        91
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        158,
+        163,
+        1150,
+        647
+      ],
+      "camera": [
+        1426,
+        163,
+        430,
+        313
+      ],
+      "slot": [
+        1426,
+        496,
+        430,
+        314
+      ],
+      "headline": [
+        64,
+        830,
+        1792,
+        91
+      ],
+      "ticker": [
+        64,
+        941,
+        1792,
+        91
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        125
+      ],
+      "title": [
+        308,
+        120,
+        464,
+        125
+      ],
+      "clock": [
+        796,
+        120,
+        220,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "second": [
+        64,
+        847,
+        464,
+        271
+      ],
+      "third": [
+        552,
+        847,
+        464,
+        271
+      ],
+      "headline": [
+        64,
+        1138,
+        952,
+        126
+      ],
+      "camera": [
+        64,
+        1284,
+        342,
+        416
+      ],
+      "slot": [
+        430,
+        1284,
+        586,
+        416
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          91
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          91
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "camera": [
+          158,
+          163,
+          1150,
+          647
+        ],
+        "slot": [
+          1426,
+          496,
+          430,
+          314
+        ],
+        "headline": [
+          64,
+          830,
+          1792,
+          91
+        ],
+        "ticker": [
+          64,
+          941,
+          1792,
+          91
+        ],
+        "guest": [
+          1426,
+          163,
+          430,
+          313
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          125
+        ],
+        "title": [
+          308,
+          120,
+          464,
+          125
+        ],
+        "clock": [
+          796,
+          120,
+          220,
+          125
+        ],
+        "second": [
+          64,
+          847,
+          464,
+          271
+        ],
+        "third": [
+          552,
+          847,
+          464,
+          271
+        ],
+        "headline": [
+          64,
+          1138,
+          952,
+          126
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "slot": [
+          430,
+          1284,
+          586,
+          416
+        ],
+        "guest": [
+          64,
+          1284,
+          342,
+          416
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#123881",
+    "#ffffff",
+    "#143b86"
+  ],
+  "style": "bulletin",
+  "direction": "ltr",
+  "labels": [
+    "الميناء",
+    "الشوارع",
+    "الاستوديو"
+  ],
+  "head": [
+    "Field report",
+    "تقرير الميدان"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Field Report",
+      "تقرير مباشر"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Port",
+      "الميناء"
+    ],
+    "cue1": [
+      "Streets",
+      "الشوارع"
+    ],
+    "cue2": [
+      "Studio",
+      "الاستوديو"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "news",
+    "title": "Field Report",
+    "group": "News",
+    "channels": "yf",
+    "legacy": false,
+    "src": "",
+    "crop": [
+      6,
+      33,
+      133,
+      43
+    ],
+    "tone": "#8dbaff",
+    "label": "Report",
+    "keys": [
+      "Port",
+      "Streets",
+      "Studio"
+    ],
+    "values": [
+      "Feed 1",
+      "Feed 2",
+      "Feed 3"
+    ],
+    "tools": "Report · Port / Streets / Studio"
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M5 8H43V34H5ZM13 42H35M24 35V41M12 15H21V25H12ZM27 15H36M27 21H36M27 27H32"
+  },
+  "slate": [
+    "flash",
+    "●"
+  ],
+  "transition": "cut",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "News"
+}

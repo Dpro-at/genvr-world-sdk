@@ -1,0 +1,388 @@
+{
+  "version": 4,
+  "id": "shopping",
+  "names": {
+    "en": "Shop Live",
+    "ar": "تسوّق مباشر"
+  },
+  "group": "Lifestyle",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        105
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        105
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "screen": [
+        64,
+        251,
+        1035,
+        582
+      ],
+      "second": [
+        1123,
+        177,
+        279,
+        730
+      ],
+      "camera": [
+        1426,
+        177,
+        430,
+        355
+      ],
+      "slot": [
+        1426,
+        552,
+        430,
+        480
+      ],
+      "metric": [
+        64,
+        927,
+        581,
+        105
+      ],
+      "headline": [
+        669,
+        927,
+        733,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "second": [
+        64,
+        847,
+        464,
+        417
+      ],
+      "camera": [
+        552,
+        847,
+        464,
+        417
+      ],
+      "metric": [
+        64,
+        1284,
+        464,
+        271
+      ],
+      "slot": [
+        552,
+        1284,
+        464,
+        271
+      ],
+      "headline": [
+        64,
+        1575,
+        952,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          105
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          105
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "second": [
+          1123,
+          177,
+          279,
+          730
+        ],
+        "camera": [
+          64,
+          251,
+          1035,
+          582
+        ],
+        "slot": [
+          1426,
+          552,
+          430,
+          480
+        ],
+        "metric": [
+          64,
+          927,
+          581,
+          105
+        ],
+        "headline": [
+          669,
+          927,
+          733,
+          105
+        ],
+        "guest": [
+          1426,
+          177,
+          430,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "second": [
+          64,
+          847,
+          464,
+          417
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "metric": [
+          64,
+          1284,
+          464,
+          271
+        ],
+        "slot": [
+          552,
+          1284,
+          464,
+          271
+        ],
+        "headline": [
+          64,
+          1575,
+          952,
+          125
+        ],
+        "guest": [
+          552,
+          847,
+          464,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#ffd4ac",
+    "#fff2de",
+    "#8e401f"
+  ],
+  "style": "shop",
+  "direction": "ltr",
+  "labels": [
+    "صغير",
+    "كلاسيكي",
+    "كبير"
+  ],
+  "head": [
+    "Sample offer",
+    "عرض تجريبي"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Shop Live",
+      "تسوّق مباشر"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Mini",
+      "صغير"
+    ],
+    "cue1": [
+      "Classic",
+      "كلاسيكي"
+    ],
+    "cue2": [
+      "Weekend",
+      "كبير"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "shopping",
+    "title": "Shop Live",
+    "wide": "Demo table beside item tray",
+    "portrait": "Single item above price",
+    "tools": "stock, disclosure, price",
+    "channels": "ift",
+    "group": "Lifestyle",
+    "src": "",
+    "crop": [
+      6,
+      38,
+      92,
+      57
+    ],
+    "tone": "#ffb78d",
+    "label": "Catalog",
+    "keys": [
+      "Mini",
+      "Classic",
+      "Weekend"
+    ],
+    "values": [
+      "$79",
+      "$129",
+      "$189"
+    ]
+  },
+  "imprint": {
+    "finish": "print",
+    "path": "M7 16H41L44 42H4ZM16 22V12A8 8 0 0 1 32 12V22M11 28H37"
+  },
+  "slate": [
+    "rail",
+    "✧"
+  ],
+  "transition": "drawer",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Talk"
+}

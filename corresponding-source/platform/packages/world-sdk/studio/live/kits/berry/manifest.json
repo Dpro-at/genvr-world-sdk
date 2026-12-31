@@ -1,0 +1,335 @@
+{
+  "version": 4,
+  "id": "berry",
+  "names": {
+    "en": "Berry Desktop",
+    "ar": "سطح التوت"
+  },
+  "group": "Atelier",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        91
+      ],
+      "live": [
+        1275,
+        52,
+        581,
+        91
+      ],
+      "screen": [
+        64,
+        163,
+        1035,
+        758
+      ],
+      "camera": [
+        1123,
+        163,
+        733,
+        425
+      ],
+      "slot": [
+        1123,
+        608,
+        733,
+        313
+      ],
+      "metric": [
+        64,
+        941,
+        581,
+        91
+      ],
+      "goal": [
+        669,
+        941,
+        1187,
+        91
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        113
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        113
+      ],
+      "camera": [
+        64,
+        253,
+        464,
+        380
+      ],
+      "metric": [
+        552,
+        253,
+        464,
+        380
+      ],
+      "screen": [
+        64,
+        653,
+        952,
+        647
+      ],
+      "slot": [
+        64,
+        1320,
+        952,
+        380
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          91
+        ],
+        "live": [
+          1275,
+          52,
+          581,
+          91
+        ],
+        "camera": [
+          64,
+          163,
+          1035,
+          758
+        ],
+        "slot": [
+          1123,
+          608,
+          733,
+          313
+        ],
+        "metric": [
+          64,
+          941,
+          581,
+          91
+        ],
+        "goal": [
+          669,
+          941,
+          1187,
+          91
+        ],
+        "guest": [
+          1123,
+          163,
+          733,
+          425
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          113
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          113
+        ],
+        "camera": [
+          64,
+          653,
+          952,
+          647
+        ],
+        "metric": [
+          552,
+          253,
+          464,
+          380
+        ],
+        "slot": [
+          64,
+          1320,
+          952,
+          380
+        ],
+        "guest": [
+          64,
+          253,
+          464,
+          380
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#f5b5cb",
+    "#fff3ed",
+    "#ac275c"
+  ],
+  "style": "soft",
+  "direction": "ltr",
+  "labels": [
+    "البريد",
+    "ملاحظات",
+    "قلوب"
+  ],
+  "head": [
+    "Scene",
+    "المشهد"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Berry Desktop",
+      "سطح التوت"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Inbox",
+      "البريد"
+    ],
+    "cue1": [
+      "Notes",
+      "ملاحظات"
+    ],
+    "cue2": [
+      "Hearts",
+      "قلوب"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "berry",
+    "title": "Berry Desktop",
+    "group": "Atelier",
+    "channels": "ywkt",
+    "tone": "#ac275c",
+    "label": "Scene",
+    "keys": [
+      "Inbox",
+      "Notes",
+      "Hearts"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "tools": "Send heart · Inbox / Notes / Hearts",
+    "action": "Send heart",
+    "transition": "window",
+    "src": "",
+    "legacy": false
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M8 17Q24 10 40 17Q42 32 24 43Q6 32 8 17ZM24 14L16 5M24 14L30 4M16 23H17M29 25H30M23 32H24"
+  },
+  "slate": [
+    "window",
+    "♡"
+  ],
+  "transition": "window",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Calm"
+}

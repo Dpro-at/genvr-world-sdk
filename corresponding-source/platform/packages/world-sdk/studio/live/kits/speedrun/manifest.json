@@ -1,0 +1,352 @@
+{
+  "version": 4,
+  "id": "speedrun",
+  "names": {
+    "en": "Split Time",
+    "ar": "ضد الوقت"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        290,
+        105
+      ],
+      "screen": [
+        378,
+        215,
+        1164,
+        655
+      ],
+      "live": [
+        1566,
+        52,
+        290,
+        105
+      ],
+      "list": [
+        64,
+        177,
+        290,
+        730
+      ],
+      "camera": [
+        1566,
+        177,
+        290,
+        355
+      ],
+      "slot": [
+        1566,
+        552,
+        290,
+        480
+      ],
+      "metric": [
+        64,
+        927,
+        290,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "list": [
+        64,
+        847,
+        586,
+        562
+      ],
+      "camera": [
+        674,
+        847,
+        342,
+        417
+      ],
+      "metric": [
+        674,
+        1284,
+        342,
+        125
+      ],
+      "slot": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          290,
+          105
+        ],
+        "live": [
+          1566,
+          52,
+          290,
+          105
+        ],
+        "list": [
+          64,
+          177,
+          290,
+          730
+        ],
+        "camera": [
+          378,
+          215,
+          1164,
+          655
+        ],
+        "slot": [
+          1566,
+          552,
+          290,
+          480
+        ],
+        "metric": [
+          64,
+          927,
+          290,
+          105
+        ],
+        "guest": [
+          1566,
+          177,
+          290,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "list": [
+          64,
+          847,
+          586,
+          562
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "metric": [
+          674,
+          1284,
+          342,
+          125
+        ],
+        "slot": [
+          64,
+          1429,
+          952,
+          271
+        ],
+        "guest": [
+          674,
+          847,
+          342,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#130f19",
+    "#241825",
+    "#caff43"
+  ],
+  "style": "slash",
+  "direction": "ltr",
+  "labels": [
+    "انطلاق",
+    "الجسر",
+    "النهاية"
+  ],
+  "head": [
+    "Personal best",
+    "أفضل زمن"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Split Time",
+      "ضد الوقت"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Start",
+      "انطلاق"
+    ],
+    "cue1": [
+      "Bridge",
+      "الجسر"
+    ],
+    "cue2": [
+      "Finish",
+      "النهاية"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "speedrun",
+    "title": "Split Time",
+    "wide": "Tall split list beside game",
+    "portrait": "Current split only below feed",
+    "tools": "PB, timer, delta",
+    "channels": "ywk",
+    "group": "Gaming",
+    "src": "",
+    "crop": [
+      55,
+      41,
+      86,
+      43
+    ],
+    "tone": "#bcff49",
+    "label": "Split",
+    "keys": [
+      "Start",
+      "Bridge",
+      "Finish"
+    ],
+    "values": [
+      "00:12.41",
+      "01:08.24",
+      "03:24.63"
+    ]
+  },
+  "imprint": {
+    "finish": "neon",
+    "path": "M18 4H30M24 5V11M35 14L40 9M24 12A16 16 0 1 1 23.9 12M24 28L33 19M5 18H14M3 25H11"
+  },
+  "slate": [
+    "rail",
+    "00:01"
+  ],
+  "transition": "split flash-free wipe",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

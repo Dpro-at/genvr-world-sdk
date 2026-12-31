@@ -1,0 +1,352 @@
+{
+  "version": 4,
+  "id": "coffee",
+  "names": {
+    "en": "Coffee Talk",
+    "ar": "قهوة وسوالف"
+  },
+  "group": "Talk",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1338,
+        105
+      ],
+      "live": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "camera": [
+        64,
+        177,
+        1035,
+        605
+      ],
+      "slot": [
+        1123,
+        177,
+        733,
+        605
+      ],
+      "name": [
+        64,
+        802,
+        1035,
+        105
+      ],
+      "list": [
+        1123,
+        802,
+        733,
+        230
+      ],
+      "ticker": [
+        64,
+        927,
+        1035,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "camera": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "name": [
+        64,
+        847,
+        952,
+        126
+      ],
+      "slot": [
+        64,
+        993,
+        952,
+        416
+      ],
+      "list": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1338,
+          105
+        ],
+        "live": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          507.5,
+          605
+        ],
+        "slot": [
+          1123,
+          177,
+          733,
+          605
+        ],
+        "name": [
+          64,
+          802,
+          1035,
+          105
+        ],
+        "list": [
+          1123,
+          802,
+          733,
+          230
+        ],
+        "ticker": [
+          64,
+          927,
+          1035,
+          105
+        ],
+        "guest": [
+          591.5,
+          177,
+          507.5,
+          605
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          271
+        ],
+        "name": [
+          64,
+          847,
+          952,
+          126
+        ],
+        "slot": [
+          64,
+          993,
+          952,
+          416
+        ],
+        "list": [
+          64,
+          1429,
+          952,
+          271
+        ],
+        "guest": [
+          64,
+          556,
+          952,
+          271
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#553020",
+    "#fff1d6",
+    "#814025"
+  ],
+  "style": "brew",
+  "direction": "ltr",
+  "labels": [
+    "فتح",
+    "جواب",
+    "التالي"
+  ],
+  "head": [
+    "Letters",
+    "الرسائل"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Coffee Talk",
+      "قهوة وسوالف"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Open",
+      "فتح"
+    ],
+    "cue1": [
+      "Reply",
+      "جواب"
+    ],
+    "cue2": [
+      "Next",
+      "التالي"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "coffee",
+    "title": "Coffee Talk",
+    "wide": "Host beside pinned letter",
+    "portrait": "Question card under host",
+    "tools": "question, queue",
+    "channels": "yit",
+    "group": "Talk",
+    "src": "",
+    "crop": [
+      7,
+      27,
+      123,
+      67
+    ],
+    "tone": "#ffd297",
+    "label": "Letters",
+    "keys": [
+      "Open",
+      "Reply",
+      "Next"
+    ],
+    "values": [
+      "Amina",
+      "Noah",
+      "Yara"
+    ]
+  },
+  "imprint": {
+    "finish": "print",
+    "path": "M6 17H34V26Q34 38 20 38T6 26ZM34 19Q49 18 42 27L34 30M5 42H39M15 12Q10 9 16 4M23 12Q18 7 24 3"
+  },
+  "slate": [
+    "print",
+    "✉"
+  ],
+  "transition": "steam",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Talk"
+}

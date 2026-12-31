@@ -1,0 +1,352 @@
+{
+  "version": 4,
+  "id": "markets",
+  "names": {
+    "en": "Market Desk",
+    "ar": "الأسواق"
+  },
+  "group": "News",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        581,
+        105
+      ],
+      "live": [
+        669,
+        52,
+        279,
+        105
+      ],
+      "metric": [
+        972,
+        52,
+        884,
+        105
+      ],
+      "screen": [
+        64,
+        177,
+        1338,
+        730
+      ],
+      "camera": [
+        1426,
+        177,
+        430,
+        230
+      ],
+      "slot": [
+        1426,
+        427,
+        430,
+        480
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        464,
+        125
+      ],
+      "live": [
+        552,
+        120,
+        464,
+        125
+      ],
+      "metric": [
+        64,
+        265,
+        952,
+        126
+      ],
+      "screen": [
+        64,
+        411,
+        952,
+        707
+      ],
+      "slot": [
+        64,
+        1138,
+        586,
+        417
+      ],
+      "camera": [
+        674,
+        1138,
+        342,
+        417
+      ],
+      "ticker": [
+        64,
+        1575,
+        952,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          581,
+          105
+        ],
+        "live": [
+          669,
+          52,
+          279,
+          105
+        ],
+        "metric": [
+          972,
+          52,
+          884,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          1338,
+          730
+        ],
+        "slot": [
+          1426,
+          427,
+          430,
+          480
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ],
+        "guest": [
+          1426,
+          177,
+          430,
+          230
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          464,
+          125
+        ],
+        "live": [
+          552,
+          120,
+          464,
+          125
+        ],
+        "metric": [
+          64,
+          265,
+          952,
+          126
+        ],
+        "slot": [
+          64,
+          1138,
+          586,
+          417
+        ],
+        "camera": [
+          64,
+          411,
+          952,
+          707
+        ],
+        "ticker": [
+          64,
+          1575,
+          952,
+          125
+        ],
+        "guest": [
+          674,
+          1138,
+          342,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#031f19",
+    "#0b3427",
+    "#73f4bb"
+  ],
+  "style": "market",
+  "direction": "ltr",
+  "labels": [
+    "افتتاح",
+    "منتصف",
+    "إغلاق"
+  ],
+  "head": [
+    "Sample exchange",
+    "سوق تجريبي"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Market Desk",
+      "الأسواق"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Open",
+      "افتتاح"
+    ],
+    "cue1": [
+      "Midday",
+      "منتصف"
+    ],
+    "cue2": [
+      "Close",
+      "إغلاق"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "markets",
+    "title": "Market Desk",
+    "wide": "Main chart over quote band",
+    "portrait": "One instrument and timestamp",
+    "tools": "delay, source, change",
+    "channels": "yf",
+    "group": "News",
+    "src": "",
+    "crop": [
+      8,
+      46,
+      141,
+      43
+    ],
+    "tone": "#65efb0",
+    "label": "Market",
+    "keys": [
+      "Open",
+      "Midday",
+      "Close"
+    ],
+    "values": [
+      "+1.2%",
+      "−0.5%",
+      "+0.9%"
+    ]
+  },
+  "imprint": {
+    "finish": "neon",
+    "path": "M5 5V42H44M9 29L19 18L28 25L43 8H33M43 8V17M15 32V36M24 28V36M33 25V36"
+  },
+  "slate": [
+    "rail",
+    "↗ %"
+  ],
+  "transition": "tick",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "News"
+}

@@ -1,0 +1,376 @@
+{
+  "version": 4,
+  "id": "weather",
+  "names": {
+    "en": "Weather Studio",
+    "ar": "الطقس"
+  },
+  "group": "News",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1035,
+        91
+      ],
+      "live": [
+        1123,
+        52,
+        279,
+        91
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        158,
+        163,
+        1150,
+        647
+      ],
+      "list": [
+        1426,
+        163,
+        430,
+        425
+      ],
+      "camera": [
+        1426,
+        608,
+        430,
+        202
+      ],
+      "metric": [
+        64,
+        830,
+        1187,
+        202
+      ],
+      "slot": [
+        1275,
+        830,
+        581,
+        202
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "list": [
+        64,
+        847,
+        952,
+        271
+      ],
+      "camera": [
+        64,
+        1138,
+        342,
+        417
+      ],
+      "metric": [
+        430,
+        1138,
+        220,
+        417
+      ],
+      "slot": [
+        674,
+        1138,
+        342,
+        417
+      ],
+      "ticker": [
+        64,
+        1575,
+        952,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1035,
+          91
+        ],
+        "live": [
+          1123,
+          52,
+          279,
+          91
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "list": [
+          1426,
+          163,
+          430,
+          425
+        ],
+        "camera": [
+          158,
+          163,
+          1150,
+          647
+        ],
+        "metric": [
+          64,
+          830,
+          1187,
+          202
+        ],
+        "slot": [
+          1275,
+          830,
+          581,
+          202
+        ],
+        "guest": [
+          1426,
+          608,
+          430,
+          202
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "list": [
+          64,
+          847,
+          952,
+          271
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "metric": [
+          430,
+          1138,
+          220,
+          417
+        ],
+        "slot": [
+          674,
+          1138,
+          342,
+          417
+        ],
+        "ticker": [
+          64,
+          1575,
+          952,
+          125
+        ],
+        "guest": [
+          64,
+          1138,
+          342,
+          417
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#1167a9",
+    "#fff8eb",
+    "#16539c"
+  ],
+  "style": "sky",
+  "direction": "ltr",
+  "labels": [
+    "اليوم",
+    "غداً",
+    "الجمعة"
+  ],
+  "head": [
+    "Forecast",
+    "التوقعات"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Weather Studio",
+      "الطقس"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Today",
+      "اليوم"
+    ],
+    "cue1": [
+      "Tomorrow",
+      "غداً"
+    ],
+    "cue2": [
+      "Friday",
+      "الجمعة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "weather",
+    "title": "Weather Studio",
+    "wide": "Map with city column",
+    "portrait": "Regional crop and forecast row",
+    "tools": "units, time, source",
+    "channels": "yft",
+    "group": "News",
+    "src": "",
+    "crop": [
+      6,
+      39,
+      92,
+      45
+    ],
+    "tone": "#ffe644",
+    "label": "Forecast",
+    "keys": [
+      "Today",
+      "Tomorrow",
+      "Friday"
+    ],
+    "values": [
+      "24° ☼",
+      "18° ☂",
+      "21° ☁"
+    ]
+  },
+  "imprint": {
+    "finish": "foil",
+    "path": "M7 35A8 8 0 0 1 11 20A13 13 0 0 1 37 21A7 7 0 1 1 37 35ZM17 41L14 44M29 41L26 44M11 8L7 4M39 9L43 5"
+  },
+  "slate": [
+    "disc",
+    "☀"
+  ],
+  "transition": "cloud drift",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "News"
+}

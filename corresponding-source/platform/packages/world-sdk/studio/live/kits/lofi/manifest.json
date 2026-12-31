@@ -1,0 +1,340 @@
+{
+  "version": 4,
+  "id": "lofi",
+  "names": {
+    "en": "Lo-Fi Room",
+    "ar": "غرفة هادئة"
+  },
+  "group": "Lifestyle",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        123
+      ],
+      "screen": [
+        367,
+        251,
+        1035,
+        582
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        123
+      ],
+      "metric": [
+        64,
+        195,
+        279,
+        694
+      ],
+      "camera": [
+        1426,
+        195,
+        430,
+        408
+      ],
+      "slot": [
+        1426,
+        623,
+        430,
+        409
+      ],
+      "goal": [
+        64,
+        909,
+        279,
+        123
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        708
+      ],
+      "metric": [
+        64,
+        993,
+        464,
+        416
+      ],
+      "camera": [
+        552,
+        993,
+        464,
+        416
+      ],
+      "slot": [
+        64,
+        1429,
+        952,
+        271
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          123
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          123
+        ],
+        "metric": [
+          64,
+          195,
+          279,
+          694
+        ],
+        "camera": [
+          367,
+          251,
+          1035,
+          582
+        ],
+        "slot": [
+          1426,
+          623,
+          430,
+          409
+        ],
+        "goal": [
+          64,
+          909,
+          279,
+          123
+        ],
+        "guest": [
+          1426,
+          195,
+          430,
+          408
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "metric": [
+          64,
+          993,
+          464,
+          416
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          708
+        ],
+        "slot": [
+          64,
+          1429,
+          952,
+          271
+        ],
+        "guest": [
+          552,
+          993,
+          464,
+          416
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#201936",
+    "#402f5b",
+    "#ffcbb2"
+  ],
+  "style": "dusk",
+  "direction": "ltr",
+  "labels": [
+    "دراسة",
+    "راحة",
+    "متابعة"
+  ],
+  "head": [
+    "Focus",
+    "تركيز"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Lo-Fi Room",
+      "غرفة هادئة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Study",
+      "دراسة"
+    ],
+    "cue1": [
+      "Pause",
+      "راحة"
+    ],
+    "cue2": [
+      "Resume",
+      "متابعة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "lofi",
+    "title": "Lo-Fi Room",
+    "wide": "Wide rain scene with corner clock",
+    "portrait": "Tall window with task note",
+    "tools": "focus time, break",
+    "channels": "yw",
+    "group": "Lifestyle",
+    "src": "",
+    "crop": [
+      8,
+      28,
+      129,
+      54
+    ],
+    "tone": "#e6acff",
+    "label": "Focus",
+    "keys": [
+      "Study",
+      "Pause",
+      "Resume"
+    ],
+    "values": [
+      "25 min",
+      "5 min",
+      "25 min"
+    ]
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M6 30V23A18 18 0 0 1 42 23V30M6 25H15V40H9Q4 40 4 33ZM42 25H33V40H39Q44 40 44 33Z"
+  },
+  "slate": [
+    "window",
+    "♫"
+  ],
+  "transition": "rain",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Calm"
+}

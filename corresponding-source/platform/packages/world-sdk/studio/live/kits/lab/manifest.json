@@ -1,0 +1,376 @@
+{
+  "version": 4,
+  "id": "lab",
+  "names": {
+    "en": "AI Laboratory",
+    "ar": "مختبر الصور"
+  },
+  "group": "Studio",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        91
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        91
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        64,
+        163,
+        1338,
+        752
+      ],
+      "list": [
+        1426,
+        413,
+        430,
+        244
+      ],
+      "camera": [
+        1426,
+        163,
+        430,
+        230
+      ],
+      "metric": [
+        64,
+        935,
+        657,
+        97
+      ],
+      "slot": [
+        1426,
+        677,
+        430,
+        355
+      ],
+      "goal": [
+        745,
+        935,
+        657,
+        97
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        113
+      ],
+      "clock": [
+        674,
+        120,
+        342,
+        113
+      ],
+      "screen": [
+        64,
+        253,
+        952,
+        647
+      ],
+      "metric": [
+        64,
+        920,
+        952,
+        113
+      ],
+      "camera": [
+        64,
+        1053,
+        464,
+        380
+      ],
+      "list": [
+        552,
+        1053,
+        464,
+        380
+      ],
+      "slot": [
+        64,
+        1453,
+        952,
+        247
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          91
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          91
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "list": [
+          1426,
+          413,
+          430,
+          244
+        ],
+        "camera": [
+          64,
+          163,
+          1338,
+          752
+        ],
+        "metric": [
+          64,
+          935,
+          657,
+          97
+        ],
+        "slot": [
+          1426,
+          677,
+          430,
+          355
+        ],
+        "goal": [
+          745,
+          935,
+          657,
+          97
+        ],
+        "guest": [
+          1426,
+          163,
+          430,
+          230
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          113
+        ],
+        "clock": [
+          674,
+          120,
+          342,
+          113
+        ],
+        "metric": [
+          64,
+          920,
+          952,
+          113
+        ],
+        "camera": [
+          64,
+          253,
+          952,
+          647
+        ],
+        "list": [
+          552,
+          1053,
+          464,
+          380
+        ],
+        "slot": [
+          64,
+          1453,
+          952,
+          247
+        ],
+        "guest": [
+          64,
+          1053,
+          464,
+          380
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#c6e8fe",
+    "#f3faff",
+    "#2375af"
+  ],
+  "style": "glass",
+  "direction": "ltr",
+  "labels": [
+    "الأصل",
+    "مقارنة",
+    "النتيجة"
+  ],
+  "head": [
+    "Comparison",
+    "المقارنة"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "AI Laboratory",
+      "مختبر الصور"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Input",
+      "الأصل"
+    ],
+    "cue1": [
+      "Compare",
+      "مقارنة"
+    ],
+    "cue2": [
+      "Result",
+      "النتيجة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "lab",
+    "title": "AI Laboratory",
+    "wide": "Input and result separated by draggable divider",
+    "portrait": "Input summary above result",
+    "tools": "run stage, comparison",
+    "channels": "yw",
+    "group": "Studio",
+    "src": "",
+    "crop": [
+      7,
+      37,
+      108,
+      49
+    ],
+    "tone": "#99dbff",
+    "label": "Compare",
+    "keys": [
+      "Input",
+      "Compare",
+      "Result"
+    ],
+    "values": [
+      "0%",
+      "50%",
+      "100%"
+    ]
+  },
+  "imprint": {
+    "finish": "glass",
+    "path": "M17 5H31M20 6V20L6 39Q5 43 12 43H36Q43 43 42 39L28 20V6M15 27H33M20 36H21M28 32H29"
+  },
+  "slate": [
+    "split",
+    "A / B"
+  ],
+  "transition": "split glide",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Create"
+}

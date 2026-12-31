@@ -1,0 +1,358 @@
+{
+  "version": 4,
+  "id": "nashra",
+  "names": {
+    "en": "News Desk",
+    "ar": "النشرة"
+  },
+  "group": "News",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        91
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        91
+      ],
+      "clock": [
+        1426,
+        52,
+        430,
+        91
+      ],
+      "screen": [
+        64,
+        163,
+        1187,
+        647
+      ],
+      "camera": [
+        1275,
+        163,
+        581,
+        425
+      ],
+      "slot": [
+        1275,
+        608,
+        581,
+        202
+      ],
+      "headline": [
+        64,
+        830,
+        1792,
+        91
+      ],
+      "ticker": [
+        64,
+        941,
+        1792,
+        91
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        125
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        562
+      ],
+      "headline": [
+        64,
+        847,
+        952,
+        126
+      ],
+      "camera": [
+        64,
+        993,
+        464,
+        562
+      ],
+      "slot": [
+        552,
+        993,
+        464,
+        562
+      ],
+      "ticker": [
+        64,
+        1575,
+        952,
+        125
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          91
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          91
+        ],
+        "clock": [
+          1426,
+          52,
+          430,
+          91
+        ],
+        "camera": [
+          64,
+          163,
+          1187,
+          647
+        ],
+        "slot": [
+          1275,
+          608,
+          581,
+          202
+        ],
+        "headline": [
+          64,
+          830,
+          1792,
+          91
+        ],
+        "ticker": [
+          64,
+          941,
+          1792,
+          91
+        ],
+        "guest": [
+          1275,
+          163,
+          581,
+          425
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          125
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          125
+        ],
+        "headline": [
+          64,
+          847,
+          952,
+          126
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          562
+        ],
+        "slot": [
+          552,
+          993,
+          464,
+          562
+        ],
+        "ticker": [
+          64,
+          1575,
+          952,
+          125
+        ],
+        "guest": [
+          64,
+          993,
+          464,
+          562
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#0b2265",
+    "#ffffff",
+    "#0b2265"
+  ],
+  "style": "nashra",
+  "direction": "ltr",
+  "labels": [
+    "موجز",
+    "تقرير",
+    "ملخص"
+  ],
+  "head": [
+    "Chapter",
+    "الفصل"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "News Desk",
+      "النشرة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Brief",
+      "موجز"
+    ],
+    "cue1": [
+      "Report",
+      "تقرير"
+    ],
+    "cue2": [
+      "Recap",
+      "ملخص"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "nashra",
+    "title": "News Desk",
+    "group": "News",
+    "channels": "yf",
+    "legacy": true,
+    "src": "",
+    "tools": "Brief,Report,Recap",
+    "sampleId": "news",
+    "tone": "#0b2265",
+    "keys": [
+      "Brief",
+      "Report",
+      "Recap"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "label": "Chapter"
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M4 12H44V36H4ZM9 18H20V30H9ZM25 18H39M25 25H39M25 31H34"
+  },
+  "slate": [
+    "flash",
+    "✧"
+  ],
+  "transition": "flash",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Arabic"
+}

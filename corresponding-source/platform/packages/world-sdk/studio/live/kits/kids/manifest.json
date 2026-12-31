@@ -1,0 +1,340 @@
+{
+  "version": 4,
+  "id": "kids",
+  "names": {
+    "en": "Learning Garden",
+    "ar": "حديقة التعلّم"
+  },
+  "group": "Learn",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        105
+      ],
+      "title": [
+        367,
+        52,
+        1186,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "screen": [
+        120,
+        177,
+        1076,
+        605
+      ],
+      "camera": [
+        1275,
+        177,
+        581,
+        355
+      ],
+      "slot": [
+        1275,
+        552,
+        581,
+        480
+      ],
+      "detail": [
+        64,
+        802,
+        1187,
+        230
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        140
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        140
+      ],
+      "screen": [
+        64,
+        280,
+        952,
+        620
+      ],
+      "detail": [
+        64,
+        920,
+        952,
+        300
+      ],
+      "camera": [
+        64,
+        1240,
+        342,
+        460
+      ],
+      "slot": [
+        430,
+        1240,
+        586,
+        460
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          105
+        ],
+        "title": [
+          367,
+          52,
+          1186,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "camera": [
+          120,
+          177,
+          1076,
+          605
+        ],
+        "slot": [
+          1275,
+          552,
+          581,
+          480
+        ],
+        "detail": [
+          64,
+          802,
+          1187,
+          230
+        ],
+        "guest": [
+          1275,
+          177,
+          581,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          140
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          140
+        ],
+        "detail": [
+          64,
+          920,
+          952,
+          300
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          620
+        ],
+        "slot": [
+          430,
+          1240,
+          586,
+          460
+        ],
+        "guest": [
+          64,
+          1240,
+          342,
+          460
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#188171",
+    "#fff4ca",
+    "#08568d"
+  ],
+  "style": "play",
+  "direction": "ltr",
+  "labels": [
+    "نجوم",
+    "دوائر",
+    "مثلثات"
+  ],
+  "head": [
+    "How many?",
+    "كم عددها؟"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Learning Garden",
+      "حديقة التعلّم"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Stars",
+      "نجوم"
+    ],
+    "cue1": [
+      "Circles",
+      "دوائر"
+    ],
+    "cue2": [
+      "Triangles",
+      "مثلثات"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "kids",
+    "title": "Learning Garden",
+    "wide": "Large shapes around answer area",
+    "portrait": "One shape over choices",
+    "tools": "quiz, stars",
+    "channels": "yf",
+    "group": "Learn",
+    "src": "",
+    "crop": [
+      9,
+      33,
+      131,
+      56
+    ],
+    "tone": "#ffdf48",
+    "label": "Count",
+    "keys": [
+      "Stars",
+      "Circles",
+      "Triangles"
+    ],
+    "values": [
+      "★ ★ ★",
+      "● ●",
+      "▲ ▲ ▲ ▲"
+    ]
+  },
+  "imprint": {
+    "finish": "foil",
+    "path": "M24 4L30 17L45 19L34 30L36 44L24 37L12 44L14 30L3 19L18 17ZM18 25L22 29L30 21"
+  },
+  "slate": [
+    "tile",
+    "★ ✦ ★"
+  ],
+  "transition": "gentle bounce",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Learn"
+}

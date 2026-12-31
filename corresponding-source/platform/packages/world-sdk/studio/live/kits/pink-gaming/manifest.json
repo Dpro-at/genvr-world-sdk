@@ -1,0 +1,375 @@
+{
+  "version": 4,
+  "id": "pink-gaming",
+  "names": {
+    "en": "Pearl Arcade",
+    "ar": "ألعاب لؤلؤية"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "live": [
+        64,
+        52,
+        279,
+        105
+      ],
+      "title": [
+        367,
+        52,
+        1035,
+        105
+      ],
+      "metric": [
+        1566,
+        52,
+        290,
+        105
+      ],
+      "camera": [
+        64,
+        177,
+        290,
+        605
+      ],
+      "screen": [
+        378,
+        215,
+        1164,
+        655
+      ],
+      "slot": [
+        1566,
+        177,
+        290,
+        730
+      ],
+      "name": [
+        64,
+        802,
+        290,
+        105
+      ],
+      "goal": [
+        64,
+        927,
+        1187,
+        105
+      ],
+      "ticker": [
+        1275,
+        927,
+        581,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        140
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        140
+      ],
+      "screen": [
+        64,
+        280,
+        952,
+        620
+      ],
+      "camera": [
+        64,
+        920,
+        464,
+        460
+      ],
+      "slot": [
+        552,
+        920,
+        464,
+        460
+      ],
+      "metric": [
+        64,
+        1400,
+        464,
+        300
+      ],
+      "goal": [
+        552,
+        1400,
+        464,
+        300
+      ]
+    },
+    "guest": {
+      "wide": {
+        "live": [
+          64,
+          52,
+          279,
+          105
+        ],
+        "title": [
+          367,
+          52,
+          1035,
+          105
+        ],
+        "metric": [
+          1566,
+          52,
+          290,
+          105
+        ],
+        "camera": [
+          378,
+          215,
+          1164,
+          655
+        ],
+        "slot": [
+          1566,
+          177,
+          290,
+          730
+        ],
+        "name": [
+          64,
+          802,
+          290,
+          105
+        ],
+        "goal": [
+          64,
+          927,
+          1187,
+          105
+        ],
+        "ticker": [
+          1275,
+          927,
+          581,
+          105
+        ],
+        "guest": [
+          64,
+          177,
+          290,
+          605
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          140
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          140
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          620
+        ],
+        "slot": [
+          552,
+          920,
+          464,
+          460
+        ],
+        "metric": [
+          64,
+          1400,
+          464,
+          300
+        ],
+        "goal": [
+          552,
+          1400,
+          464,
+          300
+        ],
+        "guest": [
+          64,
+          920,
+          464,
+          460
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#f7d8ed",
+    "#fff0fa",
+    "#8a396d"
+  ],
+  "style": "bow",
+  "direction": "ltr",
+  "labels": [
+    "نقرة",
+    "تتابع",
+    "مكافأة"
+  ],
+  "head": [
+    "Streak",
+    "سلسلة"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Pearl Arcade",
+      "ألعاب لؤلؤية"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Tap",
+      "نقرة"
+    ],
+    "cue1": [
+      "Combo",
+      "تتابع"
+    ],
+    "cue2": [
+      "Bonus",
+      "مكافأة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "pink-gaming",
+    "title": "Pearl Arcade",
+    "group": "Gaming",
+    "channels": "ytw",
+    "legacy": false,
+    "src": "",
+    "crop": [
+      53,
+      14,
+      111,
+      53
+    ],
+    "tone": "#ffabd1",
+    "label": "Hearts",
+    "keys": [
+      "Tap",
+      "Combo",
+      "Bonus"
+    ],
+    "values": [
+      "♥",
+      "♥ ♥",
+      "♥ ♥ ♥"
+    ],
+    "tools": "Hearts · Tap / Combo / Bonus"
+  },
+  "imprint": {
+    "finish": "foil",
+    "path": "M24 20Q1 0 5 24Q6 35 24 24Q42 35 43 24Q47 0 24 20ZM22 25L14 41M26 25L35 41M20 22H28"
+  },
+  "slate": [
+    "marquee",
+    "♡"
+  ],
+  "transition": "bow bounce",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

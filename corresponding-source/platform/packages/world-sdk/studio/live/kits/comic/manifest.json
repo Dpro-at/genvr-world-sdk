@@ -1,0 +1,322 @@
+{
+  "version": 4,
+  "id": "comic",
+  "names": {
+    "en": "Comic Reaction",
+    "ar": "كوميك"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        430,
+        230
+      ],
+      "screen": [
+        518,
+        103,
+        1338,
+        753
+      ],
+      "camera": [
+        64,
+        302,
+        430,
+        355
+      ],
+      "slot": [
+        64,
+        677,
+        430,
+        355
+      ],
+      "metric": [
+        518,
+        927,
+        884,
+        105
+      ],
+      "live": [
+        1426,
+        927,
+        430,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        140
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        140
+      ],
+      "camera": [
+        64,
+        280,
+        342,
+        780
+      ],
+      "screen": [
+        430,
+        280,
+        586,
+        780
+      ],
+      "metric": [
+        64,
+        1080,
+        952,
+        140
+      ],
+      "slot": [
+        64,
+        1240,
+        952,
+        460
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          430,
+          230
+        ],
+        "camera": [
+          518,
+          103,
+          1338,
+          753
+        ],
+        "slot": [
+          64,
+          677,
+          430,
+          355
+        ],
+        "metric": [
+          518,
+          927,
+          884,
+          105
+        ],
+        "live": [
+          1426,
+          927,
+          430,
+          105
+        ],
+        "guest": [
+          64,
+          302,
+          430,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          140
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          140
+        ],
+        "camera": [
+          430,
+          280,
+          586,
+          780
+        ],
+        "metric": [
+          64,
+          1080,
+          952,
+          140
+        ],
+        "slot": [
+          64,
+          1240,
+          952,
+          460
+        ],
+        "guest": [
+          64,
+          280,
+          342,
+          780
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#ffda24",
+    "#fff9ed",
+    "#13112a"
+  ],
+  "style": "comic",
+  "direction": "ltr",
+  "labels": [
+    "دفعة",
+    "تكبير",
+    "صدمة"
+  ],
+  "head": [
+    "Chapter",
+    "الفصل"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Comic Reaction",
+      "كوميك"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Burst",
+      "دفعة"
+    ],
+    "cue1": [
+      "Zoom",
+      "تكبير"
+    ],
+    "cue2": [
+      "Impact",
+      "صدمة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "comic",
+    "title": "Comic Reaction",
+    "group": "Gaming",
+    "channels": "wt",
+    "legacy": true,
+    "src": "",
+    "tools": "Burst,Zoom,Impact",
+    "sampleId": "esports",
+    "tone": "#13112a",
+    "keys": [
+      "Burst",
+      "Zoom",
+      "Impact"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "label": "Chapter"
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M5 6H43V34H26L11 44L14 34H5ZM25 12L22 22M21 27V28"
+  },
+  "slate": [
+    "slash",
+    "✧"
+  ],
+  "transition": "slash",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

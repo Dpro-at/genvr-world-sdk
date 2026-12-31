@@ -1,0 +1,352 @@
+{
+  "version": 4,
+  "id": "fitness",
+  "names": {
+    "en": "Training",
+    "ar": "تمرين"
+  },
+  "group": "Lifestyle",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1338,
+        105
+      ],
+      "live": [
+        1426,
+        52,
+        430,
+        105
+      ],
+      "camera": [
+        64,
+        177,
+        1187,
+        730
+      ],
+      "metric": [
+        1275,
+        177,
+        581,
+        480
+      ],
+      "slot": [
+        1275,
+        677,
+        581,
+        355
+      ],
+      "list": [
+        64,
+        927,
+        1187,
+        105
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        140
+      ],
+      "title": [
+        308,
+        120,
+        464,
+        140
+      ],
+      "clock": [
+        796,
+        120,
+        220,
+        140
+      ],
+      "camera": [
+        64,
+        280,
+        952,
+        780
+      ],
+      "metric": [
+        64,
+        1080,
+        464,
+        300
+      ],
+      "list": [
+        552,
+        1080,
+        464,
+        300
+      ],
+      "slot": [
+        64,
+        1400,
+        952,
+        300
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1338,
+          105
+        ],
+        "live": [
+          1426,
+          52,
+          430,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          583.5,
+          730
+        ],
+        "metric": [
+          1275,
+          177,
+          581,
+          480
+        ],
+        "slot": [
+          1275,
+          677,
+          581,
+          355
+        ],
+        "list": [
+          64,
+          927,
+          1187,
+          105
+        ],
+        "guest": [
+          667.5,
+          177,
+          583.5,
+          730
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          140
+        ],
+        "title": [
+          308,
+          120,
+          464,
+          140
+        ],
+        "clock": [
+          796,
+          120,
+          220,
+          140
+        ],
+        "camera": [
+          64,
+          280,
+          952,
+          380
+        ],
+        "metric": [
+          64,
+          1080,
+          464,
+          300
+        ],
+        "list": [
+          552,
+          1080,
+          464,
+          300
+        ],
+        "slot": [
+          64,
+          1400,
+          952,
+          300
+        ],
+        "guest": [
+          64,
+          680,
+          952,
+          380
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#121714",
+    "#242925",
+    "#d2fc43"
+  ],
+  "style": "sport",
+  "direction": "ltr",
+  "labels": [
+    "إحماء",
+    "تمرين",
+    "راحة"
+  ],
+  "head": [
+    "Intervals",
+    "الجولات"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Training",
+      "تمرين"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Warm up",
+      "إحماء"
+    ],
+    "cue1": [
+      "Work",
+      "تمرين"
+    ],
+    "cue2": [
+      "Rest",
+      "راحة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "fitness",
+    "title": "Training",
+    "wide": "Full body beside interval column",
+    "portrait": "Centered full body with top timer",
+    "tools": "reps, rest",
+    "channels": "yit",
+    "group": "Lifestyle",
+    "src": "",
+    "crop": [
+      18,
+      38,
+      79,
+      41
+    ],
+    "tone": "#d5ff3e",
+    "label": "Interval",
+    "keys": [
+      "Warm up",
+      "Work",
+      "Rest"
+    ],
+    "values": [
+      "10 s",
+      "30 s",
+      "15 s"
+    ]
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M4 18V30M10 11V37M16 16V32M16 24H32M32 16V32M38 11V37M44 18V30"
+  },
+  "slate": [
+    "arena",
+    "+ 1"
+  ],
+  "transition": "ring fill",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Talk"
+}

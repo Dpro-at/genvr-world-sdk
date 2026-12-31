@@ -1,0 +1,352 @@
+{
+  "version": 4,
+  "id": "cyberpunk",
+  "names": {
+    "en": "Night Circuit",
+    "ar": "سباق النيون"
+  },
+  "group": "Gaming",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "metric": [
+        64,
+        52,
+        279,
+        105
+      ],
+      "screen": [
+        367,
+        146,
+        1186,
+        667
+      ],
+      "live": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "list": [
+        64,
+        177,
+        279,
+        730
+      ],
+      "camera": [
+        1577,
+        177,
+        279,
+        355
+      ],
+      "slot": [
+        1577,
+        552,
+        279,
+        355
+      ],
+      "ticker": [
+        64,
+        927,
+        1792,
+        105
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        342,
+        125
+      ],
+      "title": [
+        430,
+        120,
+        586,
+        125
+      ],
+      "screen": [
+        64,
+        265,
+        952,
+        708
+      ],
+      "metric": [
+        64,
+        993,
+        464,
+        271
+      ],
+      "list": [
+        552,
+        993,
+        464,
+        271
+      ],
+      "camera": [
+        64,
+        1284,
+        464,
+        416
+      ],
+      "slot": [
+        552,
+        1284,
+        464,
+        416
+      ]
+    },
+    "guest": {
+      "wide": {
+        "metric": [
+          64,
+          52,
+          279,
+          105
+        ],
+        "live": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "list": [
+          64,
+          177,
+          279,
+          730
+        ],
+        "camera": [
+          367,
+          146,
+          1186,
+          667
+        ],
+        "slot": [
+          1577,
+          552,
+          279,
+          355
+        ],
+        "ticker": [
+          64,
+          927,
+          1792,
+          105
+        ],
+        "guest": [
+          1577,
+          177,
+          279,
+          355
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          342,
+          125
+        ],
+        "title": [
+          430,
+          120,
+          586,
+          125
+        ],
+        "metric": [
+          64,
+          993,
+          464,
+          271
+        ],
+        "list": [
+          552,
+          993,
+          464,
+          271
+        ],
+        "camera": [
+          64,
+          265,
+          952,
+          708
+        ],
+        "slot": [
+          552,
+          1284,
+          464,
+          416
+        ],
+        "guest": [
+          64,
+          1284,
+          464,
+          416
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#100b25",
+    "#21163d",
+    "#45efff"
+  ],
+  "style": "slash",
+  "direction": "ltr",
+  "labels": [
+    "الثاني",
+    "الثالث",
+    "تسارع"
+  ],
+  "head": [
+    "Telemetry",
+    "القياسات"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Night Circuit",
+      "سباق النيون"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Gear 2",
+      "الثاني"
+    ],
+    "cue1": [
+      "Gear 3",
+      "الثالث"
+    ],
+    "cue2": [
+      "Boost",
+      "تسارع"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "cyberpunk",
+    "title": "Night Circuit",
+    "wide": "Panorama with vertical telemetry left",
+    "portrait": "Thin top telemetry",
+    "tools": "ping, streak",
+    "channels": "ywt",
+    "group": "Gaming",
+    "src": "",
+    "crop": [
+      26,
+      30,
+      113,
+      56
+    ],
+    "tone": "#ff42a4",
+    "label": "Speed",
+    "keys": [
+      "Gear 2",
+      "Gear 3",
+      "Boost"
+    ],
+    "values": [
+      "96 km/h",
+      "158 km/h",
+      "246 km/h"
+    ]
+  },
+  "imprint": {
+    "finish": "neon",
+    "path": "M24 4L6 26H21L15 44L42 18H26L34 4ZM5 11H12M33 37H42"
+  },
+  "slate": [
+    "slash",
+    "// 06"
+  ],
+  "transition": "trace",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Gaming"
+}

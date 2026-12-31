@@ -1,0 +1,346 @@
+{
+  "version": 4,
+  "id": "warsha",
+  "names": {
+    "en": "Workshop",
+    "ar": "الورشة"
+  },
+  "group": "Studio",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        91
+      ],
+      "metric": [
+        1275,
+        52,
+        581,
+        91
+      ],
+      "list": [
+        64,
+        941,
+        1338,
+        91
+      ],
+      "screen": [
+        518,
+        166,
+        1338,
+        753
+      ],
+      "camera": [
+        64,
+        608,
+        430,
+        313
+      ],
+      "slot": [
+        64,
+        163,
+        430,
+        425
+      ],
+      "live": [
+        1426,
+        941,
+        430,
+        91
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        220,
+        113
+      ],
+      "title": [
+        308,
+        120,
+        708,
+        113
+      ],
+      "screen": [
+        64,
+        253,
+        952,
+        647
+      ],
+      "list": [
+        64,
+        920,
+        464,
+        380
+      ],
+      "camera": [
+        552,
+        920,
+        464,
+        380
+      ],
+      "metric": [
+        64,
+        1320,
+        952,
+        113
+      ],
+      "slot": [
+        64,
+        1453,
+        952,
+        247
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          91
+        ],
+        "metric": [
+          1275,
+          52,
+          581,
+          91
+        ],
+        "list": [
+          64,
+          941,
+          1338,
+          91
+        ],
+        "camera": [
+          518,
+          166,
+          1338,
+          753
+        ],
+        "slot": [
+          64,
+          163,
+          430,
+          425
+        ],
+        "live": [
+          1426,
+          941,
+          430,
+          91
+        ],
+        "guest": [
+          64,
+          608,
+          430,
+          313
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          220,
+          113
+        ],
+        "title": [
+          308,
+          120,
+          708,
+          113
+        ],
+        "list": [
+          64,
+          920,
+          464,
+          380
+        ],
+        "camera": [
+          64,
+          253,
+          952,
+          647
+        ],
+        "metric": [
+          64,
+          1320,
+          952,
+          113
+        ],
+        "slot": [
+          64,
+          1453,
+          952,
+          247
+        ],
+        "guest": [
+          552,
+          920,
+          464,
+          380
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#e3ecf2",
+    "#f9fcff",
+    "#983100"
+  ],
+  "style": "warsha",
+  "direction": "ltr",
+  "labels": [
+    "خطة",
+    "قياس",
+    "بناء"
+  ],
+  "head": [
+    "Chapter",
+    "الفصل"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Workshop",
+      "الورشة"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Plan",
+      "خطة"
+    ],
+    "cue1": [
+      "Measure",
+      "قياس"
+    ],
+    "cue2": [
+      "Build",
+      "بناء"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "warsha",
+    "title": "Workshop",
+    "group": "Studio",
+    "channels": "yw",
+    "legacy": true,
+    "src": "",
+    "tools": "Plan,Measure,Build",
+    "sampleId": "whiteboard",
+    "tone": "#983100",
+    "keys": [
+      "Plan",
+      "Measure",
+      "Build"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "label": "Chapter"
+  },
+  "imprint": {
+    "finish": "print",
+    "path": "M4 41L41 4V41ZM20 35L35 20V35ZM8 12H19M14 6V18"
+  },
+  "slate": [
+    "window",
+    "✧"
+  ],
+  "transition": "window",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Arabic"
+}

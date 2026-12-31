@@ -1,0 +1,335 @@
+{
+  "version": 4,
+  "id": "tea",
+  "names": {
+    "en": "Chai Window",
+    "ar": "شباك الشاي"
+  },
+  "group": "Atelier",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1035,
+        91
+      ],
+      "live": [
+        1123,
+        52,
+        733,
+        91
+      ],
+      "camera": [
+        64,
+        163,
+        1035,
+        758
+      ],
+      "screen": [
+        1123,
+        163,
+        733,
+        536
+      ],
+      "slot": [
+        1123,
+        719,
+        733,
+        202
+      ],
+      "metric": [
+        64,
+        941,
+        581,
+        91
+      ],
+      "goal": [
+        669,
+        941,
+        1187,
+        91
+      ]
+    },
+    "tall": {
+      "live": [
+        64,
+        120,
+        464,
+        113
+      ],
+      "title": [
+        552,
+        120,
+        464,
+        113
+      ],
+      "camera": [
+        64,
+        253,
+        952,
+        647
+      ],
+      "screen": [
+        64,
+        920,
+        464,
+        380
+      ],
+      "metric": [
+        552,
+        920,
+        464,
+        380
+      ],
+      "slot": [
+        64,
+        1320,
+        952,
+        380
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1035,
+          91
+        ],
+        "live": [
+          1123,
+          52,
+          733,
+          91
+        ],
+        "camera": [
+          64,
+          163,
+          1035,
+          758
+        ],
+        "slot": [
+          1123,
+          719,
+          733,
+          202
+        ],
+        "metric": [
+          64,
+          941,
+          581,
+          91
+        ],
+        "goal": [
+          669,
+          941,
+          1187,
+          91
+        ],
+        "guest": [
+          1123,
+          163,
+          733,
+          536
+        ]
+      },
+      "tall": {
+        "live": [
+          64,
+          120,
+          464,
+          113
+        ],
+        "title": [
+          552,
+          120,
+          464,
+          113
+        ],
+        "camera": [
+          64,
+          253,
+          952,
+          647
+        ],
+        "metric": [
+          552,
+          920,
+          464,
+          380
+        ],
+        "slot": [
+          64,
+          1320,
+          952,
+          380
+        ],
+        "guest": [
+          64,
+          920,
+          464,
+          380
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#331c20",
+    "#61342c",
+    "#ffc785"
+  ],
+  "style": "brew",
+  "direction": "ltr",
+  "labels": [
+    "صباح",
+    "مطر",
+    "غروب"
+  ],
+  "head": [
+    "Scene",
+    "المشهد"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Chai Window",
+      "شباك الشاي"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Morning",
+      "صباح"
+    ],
+    "cue1": [
+      "Rain",
+      "مطر"
+    ],
+    "cue2": [
+      "Sunset",
+      "غروب"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "tea",
+    "title": "Chai Window",
+    "group": "Atelier",
+    "channels": "ywkt",
+    "tone": "#ffc785",
+    "label": "Scene",
+    "keys": [
+      "Morning",
+      "Rain",
+      "Sunset"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "tools": "Pour tea · Morning / Rain / Sunset",
+    "action": "Pour tea",
+    "transition": "window",
+    "src": "",
+    "legacy": false
+  },
+  "imprint": {
+    "finish": "print",
+    "path": "M5 17H32V35H5ZM32 21Q46 20 40 29L32 31M3 41H41M13 11L16 6M22 11L25 6"
+  },
+  "slate": [
+    "split",
+    "♨"
+  ],
+  "transition": "window",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Calm"
+}

@@ -1,0 +1,340 @@
+{
+  "version": 4,
+  "id": "charity",
+  "names": {
+    "en": "Giving Live",
+    "ar": "عطاء"
+  },
+  "group": "Lifestyle",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        1187,
+        105
+      ],
+      "live": [
+        1275,
+        52,
+        278,
+        105
+      ],
+      "clock": [
+        1577,
+        52,
+        279,
+        105
+      ],
+      "screen": [
+        64,
+        177,
+        1338,
+        730
+      ],
+      "camera": [
+        1426,
+        177,
+        430,
+        355
+      ],
+      "slot": [
+        1426,
+        552,
+        430,
+        480
+      ],
+      "goal": [
+        64,
+        927,
+        1338,
+        105
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        158
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        158
+      ],
+      "screen": [
+        64,
+        298,
+        952,
+        691
+      ],
+      "goal": [
+        64,
+        1009,
+        952,
+        158
+      ],
+      "camera": [
+        64,
+        1187,
+        342,
+        513
+      ],
+      "slot": [
+        430,
+        1187,
+        586,
+        513
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          1187,
+          105
+        ],
+        "live": [
+          1275,
+          52,
+          278,
+          105
+        ],
+        "clock": [
+          1577,
+          52,
+          279,
+          105
+        ],
+        "camera": [
+          64,
+          177,
+          1338,
+          730
+        ],
+        "slot": [
+          1426,
+          552,
+          430,
+          480
+        ],
+        "goal": [
+          64,
+          927,
+          1338,
+          105
+        ],
+        "guest": [
+          1426,
+          177,
+          430,
+          355
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          158
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          158
+        ],
+        "goal": [
+          64,
+          1009,
+          952,
+          158
+        ],
+        "camera": [
+          64,
+          298,
+          952,
+          691
+        ],
+        "slot": [
+          430,
+          1187,
+          586,
+          513
+        ],
+        "guest": [
+          64,
+          1187,
+          342,
+          513
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#104537",
+    "#fff8e9",
+    "#0f5e47"
+  ],
+  "style": "garden",
+  "direction": "ltr",
+  "labels": [
+    "بذرة",
+    "ري",
+    "غرس"
+  ],
+  "head": [
+    "Demo pledges",
+    "تعهدات تجريبية"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Giving Live",
+      "عطاء"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Seed",
+      "بذرة"
+    ],
+    "cue1": [
+      "Water",
+      "ري"
+    ],
+    "cue2": [
+      "Plant",
+      "غرس"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "charity",
+    "title": "Giving Live",
+    "wide": "Event feed above goal meter",
+    "portrait": "Goal over supporter messages",
+    "tools": "verified total, goal",
+    "channels": "yfw",
+    "group": "Lifestyle",
+    "src": "",
+    "crop": [
+      7,
+      34,
+      119,
+      44
+    ],
+    "tone": "#91eec2",
+    "label": "Plant",
+    "keys": [
+      "Seed",
+      "Water",
+      "Plant"
+    ],
+    "values": [
+      "25 trees",
+      "50 trees",
+      "75 trees"
+    ]
+  },
+  "imprint": {
+    "finish": "stitch",
+    "path": "M24 38L6 21C-1 6 18 2 24 14C30 2 49 6 42 21ZM8 36Q24 50 40 36"
+  },
+  "slate": [
+    "disc",
+    "♡"
+  ],
+  "transition": "meter rise",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Talk"
+}

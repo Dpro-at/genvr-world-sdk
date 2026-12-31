@@ -1,0 +1,323 @@
+{
+  "version": 4,
+  "id": "brut",
+  "names": {
+    "en": "Offset 02",
+    "ar": "أوفست ٠٢"
+  },
+  "group": "Atelier",
+  "cover": "wide.webp",
+  "layouts": {
+    "wide": {
+      "title": [
+        64,
+        52,
+        430,
+        202
+      ],
+      "screen": [
+        518,
+        52,
+        1338,
+        758
+      ],
+      "live": [
+        64,
+        274,
+        430,
+        91
+      ],
+      "camera": [
+        64,
+        385,
+        430,
+        425
+      ],
+      "metric": [
+        64,
+        830,
+        430,
+        202
+      ],
+      "slot": [
+        518,
+        830,
+        1338,
+        202
+      ]
+    },
+    "tall": {
+      "title": [
+        64,
+        120,
+        586,
+        113
+      ],
+      "live": [
+        674,
+        120,
+        342,
+        113
+      ],
+      "metric": [
+        64,
+        253,
+        952,
+        247
+      ],
+      "screen": [
+        64,
+        520,
+        952,
+        647
+      ],
+      "slot": [
+        64,
+        1187,
+        586,
+        513
+      ],
+      "camera": [
+        674,
+        1187,
+        342,
+        513
+      ]
+    },
+    "guest": {
+      "wide": {
+        "title": [
+          64,
+          52,
+          430,
+          202
+        ],
+        "live": [
+          64,
+          274,
+          430,
+          91
+        ],
+        "camera": [
+          518,
+          52,
+          1338,
+          758
+        ],
+        "metric": [
+          64,
+          830,
+          430,
+          202
+        ],
+        "slot": [
+          518,
+          830,
+          1338,
+          202
+        ],
+        "guest": [
+          64,
+          385,
+          430,
+          425
+        ]
+      },
+      "tall": {
+        "title": [
+          64,
+          120,
+          586,
+          113
+        ],
+        "live": [
+          674,
+          120,
+          342,
+          113
+        ],
+        "metric": [
+          64,
+          253,
+          952,
+          247
+        ],
+        "slot": [
+          64,
+          1187,
+          586,
+          513
+        ],
+        "camera": [
+          64,
+          520,
+          952,
+          647
+        ],
+        "guest": [
+          674,
+          1187,
+          342,
+          513
+        ]
+      }
+    }
+  },
+  "colors": [
+    "#111211",
+    "#e2fa42",
+    "#991545"
+  ],
+  "style": "press",
+  "direction": "ltr",
+  "labels": [
+    "قص",
+    "لصق",
+    "طباعة"
+  ],
+  "head": [
+    "Scene",
+    "المشهد"
+  ],
+  "scenes": [
+    "Live",
+    "Host",
+    "Guest",
+    "Game",
+    "Starting",
+    "Break",
+    "Privacy",
+    "Ending"
+  ],
+  "events": {
+    "question": "Question",
+    "poll": "Vote A",
+    "follow": "Follow",
+    "subscribe": "Subscribe",
+    "tip": "Tip",
+    "goal": "Goal +10"
+  },
+  "texts": {
+    "title": [
+      "Offset 02",
+      "أوفست ٠٢"
+    ],
+    "live": [
+      "LIVE",
+      "مباشر"
+    ],
+    "chat": [
+      "Live chat",
+      "الدردشة"
+    ],
+    "goal": [
+      "Goal",
+      "الهدف"
+    ],
+    "Starting": [
+      "Starting soon",
+      "نبدأ بعد قليل"
+    ],
+    "Break": [
+      "Be right back",
+      "استراحة قصيرة"
+    ],
+    "Privacy": [
+      "Off camera",
+      "الخصوصية"
+    ],
+    "Ending": [
+      "Thank you",
+      "شكراً لكم"
+    ],
+    "Follow": [
+      "New follower",
+      "متابع جديد"
+    ],
+    "Subscribe": [
+      "New subscriber",
+      "اشتراك جديد"
+    ],
+    "Tip": [
+      "Tip · $5",
+      "دعم · ٥ دولار"
+    ],
+    "Question": [
+      "What comes next?",
+      "شنو الخطوة الجاية؟"
+    ],
+    "host": [
+      "Mohamed",
+      "محمد"
+    ],
+    "guest": [
+      "Sara",
+      "سارة"
+    ],
+    "cue0": [
+      "Cut",
+      "قص"
+    ],
+    "cue1": [
+      "Paste",
+      "لصق"
+    ],
+    "cue2": [
+      "Print",
+      "طباعة"
+    ],
+    "pollTitle": [
+      "Your pick?",
+      "شنو تختار؟"
+    ],
+    "BreakNote": [
+      "Back in five minutes",
+      "أرجع بعد خمس دقائق"
+    ],
+    "PrivacyNote": [
+      "Thanks for waiting",
+      "شكراً لانتظاركم"
+    ],
+    "EndingNote": [
+      "See you next time",
+      "نلتقي بالبث القادم"
+    ]
+  },
+  "kit": {
+    "id": "brut",
+    "title": "Offset 02",
+    "group": "Atelier",
+    "channels": "ywkt",
+    "tone": "#991545",
+    "label": "Scene",
+    "keys": [
+      "Cut",
+      "Paste",
+      "Print"
+    ],
+    "values": [
+      "01",
+      "02",
+      "03"
+    ],
+    "tools": "Invert poster · Cut / Paste / Print",
+    "action": "Invert poster",
+    "transition": "slash",
+    "src": "",
+    "legacy": false
+  },
+  "imprint": {
+    "finish": "ribbon",
+    "path": "M6 5H42V43H6ZM6 26L42 11M6 37L42 22M14 10V16M20 10V13"
+  },
+  "slate": [
+    "flash",
+    "//"
+  ],
+  "transition": "slash",
+  "set": {
+    "wide": "wide.webp",
+    "tall": "tall.webp"
+  },
+  "collection": "Create"
+}
