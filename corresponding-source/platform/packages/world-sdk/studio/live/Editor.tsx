@@ -455,7 +455,7 @@ export function Editor({
           >
             Clear clips
           </button>
-          <button disabled>Devices · Later</button>
+          {!hosted&&<button disabled>Devices · Later</button>}
           {!hosted&&<button disabled>OBS · Later</button>}
         </>
       )}
