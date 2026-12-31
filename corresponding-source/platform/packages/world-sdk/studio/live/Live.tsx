@@ -57,6 +57,8 @@ type Saved = { id: string; name: string; kit: string; design: Design };
 
 type Props = {
   direct?: string | undefined;
+  /** A new Live starts from this look. */
+  look?: string | undefined;
   home?: (() => void) | undefined;
   integration?:
     | {
@@ -76,7 +78,7 @@ type Props = {
   lab: () => void;
   leave: (target: 'games' | 'films') => void;
 };
-export function Live({ direct, home, integration, beforeClose, embedded, host, bridge, leave, importProject, lab }: Props) {
+export function Live({ direct, look, home, integration, beforeClose, embedded, host, bridge, leave, importProject, lab }: Props) {
   const ui=integration?.locale||'en';
   const [platforms, updatePlatforms] = useState<Names>({});
   const manual = useRef(false);
@@ -182,6 +184,13 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
     if (!catalog.length || !direct) return;
     void openRecord(direct).catch(() => setMissing(true));
   }, [direct, catalog]);
+  const [asked, answered] = useState(look);
+  useEffect(() => {
+    if (!catalog.length || !asked) return;
+    const card = catalog.find((c) => c.id === asked);
+    if (card) setSelected(card);
+    answered(undefined);
+  }, [asked, catalog]);
   useEffect(() => {
     if (selected)
       integration?.change({
@@ -380,7 +389,7 @@ export function Live({ direct, home, integration, beforeClose, embedded, host, b
     choices[choices.indexOf(target) + (e.key === 'ArrowDown' ? columns : -columns)]?.focus();
   }
   if (!selected && beforeClose) beforeClose.current = async () => true;
-  if (direct && !selected)
+  if ((direct || asked) && !selected)
     return (
       <div className="liveDesk">
         <div className="ld-center">

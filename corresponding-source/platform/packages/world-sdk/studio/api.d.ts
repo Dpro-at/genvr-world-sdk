@@ -10,7 +10,8 @@ import type { StudioProject } from './types/studio-project.js';
 import type { GenvrManifest } from './types/vendor/contracts/index.js';
 export interface StudioCatalogItem { manifest: GenvrManifest; picture: string | null; caption: string | null; tags: string[]; }
 export interface StudioOptions {
-  openLive?:boolean|{id:string};
+  /** `{id}` opens a saved Live, `{kit}` starts a new one from that look; an unknown look shows them all. */
+  openLive?:boolean|{id:string}|{kit:string};
   liveHost?:{
    locale?: "ar"|"en";
    askLook?:(v:{id:string;name:string;kit:string;world:string;ink:string})=>void;
