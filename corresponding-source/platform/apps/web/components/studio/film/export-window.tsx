@@ -67,7 +67,9 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
   const scopeReady = scope === 'clip' ? !!shot : scope === 'range' ? !!marked : wanted ? wanted.length > 0 : studio.length > 0;
 
   const languages = status.length ? chosen.filter((l) => status.some((s) => s.lang === l)) : [];
-  const spoken: Array<string | null> = status.length ? languages : [null];
+  /** No words and no voice in any language yet (a silent film from pictures): one file, the film as it plays now. */
+  const wordless = !status.some((s) => usable(s.lang));
+  const spoken: Array<string | null> = wordless ? [null] : languages;
   // One file per size (board G11); a film made as stories gives numbered files, one per part.
   const allSizes = outputSizes(project), [leftOut, setLeftOut] = useState<string[]>([]);
   const sizeKey = (s: { shape: string | null }) => s.shape ?? 'own';
@@ -191,6 +193,7 @@ export function ExportWindow({ filming, scope: initialScope, close }: { filming:
               <Dot state={!can ? 'off' : ready ? 'ok' : 'missing'} title={text} />
             </div>; })
             : <p className="text-xs text-ink/60">No languages set in Film settings: one file with the film as it plays now.</p>}
+          {status.length && wordless ? <p className="mt-1 text-xs text-ink/60">No words or voice in this film yet: one file with the film as it plays now.</p> : null}
         </section>
 
         <section aria-label="Captions" className="border-b border-ink/10 px-4 py-3">
