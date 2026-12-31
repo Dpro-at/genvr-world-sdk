@@ -1,4 +1,4 @@
-# 3D World SDK 0.3.0-preview.30
+# 3D World SDK 0.3.0-preview.31
 
 Account-link support in this version requires the matching Genvr host routes and database migration 0041.
 The host implementation is prepared for review; production account linking is not active until that rollout is verified.
@@ -7,7 +7,7 @@ Account activation is not part of this release. Local authoring works independen
 Standalone authoring with the same Genvr world contracts, command engine, Core Library and assistant tools.
 No Dpro dependency; Dpro (https://agent.dpro.at) is one host that uses this package. JavaScript is bundled; declaration dependencies are ordinary npm
 packages, not private workspace packages. Install with `npm install 3d-world-sdk@preview` (Node 24+), or download the standalone `.tgz` from the GitHub SDK prerelease
-and run `npm install /path/to/3d-world-sdk-0.3.0-preview.30.tgz`. Run `npx genvr-studio` to open
+and run `npm install /path/to/3d-world-sdk-0.3.0-preview.31.tgz`. Run `npx genvr-studio` to open
 the included Studio at http://127.0.0.1:3029. Bundled Genvr source retains AGPL-3.0-only;
 the included asset credits describe their separate licenses. This preview uses the shared engine and
 authoring tools and existing website Studio components. `genvr-world-demo` remains the legacy simplified
@@ -19,13 +19,21 @@ Open **Pick a style → Live** or append `#live` to the Studio URL. Browse 65 ki
 
 Embedded hosts can mount with `openLive: true` and provide an asynchronous `liveStorage` adapter with `list`, `read`, `write` and `remove` (see the Studio declarations). Scope records to the current user, keyed by UUID, independent of temporary page addresses. Saving is disabled when a host supplies `onHome` without storage.
 
-Connected local tools can list kits, open a kit, change text and scenes, and preview events. See [the Live skill](skills/genvr-live-maker/SKILL.md). The assistant panel shows activity only. This preview has no assistant chat input, device capture, stream connection, OBS export or custom kit creation.
+Connected local tools can list kits, open a kit, change text and scenes, and preview events. See [the Live skill](skills/genvr-live-maker/SKILL.md). The assistant panel shows activity only. On its own, GenVR has no device capture and no stream connection: a host app and a streaming program provide them.
 
 ## Films with several worlds
 
 A film or series can be made in a 3D world or from pictures. `createWork(input, sources?)` takes `world: { style, sizeTier }` for a new, empty world, or `worlds: [projectId, …]` with those projects as `sources` for copies of the owner's own worlds. In Filming the open world's name is at the top; its menu opens another world, makes a new one or copies in more. Every scene can name its world. Agents use the live tool `film_worlds`. A host's `storage.list()` may give `kind` and `style` for each project, so the Studio can show them. Projects without these fields open as before.
 
-## What's new in 0.3.0-preview.30
+## What's new in 0.3.0-preview.31
+
+- **Live inside a host.** A host app can open Live with its own toolbar, keep the looks people save, and show a look as a clean page for a streaming program such as OBS. A chosen avatar, world, picture or clip shows on air, and the editor says when viewers still see an older look.
+- **Make your own look.** Start a game look, switch looks in an open Live with undo, and keep long titles, platform strips and labels readable in wide and tall layouts. Every choice has an icon.
+- **Agents run the same steps.** `studio_action` has Live operations to list, create, check and change looks. In a host that connects a streaming program, `skills/genvr-live-maker` also covers screens, cameras, microphones and the check before going live.
+- **Live wallpaper view (preview).** A host can show an ordinary world as a quiet view that rests and changes with day and night. Girru uses it on the Mac.
+- **Known limits.** GenVR itself still does not stream: the host and the streaming program do. The Live editor is in English, with text of the looks in English and Arabic. Film Studio effect layers and transitions are upside down in browsers without WebGPU, as in 0.3.0-preview.30.
+
+## What was new in 0.3.0-preview.30
 
 - **Live kits.** Pick a style has a third choice, Live: 65 ready stream looks with moving previews, wide (16:9) and tall (9:16), in English and Arabic. Change texts, pictures, scenes and sample events, use a GenVR avatar picture or a clip from your computer, and find your kits again under Saved kits.
 - **Agents work on kits too.** With a connected local Studio, `studio_action` can list and open kits, change text and scenes and preview events. `skills/genvr-live-maker` explains how.
