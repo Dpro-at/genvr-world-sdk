@@ -72,3 +72,17 @@
 .ld-open{display:flex;align-items:center;gap:4px;visibility:hidden;padding:4px 7px;font-size:12px;border-radius:7px}
 .ld-card:is(:hover,:focus-visible) .ld-open{visibility:visible}
 @media(max-width:850px){.liveDesk aside h3{display:none}}
+.ld-tile{min-width:0;position:relative}
+.ld-tile .ld-card{width:100%}
+.ld-tile .ld-caption{padding:10px 40px 10px 12px;min-height:48px}
+.ld-tile .ld-mark{position:absolute;bottom:6px;right:4px;padding:10px}
+.ld-tile .ld-open{display:none}
+.ld-tile .ld-card:is(:hover,:focus-visible) .ld-open{display:flex}
+.ld-dialog{margin:auto;min-width:280px;padding:20px;border:1px solid var(--ld-line);border-radius:16px;background:var(--surface,#fff);color:inherit;box-shadow:0 12px 40px #0002}
+.ld-dialog::backdrop{background:#12131c40}
+.ld-dialog :is(button,b,label){margin:6px 0}
+.ld-dialog button:first-child{margin-left:auto}
+.ld-dialog input{border-bottom:1px solid var(--ld-line)}
+.liveDesk .ld-right h3{font-size:21px;letter-spacing:-.4px;color:inherit;text-transform:none;margin:6px 0}
+.ld-note{color:var(--ink,#161619);background:var(--surface,#fff);padding:10px 14px;border:1px solid var(--ld-line);border-radius:8px;font-weight:600;overflow-wrap:anywhere}
+.ld-right input[type=range]{width:60%}

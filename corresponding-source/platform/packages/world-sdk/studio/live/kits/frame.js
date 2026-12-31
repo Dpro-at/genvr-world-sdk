@@ -1136,12 +1136,17 @@ function demo(b){
  else{const name={Follow:'♥ '+copy.raw('Follow'),Subscribe:'★ '+copy.raw('Subscribe'),Tip:'◆ '+copy.raw('Tip')}[k];if(queue.length<4&&!queue.includes(name)&&alert!==name)queue.push(name);if(!alert)pop();return}
  updateSlots()
  }
+ window.clearSource=i=>{
+ if(videos[i]){videos[i].pause();videos[i].removeAttribute('src');videos[i].load();delete videos[i]}
+ if(feedUrls[i]){URL.revokeObjectURL(feedUrls[i]);delete feedUrls[i]}
+ redraw()
+ }
  function clearMedia(){Object.values(videos).forEach(v=>{v.pause();v.removeAttribute('src');v.load()});Object.values(feedUrls).forEach(url=>URL.revokeObjectURL(url));videos={};feedUrls={}}
  for(let i=0;i<3;i++)$('#clip'+i).onchange=e=>{
  const file=e.target.files[0];if(!file)return
  videos[i]?.pause();if(feedUrls[i])URL.revokeObjectURL(feedUrls[i]);feedUrls[i]=URL.createObjectURL(file)
  let v=videos[i]=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.src=feedUrls[i]
- v.onerror=()=>{if(v===videos[i])$('.hint').textContent='Unsupported clip. Choose another local video.'}
+ v.onerror=()=>{if(v===videos[i]){notify('badVideo');window.clearSource(i)}}
  sample='Motion';paused=false;camera=true;auto=false;e.target.value=''
  if(i===2)change('Guest');else if(i===0&&!['screen','game','field'].some(n=>a[tall?'tall':'wide'][n]))change('Game');else change('Live')
  }
@@ -1355,6 +1360,7 @@ addEventListener('message',e=>{
  if(!active65)return
  if(m.type==='reference'&&typeof m.src==='string'&&m.src.startsWith('data:image/')){active65.kit.src=m.src;$('.paperRef img').src=m.src}
  const cmd=k=>Array.from(document.querySelectorAll('[data-cmd]')).find(el=>el.dataset.cmd===k)?.click()
+ if(m.type==='clearSource'&&[0,1,2].includes(m.slot))window.clearSource(m.slot)
  if(m.type==='highlight')window.highlight(m.value)
  if(m.type==='design')window.configure(m.value)
  if(m.type==='cmd'&&typeof m.value==='string')cmd(m.value)

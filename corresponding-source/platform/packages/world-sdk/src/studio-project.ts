@@ -1,3 +1,4 @@
+import {studioTransactions} from './studio-db.js';
 import { FILM_LOOKS } from '@genvr/film';
 import { z } from 'zod';
 import { AVAILABLE_WORLD_STYLES, FILM_WORLD_LIMIT, FilmStart, type SizeTier, WorkKind, GameMadeMoves, LabProjectData, PlaySettings, WorldDocument, WorldPackage, SIZE_TIERS, WORLD_GENERATOR, supportsWorldStarter, defaultPlaySettings, type Style, type WorldSeed } from '@genvr/contracts';
@@ -233,17 +234,7 @@ export interface StudioStorage { list(): Promise<Array<{ id: string; title: stri
 
 /** One transaction per project; a failed save leaves the previous complete record intact. */
 export function browserStudioStorage(): StudioStorage {
-  const transact = async <T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('genvr-local-studio', 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('projects', { keyPath: 'id' });
-      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
-    });
-    try { return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction('projects', mode), request = action(tx.objectStore('projects'));
-      tx.oncomplete = () => resolve(request.result); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error ?? new Error('Save cancelled.'));
-    }); } finally { db.close(); }
-  };
+  const transact=studioTransactions('genvr-local-studio');
   return {
     list: async () => (await transact('readonly', store => store.getAll())).map((p: StudioProject) => ({ id: p.id, title: p.title, style: p.world.style.base, ...(p.kind ? { kind: p.kind } : {}), ...(p.lab ? { lab: true, labWork: p.lab.runs.length + p.lab.versions.length + p.lab.motions.length } : {}) })),
     read: async id => readStudioProject(await transact('readonly', store => store.get(id))),
