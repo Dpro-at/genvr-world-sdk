@@ -100,3 +100,21 @@ test('source, platform and OBS operations reject arbitrary inputs', () => {
   ])
     expect(LiveRequest.safeParse({ operation }).success).toBe(false);
 });
+
+import { LiveOperation } from '../src/live-actions.js';
+test('each Live control has a documented operation or a human-only reason', () => {
+  // Entries follow JSX handler order. Files and unsaved recovery require a person.
+  const table = {
+    Editor: 'style style source source file file source style style text text style style style style text event chat chat navigation undo undo view recovery recovery scene platforms navigation event style style style recovery recovery film film scene navigation navigation source scene scene style style',
+    Live: 'navigation navigation file navigation navigation navigation navigation navigation style list list list list list style recovery list open manage manage navigation manage manage navigation manage manage manage manage',
+    Platforms: 'platforms platforms',
+  };
+  const doc = readFileSync(new URL('../skills/genvr-live-maker/SKILL.md',import.meta.url),'utf8');
+  const kinds = LiveOperation.options.map(x=>x.shape.kind.value);
+  for(const [page,list] of Object.entries(table)){
+    const controls=file('../'+page+'.tsx').toString().match(/on(?:Click|Change|Submit)=/g)||[];
+    expect(list.split(' '),page).toHaveLength(controls.length);
+    for(const action of list.split(' '))if(!['navigation','recovery','file'].includes(action))expect(kinds).toContain('live_'+action);
+  }
+  for(const kind of kinds)expect(doc).toContain(kind);
+});

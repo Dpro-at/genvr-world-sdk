@@ -493,7 +493,10 @@ export function Editor({
   useEffect(() => {
     if (!manifest || error) return;
     run.current = async (op) => {
-      if (op.kind === 'live_source') {
+      if (op.kind === 'live_chat') {
+        if (!channel.current) throw Error('Wait for the local preview.');
+        channel.current({type:'chat',value:op.text});
+      } else if (op.kind === 'live_source') {
         const target = op.slot;
         if (op.picture === 'sample') edit({ [target]: '', sources: { ...design.sources, [target]: '' } });
         else {

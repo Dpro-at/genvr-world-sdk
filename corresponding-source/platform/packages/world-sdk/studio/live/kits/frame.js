@@ -1389,7 +1389,7 @@ addEventListener('message',e=>{
  if(m.type==='design')window.configure(m.value)
  if(m.type==='cmd'&&typeof m.value==='string')cmd(m.value)
  if(m.type==='chat'){
- const form=$('aside form');form.querySelector('input').value=String(m.value).slice(0,70);form.requestSubmit()
+ const form=$('aside form');form.querySelector('input').value=String(m.value).slice(0,70);form.dispatchEvent(new Event('submit',{cancelable:true}))
  }
  if(m.type==='option'&&['divider','hostTime'].includes(m.key)){const field=$('#'+m.key);if(field){field.value=m.value;field.dispatchEvent(new Event('input'))}}
  if(m.type==='scene'&&active65.scenes.includes(m.value))cmd(m.value)
@@ -1412,8 +1412,25 @@ async function inspectStage({request,picture}){
  try{
  const badge=stage.querySelector('[data-part=platforms]')
  if(badge)result.stripSize=parseFloat(getComputedStyle(badge).fontSize)
+ // Only score text with a known opaque backing. Artwork needs visual review.
+ const luminance=rgb=>rgb.slice(0,3).reduce((sum,v,i)=>{
+  const c=v/255
+  return sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+ },0)
+ const rgb=value=>value.match(/[0-9.]+/g)?.map(Number)||[]
+ const labels=[]
  for(const n of parts){
   if(!n.offsetWidth)continue
+  if(n.innerText?.trim()){
+   const css=getComputedStyle(n),fg=rgb(css.color),bg=rgb(css.backgroundColor)
+   if(fg.length===3&&bg.length===3&&css.backgroundImage==='none'){
+    const a=luminance(fg),b=luminance(bg)
+    if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<(parseFloat(css.fontSize)>=24?3:4.5))issues.push('Low contrast '+n.dataset.part)
+   }else (result.visualReview??=[]).push(n.dataset.part)
+   const r=n.getBoundingClientRect()
+   for(const [prev,q] of labels)if(!prev.contains(n)&&!n.contains(prev)&&Math.min(r.right,q.right)-Math.max(r.left,q.left)>2&&Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top)>2)issues.push('Check overlap '+prev.dataset.part+' / '+n.dataset.part)
+   labels.push([n,r])
+  }
   if(n.scrollWidth>n.clientWidth+3||n.scrollHeight>n.clientHeight+3)issues.push('Overflow '+n.dataset.part)
   if(badge&&n!==badge&&n.offsetLeft<badge.offsetLeft+badge.offsetWidth&&badge.offsetLeft<n.offsetLeft+n.offsetWidth&&n.offsetTop<badge.offsetTop+badge.offsetHeight&&badge.offsetTop<n.offsetTop+n.offsetHeight)issues.push('Strip overlap '+n.dataset.part)
  }

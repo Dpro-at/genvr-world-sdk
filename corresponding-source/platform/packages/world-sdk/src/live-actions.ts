@@ -38,6 +38,7 @@ export const LiveOperation = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('live_platforms'), platforms: platformNames }),
   z.strictObject({ kind: z.literal('live_undo'), redo: z.boolean().optional() }),
   z.strictObject({ kind: z.literal('live_film'), action: z.enum(['pause', 'resume', 'replay']) }),
+  z.strictObject({ kind: z.literal('live_chat'), text: z.string().trim().min(1).max(70) }),
   z.strictObject({ kind: z.literal('live_check') }),
   z.strictObject({ kind: z.literal('live_view') }),
   z.strictObject({ kind: z.literal('live_obs'), action: z.enum(['status', 'ask_apply', 'ask_remove', 'cover']) }),
@@ -49,7 +50,7 @@ export const LiveOperation = z.discriminatedUnion('kind', [
       alignment: z.enum(['start', 'center', 'end']).optional(),
       ink: z
         .string()
-        .regex(/^#[0-9a-f]{6}$/i)
+        .regex(/^#[0-9a-f]{6}$/i).or(z.literal(''))
         .optional(),
       typeSize: z.number().min(0).max(60).optional(),
       hideCamera: z.boolean().optional(),
