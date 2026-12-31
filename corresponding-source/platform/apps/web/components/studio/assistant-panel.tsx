@@ -215,6 +215,7 @@ export function hostFor(runtime: GenvrRuntime, placeId: string): AssistantHost {
     sideMoves: () => runtime.sideMoves,
     // Places made of blocks (P2-26): the assistant builds with blocks there.
     blockGround: () => runtime.blockGround,
+    roofedFloors: () => runtime.roofedFloors(),
     // Search by meaning over approved items (P4-03); null lets the assistant match words.
     searchCatalog: async (query, signal) => {
       const { data } = await api.GET('/v1/catalog/search', {

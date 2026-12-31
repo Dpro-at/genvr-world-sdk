@@ -22,6 +22,19 @@ describe('sky per style (P2-36)', () => {
     view.dispose();
   });
 
+  it('throws white light up from the white squares of an empty place', () => {
+    const view = new EnvironmentView(new Scene(), look('voxel'), 800), ground = view.hemisphere.groundColor;
+    view.whiteGround = true;
+    view.apply(environment);
+    expect([ground.g, ground.b]).toEqual([ground.r, ground.r]);
+    view.dispose();
+    const meadow = new EnvironmentView(new Scene(), look('voxel'), 800);
+    meadow.apply(environment);
+    expect(meadow.hemisphere.groundColor.g).toBeGreaterThan(meadow.hemisphere.groundColor.r);
+    expect(meadow.hemisphere.groundColor.r).toBeLessThan(ground.r);
+    meadow.dispose();
+  });
+
   it('draws the physical sky with air fog in the realistic style', () => {
     const scene = new Scene();
     const view = new EnvironmentView(scene, look('realistic'), 800);

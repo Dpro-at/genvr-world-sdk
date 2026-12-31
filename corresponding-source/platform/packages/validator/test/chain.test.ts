@@ -617,3 +617,11 @@ describe('deferring a grade (P2-43 final review, sculpt drags)', () => {
     expect(d.instances[0]!.transform.position[1]).toBeCloseTo(2, 3);
   });
 });
+
+it('a thing told to float stays put, also when it touches the ground (a painted room is built this way)', () => {
+  const lamp = at('lamp', 'lamp', 5, 0, 5), held = { ...at('held', 'lamp', 5, 0, 5), floats: true };
+  const d = doc([lamp, held]), shapeOf = (id: string) => shapes[id] ?? null;
+  const resting = restingBefore(d, 'all', shapeOf, new SurfaceIndex(d, { groundAt: () => 0, itemShape: shapeOf }));
+  expect(resting.get('lamp')).toBe(true);
+  expect(resting.get('held')).toBe(false);
+});

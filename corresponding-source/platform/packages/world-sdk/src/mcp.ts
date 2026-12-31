@@ -7,16 +7,27 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { mkdir, readFile, realpath, rename, writeFile, stat } from 'node:fs/promises';
-import { resolve, dirname } from 'node:path';
+import { resolve, dirname, sep } from 'node:path';
 import process from 'node:process';
 import { Id, AVAILABLE_WORLD_STYLES, MOTION_LAB_KINDS, MotionLabOperation } from '@genvr/contracts';
 import { TOOL_DEFINITIONS, TOOL_ARGS } from '@genvr/assistant';
 import { WorldSession, SDK_VERSION } from './session.js';
+import { PICTURE_BYTES, PlacePictureFile, SHEET_BYTES, toBase64, tooLarge } from './pictures.js';
 
 const root = resolve(process.env.GENVR_WORLD_DIR ?? '.genvr-worlds');
 await mkdir(root, { recursive: true });
 const realRoot = await realpath(root);
 const live = process.env.GENVR_STUDIO_CONNECTION ? new LiveStudioClient(process.env.GENVR_STUDIO_CONNECTION, realRoot) : undefined;
+/** Pictures come only from the folder the host names (or the world folder); links that lead out of it are refused. */
+async function readPicture(file: string, sheet: boolean): Promise<string> {
+  const folder = await realpath(resolve(process.env.GENVR_PICTURE_DIR ?? root)).catch(() => { throw new Error('The picture folder does not exist.'); });
+  const path = await realpath(resolve(folder, file)).catch(() => { throw new Error('There is no picture at this path. Give its whole path, or start with the folder of the world inside the picture folder.'); });
+  if (!path.startsWith(folder + sep)) throw new Error('The picture must be in the picture folder.');
+  const info = await stat(path);
+  if (!info.isFile()) throw new Error('This is not a picture file.');
+  if (info.size > (sheet ? SHEET_BYTES : PICTURE_BYTES)) throw new Error(tooLarge(sheet));
+  return toBase64(await readFile(path));
+}
 let session: WorldSession | undefined;
 const publication = new GenvrPublicationTools({ ...(process.env.GENVR_API_URL ? { apiUrl: process.env.GENVR_API_URL } : {}), ...(process.env.GENVR_WEB_URL ? { webUrl: process.env.GENVR_WEB_URL } : {}), ...(process.env.GENVR_ACCOUNT_TOKEN ? { accessToken: process.env.GENVR_ACCOUNT_TOKEN } : {}), allowMutations: process.env.GENVR_MCP_PUBLICATION === '1' });
 const server = new Server({ name: '3d-world-sdk', version: SDK_VERSION }, { capabilities: { tools: {} } });
@@ -29,6 +40,17 @@ const localTools = [
   { name: 'list_avatar_motions', description: 'Find named native or operator-supplied motion IDs and facial expressions. Metadata only; catalog availability does not imply a connected viewport.', inputSchema: { type: 'object' as const, properties: { query: { type: 'string', maxLength: 200 }, category: { type: 'string', maxLength: 80 }, offset: { type: 'integer', minimum: 0 }, limit: { type: 'integer', minimum: 1, maximum: 100 } }, additionalProperties: false } },
   { name: 'get_avatar_guide', description: 'Read the SDK avatar presentation skill, capabilities, tool locations and live-host requirements.', inputSchema: { type: 'object' as const, properties: {}, additionalProperties: false } },
   { name: 'create_world', description: 'Create a new local private world. No Genvr account required.', inputSchema: { type: 'object' as const, properties: { title: { type: 'string', maxLength: 60 }, style: { type: 'string', enum: [...AVAILABLE_WORLD_STYLES] } }, additionalProperties: false } },
+  { name: 'place_picture', description: 'Put an own drawing or photo from the picture folder into the open world: as a flat standing piece (as "piece": furniture, a plant, a figure on a transparent ground, cut out at its edge) as the surface of a wall, floor or ceiling, once or repeated, or as the whole room (as "room": one 16:9 picture of a room seen straight from the front, transparent where its window is; it becomes a real room with thin walls and a floor to walk on, takes the place of the empty white room and looks exactly like the picture from the view of the wallpaper; 4 MB). With `inRoom` a piece stands inside that room picture and covers the named part of it. PNG, JPEG or WebP, at most 1.5 MB each, 32 in a world. With `drawings` a piece is a figure that moves (a person, a pet): the picture is a sheet of its whole drawings. One step of Undo; move_item and remove_items work on it. People walk through it.', inputSchema: { type: 'object' as const, properties: {
+    file: { type: 'string', maxLength: 400, description: 'Path of the picture inside the picture folder; an absolute path must lead into it too.' }, name: { type: 'string', maxLength: 60, description: 'What it shows, e.g. Bookshelf.' },
+    as: { type: 'string', enum: ['piece', 'wall', 'floor', 'ceiling', 'room'] }, width: { type: 'number', minimum: 0.05, maximum: 100, description: 'Real width in metres. Not for a piece with inRoom; a room picture is 5.2 wide without it.' }, height: { type: 'number', minimum: 0.05, maximum: 100, description: 'Real height; depth for a floor or ceiling. Leave out to keep the shape of the picture.' },
+    inRoom: { type: 'object', description: 'Only for a piece, after a room picture was placed: no width, x or z needed. The piece then covers exactly this part of the room picture.', properties: { box: { type: 'array', items: { type: 'number' }, minItems: 4, maxItems: 4, description: 'Left edge, top edge, width and height as shares of the room picture (0 to 1). Leave out when the picture has the same frame as the room picture.' }, depth: { type: 'number', minimum: -0.3, maximum: 60, description: 'Metres behind the open side: 0 is the front, 3.8 the back wall, 7 the view behind the window. A smaller depth covers a larger one: a person at a table gets 0.1 less than the table. Leave out for something that stands on the floor: its lower edge decides.' } }, additionalProperties: false },
+    x: { type: 'number' }, y: { type: 'number', description: 'Height of its lower edge; for a ceiling its underside (needed). Leave out to stand on the floor.' }, z: { type: 'number' },
+    faces: { type: 'string', enum: ['north', 'south', 'east', 'west'], default: 'north', description: 'Side it looks at: the open side of the room (north, -z, in a new room). A side wall faces into the room.' },
+    repeat: { type: 'number', minimum: 0.05, maximum: 100, description: 'Metres one picture covers before it repeats; only for surfaces.' }, opening: { type: 'object', description: 'A hole in a wall picture for its window or door, in metres: from its left edge as seen from the front, and from its lower edge. Without it the picture covers the window.', properties: { from: { type: 'number', minimum: 0 }, bottom: { type: 'number', minimum: 0 }, width: { type: 'number', minimum: 0.05 }, height: { type: 'number', minimum: 0.05 } }, required: ['from', 'bottom', 'width', 'height'], additionalProperties: false }, drawings: { type: 'object', description: 'Only for a piece: a figure that moves in whole drawings. The picture is one sheet (at most 4 MB) with all drawings in equal cells of a grid, each the complete figure at the same size and place with a little empty margin. Cells count from 0 at the top left, row by row. width and height are those of one drawing.', properties: { columns: { type: 'integer', minimum: 1, maximum: 16 }, rows: { type: 'integer', minimum: 1, maximum: 16 },
+      rest: { type: 'array', items: { type: 'integer', minimum: 0 }, maxItems: 600, description: 'Shown between movements, again and again: [0], or a breathing or typing order.' },
+      plays: { type: 'array', maxItems: 16, description: 'Movements. One is chosen by chance after each pause, never the same twice in a row. Start and end each with the resting drawing.', items: { type: 'object', properties: { name: { type: 'string', maxLength: 40 }, order: { type: 'array', items: { type: 'integer', minimum: 0 }, minItems: 1, maxItems: 600, description: 'Drawings in order; repeat a number to hold it.' }, release: { type: 'integer', minimum: 0, maximum: 599, description: 'Only for throwing: the place in the order where the thing leaves the hand and the hand is empty.' } }, required: ['name', 'order'], additionalProperties: false } },
+      fps: { type: 'number', minimum: 1, maximum: 30, default: 12, description: 'Numbers of an order shown in one second.' }, pause: { type: 'array', items: { type: 'number', minimum: 0, maximum: 600 }, minItems: 2, maxItems: 2, default: [8, 20], description: 'Shortest and longest rest between two movements, in seconds.' } }, required: ['columns', 'rows'], additionalProperties: false }, lit: { type: 'boolean', default: false, description: 'Takes the light and shadows of the world. Off: shows its own painted light.' }, pixels: { type: 'boolean', default: false, description: 'Hard edges, for pixel art.' },
+  }, required: ['file', 'name', 'as'], additionalProperties: false } },
   { name: 'save_world_local', description: 'Save the current world in the configured local folder.', inputSchema: { type: 'object' as const, properties: {}, additionalProperties: false } },
   { name: 'open_world_local', description: 'Open a saved world by ID in the configured local folder.', inputSchema: { type: 'object' as const, properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false } },
   // MOTION-LAB: the Lab area of a motion lab project in the live Studio (same owner gates as the page).
@@ -86,6 +108,11 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
       session = WorldSession.create({ title: typeof args.title === 'string' ? args.title : 'My world',
         base: { style: { base: (args.style ?? 'blocky') as 'blocky' }, sizeTier: 'small' } });
       text = JSON.stringify({ id: session.export().id });
+    } else if (request.params.name === 'place_picture') {
+      const { file, ...rest } = PlacePictureFile.parse(args), picture = { ...rest, picture: await readPicture(file, Boolean(rest.drawings) || rest.as === 'room') };
+      if (live && !session && (await live.sessions()).length) text = String(await live.call('place_picture', picture));
+      else if (session) text = await session.placePicture(picture);
+      else throw new Error('Create or open a local world first.');
     } else if (request.params.name === 'open_world_local') {
       const id = Id.parse(args.id); const file = await realpath(resolve(realRoot, id + '.genvr-world'));
       if (dirname(file) !== realRoot) throw new Error('Saved file is outside the world folder.');

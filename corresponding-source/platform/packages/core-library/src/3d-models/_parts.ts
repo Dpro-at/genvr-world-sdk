@@ -225,8 +225,8 @@ export function defineModel(recipe: {
       type: 'model',
       category: '3d-models',
       subcategory: recipe.subcategory,
-      // Made for the blocky style, and for every style it has its own look for.
-      styles: ['blocky', ...(Object.keys(recipe.looks ?? {}) as Style[])],
+      // Made for the blocky style, and for every style it has its own look for. Plain parts have one look in every style.
+      styles: recipe.subcategory === 'parts' ? ['blocky', 'voxel', 'anime', 'realistic'] : ['blocky', ...(Object.keys(recipe.looks ?? {}) as Style[])],
       collider: recipe.collider ?? 'box',
       triangles: 500,
       ...(placement ? { placement } : {}),

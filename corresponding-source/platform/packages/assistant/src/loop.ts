@@ -108,6 +108,8 @@ const THREE_POINT_LIGHTS = [
   { id: 'light-back', name: 'Back light', enabled: true, color: '#ffffff', intensity: 16, angle: 30, softness: 0.4, distance: 30, actor: 'self', position: [0, 3.2, -3] as [number, number, number], target: [0, 1.6, 0] as [number, number, number] },
 ];
 
+export type RoofedFloor = { minX: number; maxX: number; minZ: number; maxZ: number; floor: number; clear: number; sides?: import('@genvr/world').RoomSides };
+
 export interface AssistantHost {
   shareStudio?(input: ToolArgs<'share_studio'>): Promise<unknown>;
   presentAvatar?(event: AvatarPresentationEvent): string | null;
@@ -120,6 +122,8 @@ export interface AssistantHost {
   motionLab?(input: ToolArgs<'motion_lab'>): Promise<unknown>;
   world(): WorldDocument;
   heightAt(x: number, z: number): number;
+  /** Rooms and huts stacked from blocks (their floors); absent where the ground is not made of blocks. */
+  roofedFloors?(): readonly RoofedFloor[];
   /**
    * Where a new item stands at x, z (P2-11): ground, room floor, or on building parts; with
    * `on`, on top of that item. Null when `on` is unknown. Without it, items stand on the ground.
@@ -471,7 +475,7 @@ export function executeTool(
       return { scale: [s, s, s] };
     }
     if (!getCoreItem(itemId)?.resizable)
-      return { error: `${itemId} cannot be stretched; only parts (Box, Wedge, Ball, Cylinder) can. Use size.` };
+      return { error: `${itemId} cannot be stretched; only parts (Box, Wedge, Ball, Cylinder, Outline) can. Use size.` };
     return { scale: stretch.map(round) as [number, number, number] };
   };
   const world = host.world();
@@ -598,7 +602,7 @@ export function executeTool(
     }
     case 'get_world_summary': {
       const { from_item } = args as ToolArgs<'get_world_summary'>;
-      return { ok: true, result: worldSummary(world, WORLD_SUMMARY_PAGE, from_item ?? 0) };
+      return { ok: true, result: worldSummary(world, WORLD_SUMMARY_PAGE, from_item ?? 0, host.roofedFloors?.()) };
     }
     case 'get_game': {
       const { from_rule } = args as ToolArgs<'get_game'>;
@@ -636,7 +640,7 @@ export function executeTool(
         if (Math.abs(a.z - line) <= SIDE.snap) a.z = line;
       }
       const instanceId = newId('item', random);
-      const point = host.restingPoint
+      const point: readonly number[] | null = a.y !== undefined ? [a.x, a.y, a.z] : host.restingPoint
         ? host.restingPoint(round(a.x), round(a.z), a.on)
         : [a.x, host.heightAt(a.x, a.z), a.z];
       if (!point) return { ok: false, result: `Error: there is no item ${a.on} to stand it on.` };
@@ -654,12 +658,13 @@ export function executeTool(
             params: {
               instanceId,
               itemId: a.itemId,
+              ...(a.name ? { name: a.name } : {}),
               position: [x, y, z],
               rotation: yawQuat(a.turn ?? 0),
               ...(plain ? {} : { scale: sized.scale }),
               ...(a.color || a.material ? { itemParams: { ...(a.color ? { color: a.color } : {}), ...(a.material && a.material !== 'plastic' ? { material: a.material } : {}) } } : {}),
-              // The spot above is the hint; the rest law sets the height and lean (P2-43).
-              rest: true,
+              // The spot above is the hint; the rest law sets the height and lean (P2-43). With y it stays exactly there.
+              ...(a.y === undefined ? { rest: true } : {}),
             },
           },
         ]),
@@ -833,7 +838,7 @@ export function executeTool(
       const [middleX, middleZ] = [Math.floor((minX + maxX) / 2), Math.floor((minZ + maxZ) / 2)];
       // One flat box from the ground in its middle; standing on the ground (raise 0), each
       // column also reaches down to its own ground so it never floats over a dip.
-      const bottom = ground(middleX, middleZ) + raise;
+      const bottom = a.y ?? ground(middleX, middleZ) + raise;
       const top = bottom + height - 1;
       // A hut gets a doorway two blocks high in the middle of the side facing the builder.
       const [dx, dz] = [builder.x - (minX + maxX + 1) / 2, builder.z - (minZ + maxZ + 1) / 2];
@@ -845,7 +850,7 @@ export function executeTool(
           : null;
       const changes: BlockChange[] = [];
       for (const [x, z] of area) {
-        const low = raise === 0 && !a.hollow ? Math.min(bottom, ground(x, z)) : bottom;
+        const low = a.y === undefined && raise === 0 && !a.hollow ? Math.min(bottom, ground(x, z)) : bottom;
         for (let y = low; y <= top; y += 1) {
           const shell = x === minX || x === maxX || z === minZ || z === maxZ || y === bottom || y === top;
           const doorway = door && x === door.x && z === door.z && (y === bottom + 1 || y === bottom + 2);
@@ -854,7 +859,7 @@ export function executeTool(
       }
       return applyBlocks(
         changes,
-        `Filled {count} blocks of ${a.block} from (${minX}, ${minZ}) to (${maxX}, ${maxZ}), ${height} high${a.hollow ? `, hollow inside${door ? ` with a doorway at (${door.x}, ${door.z})` : ''}` : ''}; its top is at y=${top + 1}.`,
+        `Filled {count} blocks of ${a.block} from (${minX}, ${minZ}) to (${maxX}, ${maxZ}), ${height} high${a.hollow ? `, hollow inside${door ? ` with a doorway at (${door.x}, ${door.z})` : ''}` : ''}; its lowest block is at y=${bottom}, its top is at y=${top + 1}.`,
       );
     }
     case 'block_line': {
@@ -899,11 +904,12 @@ export function executeTool(
       if (
         a.x === undefined &&
         a.z === undefined &&
+        a.y === undefined &&
         a.turn === undefined &&
         a.size === undefined &&
         a.stretch === undefined
       )
-        return { ok: false, result: 'Error: give a new x and z, a turn, a size or a stretch.' };
+        return { ok: false, result: 'Error: give a new x and z, a height y, a turn, a size or a stretch.' };
       const [oldX, , oldZ] = instance.transform.position;
       let targetX = a.x ?? oldX;
       let targetZ = a.z ?? oldZ;
@@ -919,7 +925,7 @@ export function executeTool(
         if (Math.abs(targetZ - line) <= SIDE.snap) targetZ = line;
       }
       [targetX, targetZ] = [round(targetX), round(targetZ)];
-      const point = host.restingPoint?.(targetX, targetZ) ?? [
+      const point = a.y !== undefined ? [targetX, a.y, targetZ] : host.restingPoint?.(targetX, targetZ) ?? [
         targetX,
         host.heightAt(targetX, targetZ),
         targetZ,
@@ -944,7 +950,7 @@ export function executeTool(
           {
             type: 'transform_item',
             // The spot is the hint; the rest law sets the height and lean (P2-43).
-            params: { instanceId: instance.instanceId, position: [x, y, z], rotation, scale, rest: true },
+            params: { instanceId: instance.instanceId, position: [x, y, z], rotation, scale, ...(a.y === undefined ? { rest: true } : {}) },
           },
         ]),
         `Moved ${instance.instanceId} to (${x}, ${z}).`,

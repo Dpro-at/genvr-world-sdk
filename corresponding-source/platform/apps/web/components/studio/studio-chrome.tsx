@@ -54,7 +54,7 @@ import { LabPicker, type LabProjects } from './lab/lab-picker';
 import { motionLabBridge, type LabController } from '../../lib/motion-lab';
 
 /** World is not a tab of its own any more: it is a panel in the Build left dock, Tools · World · Explorer (WORLD-W10). */
-export type StudioTab = 'build' | 'items' | 'avatar' | 'filming' | 'lab';
+export type StudioTab = 'build' | 'items' | 'avatar' | 'filming' | 'lab' | 'wallpaper';
 const TABS: Array<{ id: StudioTab; label: string }> = [
   { id: 'build', label: 'Build' },
   { id: 'items', label: 'Items' },
@@ -62,6 +62,8 @@ const TABS: Array<{ id: StudioTab; label: string }> = [
   { id: 'filming', label: 'Filming' },
   // MOTION-LAB: always shown; in a world project it opens or makes a lab project.
   { id: 'lab', label: 'Lab' },
+  // Only in a host that shows worlds on the desktop.
+  { id: 'wallpaper', label: 'Live wallpaper' },
 ];
 
 /**
@@ -94,7 +96,7 @@ const TOOL_KEYS = new Map(DOCK_GROUPS.flatMap((group) => group.tools.map((one) =
 /** Panel titles; the tab panel is named after the open tab. */
 const PANEL_TITLES: Record<DockPanel, (tab: StudioTab) => string> = {
   tab: (tab) =>
-    ({ build: 'Tools', items: 'Library', avatar: 'Avatar', filming: 'Filming', lab: 'Course' })[tab],
+    ({ build: 'Tools', items: 'Library', avatar: 'Avatar', filming: 'Filming', lab: 'Course', wallpaper: 'Live wallpaper' })[tab],
   world: () => 'World',
   outline: () => 'Explorer',
   properties: (tab) => (tab === 'filming' ? 'Scene inspector' : tab === 'avatar' ? 'Moves' : 'Properties'),
@@ -145,6 +147,9 @@ function DockedTimeline({ filming }: { filming: StudioFilming }) {
   useEffect(() => () => filming.studio.setPreviewing(false), [filming.studio.identity]);
   return <VideoEditor filming={filming} />;
 }
+
+/** Shown in a wide top bar; in a narrow one the same controls are in the Settings menu. */
+const FOLDS = 'contents @max-[86rem]/top:hidden';
 
 /**
  * The desktop studio around the 3D view (P3-06, docs/PLAYER-UI.md): top bar, tool ribbon, library
@@ -227,7 +232,7 @@ export function StudioChrome({
   useEffect(() => {
     if (lastTab.current === tab) return;
     lastTab.current = tab;
-    if (toolNow.current && (toolNow.current !== 'select' || tab === 'avatar' || tab === 'filming')) runtime.current?.setTool(tab === 'build' || tab === 'items' ? 'select' : null);
+    if (toolNow.current && (toolNow.current !== 'select' || tab === 'avatar' || tab === 'filming')) runtime.current?.setTool(tab === 'build' || tab === 'items' || tab === 'wallpaper' ? 'select' : null);
   }, [tab, runtime]);
   // The World panel only belongs to Build (WORLD-W10): Items, Avatar and Lab keep their left dock as it was.
   const visiblePanel = (id: DockPanel) => id !== 'world' || tab === 'build';
@@ -267,7 +272,7 @@ export function StudioChrome({
   }, [worldOpen, layout, onLayout]);
   // Build keys (BUILD-B1): a letter picks a tool; Ctrl/Cmd+Z undoes, Ctrl+Y or Shift+Ctrl/Cmd+Z redoes.
   useEffect(() => {
-    if (testing || (tab !== 'build' && tab !== 'items' && tab !== 'avatar')) return;
+    if (testing || (tab !== 'build' && tab !== 'items' && tab !== 'avatar' && tab !== 'wallpaper')) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
@@ -356,6 +361,7 @@ export function StudioChrome({
           }}
         />
       );
+    if (id === 'tab' && tab === 'wallpaper') return host.wallpaperPanel?.() ?? null;
     if (id === 'outline')
       return (
         <div className="px-1.5 pb-2">
@@ -439,6 +445,7 @@ export function StudioChrome({
     );
   };
 
+  const runLabel = filmWorkspace ? (filming.studio.filmPlaying ? 'Pause film' : 'Play film') : labWorkspace && lab ? 'Run lab' : tab === 'avatar' && host.avatarLive ? 'Preview avatar' : testing ? 'Stop test' : 'Test world';
   return (
     <>
       {/* Top bar. While testing, the platform bar (menu and chat) sits at its left end; while
@@ -460,7 +467,7 @@ export function StudioChrome({
           </a>
         )}
         {/* A narrow window has room for the world's name or the title; the host's own bar shows the title. */}
-        <div className={`min-w-0 max-w-48 flex-1 ${filmWorkspace && filmWorldsHere ? 'hidden lg:block' : ''}`}>
+        <div className={`min-w-0 max-w-48 flex-1 ${host.wallpaperPanel ? '@max-[60rem]/top:hidden' : ''} ${filmWorkspace && filmWorldsHere ? 'hidden lg:block' : ''}`}>
           <p className="truncate text-sm font-black">{title}</p>
           {saveText ? <p className="truncate text-[10px] font-semibold text-ink/50">{saveText}</p> : null}
         </div>
@@ -469,28 +476,28 @@ export function StudioChrome({
           <nav
             role="tablist"
             aria-label="Workspace mode"
-            className="flex shrink-0 gap-1 rounded-xl bg-paper p-1"
+            className="flex shrink-0 gap-1 rounded-xl bg-paper p-1 @max-[60rem]/top:gap-0"
           >
-            {TABS.map((entry) => (
+            {TABS.filter((entry) => entry.id !== 'wallpaper' || host.wallpaperPanel).map((entry) => (
               <button
                 key={entry.id}
                 type="button"
                 role="tab"
                 aria-selected={tab === entry.id}
                 onClick={() => { if (entry.id === 'lab' && !lab && labProjects) { void labProjects.openMine().catch(() => onTab('lab')); return; } if(entry.id === 'filming'){ filming.studio.setWorkspace('shoot'); filming.studio.setPreviewing(false); runtime.current?.setTool(null); } onTab(entry.id); }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${tab === entry.id ? 'bg-surface text-ink shadow' : 'text-ink/60 hover:text-ink'}`}
+                className={`rounded-lg px-3 @max-[60rem]/top:px-2 py-1.5 text-xs font-bold ${tab === entry.id ? 'bg-surface text-ink shadow' : 'text-ink/60 hover:text-ink'}`}
               >
                 {entry.label}
               </button>
             ))}
           </nav>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1 @max-[60rem]/top:gap-0">
           {!testing && !filmWorkspace ? (
             <>
-              <ToolbarMenu label="Snap">
+              <span className={host.wallpaper || host.wallpaperPanel ? FOLDS : 'contents'}><ToolbarMenu label="Snap">
                 <SnapBar grid={layout.snapGrid} angle={layout.snapAngle} onChange={onLayout} />
-              </ToolbarMenu>
+              </ToolbarMenu></span>
               <button
                 type="button"
                 onClick={() => (tab === 'avatar' ? character.undo() : rt()?.undo())}
@@ -511,11 +518,11 @@ export function StudioChrome({
               </button>
             </>
           ) : null}
-          <ToolbarMenu label="Preview">
+          <span className={host.wallpaper || host.wallpaperPanel ? FOLDS : 'contents'}><ToolbarMenu label="Preview">
             <div className="[&>div]:flex-wrap">
               <DeviceBar preview={preview} onPreview={onPreview} devices={devices} />
             </div>
-          </ToolbarMenu>
+          </ToolbarMenu></span>
           {testing ? null : (
             <ToolbarMenu label="Panels" closeOnAction>
               <p className="text-xs text-ink/50">
@@ -564,6 +571,13 @@ export function StudioChrome({
             </ToolbarMenu>
           ) : null}
           <ToolbarMenu label="Settings" icon={Settings2} tight>
+            {(host.wallpaper || host.wallpaperPanel) && !testing ? (
+              // A narrow bar keeps its two main buttons: Snap and Preview move in here.
+              <div className="hidden flex-col gap-2 border-b border-ink/10 pb-2 @max-[86rem]/top:flex">
+                {!filmWorkspace ? <section aria-label="Snap"><h3 className="mb-1 text-xs font-bold">Snap</h3><SnapBar grid={layout.snapGrid} angle={layout.snapAngle} onChange={onLayout} /></section> : null}
+                <section aria-label="Preview" className="[&>div]:flex-wrap"><h3 className="mb-1 text-xs font-bold">Preview</h3><DeviceBar preview={preview} onPreview={onPreview} devices={devices} /></section>
+              </div>
+            ) : null}
             {host.platform ? <fieldset aria-label="MCP connection" className="space-y-2 rounded-lg border border-ink/10 p-2">
               <legend className="px-1 text-xs font-bold">MCP connection</legend>
               <p role="status" className="text-xs text-ink/60">
@@ -639,8 +653,8 @@ export function StudioChrome({
               Publish
             </a>
           ) : null}
-          {host.share ? <button type="button" onClick={host.share} title="Share" aria-label="Share" className="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-bold @max-[68rem]/top:px-2"><Share2 className="size-4"/><span className="@max-[68rem]/top:hidden">Share</span></button> : null}
-          {host.avatarLive ? <button type="button" onClick={host.avatarLive} title="Avatar Live" aria-label="Avatar Live" className="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-bold @max-[68rem]/top:px-2"><Users className="size-4"/><span className="@max-[68rem]/top:hidden">Avatar Live</span></button> : null}
+          {host.share ? <button type="button" onClick={host.share} title="Share" aria-label="Share" className="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-bold @max-[86rem]/top:px-2"><Share2 className="size-4"/><span className="@max-[86rem]/top:hidden">Share</span></button> : null}
+          {host.avatarLive ? <button type="button" onClick={host.avatarLive} title="Avatar Live" aria-label="Avatar Live" className="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-bold @max-[86rem]/top:px-2"><Users className="size-4"/><span className="@max-[86rem]/top:hidden">Avatar Live</span></button> : null}
           <button
             type="button"
             onClick={(event) => {
@@ -651,12 +665,16 @@ export function StudioChrome({
               onTesting(!testing);
               event.currentTarget.blur();
             }}
+            // Beside a wallpaper's Use it a very narrow bar keeps only the icon, so neither covers the other.
+            title={host.wallpaper && !testing ? runLabel : undefined}
+            aria-label={host.wallpaper && !testing ? runLabel : undefined}
             // Always in sight, also when the bar is longer than the window (board V1).
-            className="sticky right-0 z-10 ml-1 inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-on-brand"
+            className={`ml-1 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${host.wallpaper && !testing ? 'border border-ink/20 hover:bg-ink/10' : 'sticky right-0 z-10 bg-brand text-on-brand'}`}
           >
             {testing ? <Square className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
-            {filmWorkspace ? (filming.studio.filmPlaying ? 'Pause film' : 'Play film') : labWorkspace && lab ? 'Run lab' : tab === 'avatar' && host.avatarLive ? 'Preview avatar' : testing ? 'Stop test' : 'Test world'}
+            <span className={host.wallpaper && !testing ? '@max-[56rem]/top:hidden' : undefined}>{runLabel}</span>
           </button>
+          {host.wallpaper && !testing ? <host.wallpaper.Button bar={host.wallpaper.bar} className="sticky right-0 z-10 ml-1 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold" /> : null}
         </div>
       </header>
 

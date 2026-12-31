@@ -53,6 +53,7 @@ import {
   type LoadedPackage,
   type PackageMesh,
 } from './item-packages.js';
+import type { DrawnFigure } from './drawings.js';
 import type { PhysicsWorld } from './physics.js';
 import { buildGenerated, generatedParams, type SolidShape } from './generators.js';
 
@@ -103,6 +104,8 @@ export interface ItemModel {
   };
   /** Animated or skinned package models: drawn as copies that move (P2-16 slice d). */
   animation?: { scene: Object3D; clips: readonly AnimationClip[] };
+  /** Drawn figures that play their drawings. */
+  drawings?: readonly DrawnFigure[];
   /** Sound name to file link (package `audio`). */
   sounds?: Readonly<Record<string, string>>;
   /** The surface people walk on, for a big item such as a mountain; absent: its box. */
@@ -294,6 +297,7 @@ function packageModel(itemId: string, loaded: LoadedPackage): ItemModel {
       meshes: loaded.meshes,
       ...(moving ? { animation: { scene: loaded.scene, clips: loaded.animations } } : {}),
       ...(loaded.lods.length > 0 ? { lods: loaded.lods } : {}),
+      ...(loaded.drawings?.length ? { drawings: loaded.drawings } : {}),
       sounds: loaded.sounds,
       ...(loaded.manifest.physics?.climbable ? { climbable: true } : {}),
       ...(loaded.manifest.physics?.floats ? { floats: true } : {}),
@@ -1195,6 +1199,10 @@ export class ItemsView {
    * by the time of all of them, so they keep the same speed with less work.
    */
   update(dt: number): void {
+    // Once for each figure, also when its item is drawn in several groups.
+    const figures = new Set<DrawnFigure>();
+    for (const type of this.#types.values()) for (const figure of type.model.drawings ?? []) if (type.ids.length) figures.add(figure);
+    for (const figure of figures) figure.update(dt);
     for (const item of this.#animated.values()) {
       item.wait += dt;
       item.frames += 1;

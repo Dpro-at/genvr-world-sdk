@@ -27,7 +27,7 @@ import {
   WeatherPreset,
   WorldSeed,
 } from '@genvr/contracts';
-import { BUILDING_SHAPES, ROOM_STYLES, WALL_SURFACES, type WallSurface } from '@genvr/world';
+import { BUILDING_SHAPES, ROOM_STYLES, VOXEL_LAYERS, VOXEL_MIN_Y, WALL_SURFACES, type WallSurface } from '@genvr/world';
 import { z } from 'zod';
 import { AvatarPresentationEvent } from './presentation.js';
 
@@ -42,7 +42,7 @@ const Point = z.tuple([Coordinate, Coordinate]);
 /** Width, height and depth in metres for parts (Box, Wedge, Ball, Cylinder), as the studio's Properties stretch them. */
 const Stretch = z
   .tuple([z.number().min(0.1).max(50), z.number().min(0.1).max(50), z.number().min(0.1).max(50)])
-  .describe('Parts only (Box, Wedge, Ball, Cylinder): width, height and depth in metres; replaces size. A Wedge ramp rises toward its back');
+  .describe('Parts only (Box, Wedge, Ball, Cylinder, Outline): width, height and depth in metres; replaces size. A Wedge ramp rises toward its back');
 
 /** Blocks the assistant builds with in block places (P2-26), like the Blocks tool's picker. */
 export const BUILD_BLOCKS = [
@@ -57,6 +57,7 @@ export const BUILD_BLOCKS = [
   'brick',
   'paving',
   'path',
+  'plate',
 ] as const;
 const BlockName = z.enum(BUILD_BLOCKS);
 /** Two opposite corners of an area on the ground, in meters (one block is 1 m). */
@@ -142,6 +143,7 @@ export const TOOL_ARGS = {
     itemId: z.string().max(128).describe('Item id from search_catalog, e.g. genvr.core.tree.round'),
     x: Coordinate,
     z: Coordinate,
+    y: z.number().min(-200).max(600).optional().describe('Exact height of its base; left out, it rests on the highest thing there. Under a roof or ceiling of blocks always give it, or it lands on the roof'),
     turn: z.number().min(-360).max(360).optional().describe('Turn in degrees (0 = facing +z)'),
     size: z.number().min(0.2).max(10).optional().describe('Size factor, 1 = normal'),
     stretch: Stretch.optional(),
@@ -156,6 +158,7 @@ export const TOOL_ARGS = {
       .optional()
       .describe('Tint color such as #e53935'),
     material: z.enum(['plastic', 'wood', 'stone', 'metal', 'glass', 'neon']).optional().describe('Surface, as the Appearance tab: plastic (default), wood, stone, metal, glass, neon'),
+    name: z.string().trim().min(1).max(60).optional().describe('What it is called in the Explorer, e.g. Desk'),
   }),
   scatter_items: z.object({
     itemIds: z.array(z.string().max(128)).min(1).max(8).describe('Items to mix, e.g. trees and rocks'),
@@ -196,6 +199,7 @@ export const TOOL_ARGS = {
     instanceId: z.string().max(128).describe('Instance id of a placed item (from get_world_summary)'),
     x: Coordinate.optional().describe('New x (the item keeps its x when left out)'),
     z: Coordinate.optional().describe('New z (the item keeps its z when left out)'),
+    y: z.number().min(-200).max(600).optional().describe('New exact height of its base; left out, it rests on the highest thing there. Under a roof or ceiling of blocks always give it, or it lands on the roof'),
     turn: z.number().min(-360).max(360).optional().describe('Turn in degrees (0 = facing +z)'),
     size: z.number().min(0.2).max(10).optional().describe('Size factor, 1 = normal'),
     stretch: Stretch.optional(),
@@ -279,7 +283,14 @@ export const TOOL_ARGS = {
       .min(0)
       .max(32)
       .optional()
-      .describe('Blocks above the ground where it starts (0 = standing on the ground)'),
+      .describe('Blocks above the ground where it starts (0 = standing on the ground). Blocks that already stand there count as ground; use y to build above or beside them'),
+    y: z
+      .number()
+      .int()
+      .min(VOXEL_MIN_Y + 1)
+      .max(VOXEL_MIN_Y + VOXEL_LAYERS - 1)
+      .optional()
+      .describe('Exact height of the lowest block, whatever stands there (a window lintel, a roof); replaces raise. Every fill_blocks result names its lowest y and its top'),
     hollow: z
       .boolean()
       .optional()
@@ -339,7 +350,7 @@ export const TOOL_ARGS = {
     material: z
       .enum(['plaster', ...Object.keys(WALL_SURFACES)] as ['plaster', ...WallSurface[]])
       .optional()
-      .describe('Look of the wall: light plaster bricks by default; old-stone for old castle and town walls'),
+      .describe('Look of the wall: light plaster bricks by default; white for plain white room walls; old-stone for old castle and town walls'),
   }),
   build_house: z.object({
     points: z

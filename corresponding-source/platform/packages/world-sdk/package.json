@@ -18,6 +18,10 @@
       "default": "./dist/studio.js"
     },
     "./studio.css": "./dist/studio.css",
+    "./local-character": {
+      "types": "./dist/local-character.d.ts",
+      "default": "./dist/local-character.js"
+    },
     "./studio-project": {
       "types": "./dist/studio-project.d.ts",
       "default": "./dist/studio-project.js"

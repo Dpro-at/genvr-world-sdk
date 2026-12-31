@@ -198,7 +198,8 @@ export function restingBefore(
     const shape = shapeOf(instance.itemId);
     if (!shape) continue;
     if (region !== 'all' && !region.some((r) => overlaps(r, rectOf(boxOf(instance, shape))))) continue;
-    resting.set(instance.instanceId, followsSupport(instance, shape, surfaces));
+    // Told to float: it stays where its maker put it, also when it happens to touch something.
+    resting.set(instance.instanceId, !instance.floats && followsSupport(instance, shape, surfaces));
   }
   return resting;
 }

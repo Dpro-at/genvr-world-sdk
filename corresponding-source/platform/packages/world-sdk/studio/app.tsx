@@ -1,5 +1,7 @@
 import { Live } from './live/Live';
 import { ShareDialog } from './share-dialog';
+import { WallpaperButton, WallpaperChooser, WallpaperStepRow, framePicture, frameFov, viewFov, wallpaperFrame, type StudioWallpaperOptions, type StudioWallpaperState, type WallpaperChange, type WallpaperExtras, type WallpaperMovement } from './wallpaper-view';
+import { WallpaperTab, movingThings } from './wallpaper-tab';
 import { runAvatarStudio } from '../../../apps/web/lib/avatar-studio';
 import type { StudioSharing } from '../src/studio-sharing';
 import { AvatarLive, AVATAR_LIVE_LAYOUTS, avatarLiveEmbed, type AvatarLiveHost } from './presentation/avatar-live';
@@ -11,6 +13,8 @@ import { AvatarSpeechPlayer, type AvatarSpeechPlayback } from './avatar-speech-p
 import { VoicePanel } from './voice-panel';
 import { AvatarCatalogQuery } from '../src/avatar-catalog-query';
 import { placePlay } from '../src/place-play';
+import { pictureAnswer, planPicture, withoutUnusedPictures } from '../src/pictures';
+import { paintedView } from '../src/room-picture';
 import { ViewAgentArgs, agentMeant } from '../src/view-agent';
 import { BuildingNotice, moveIn, noteBuilding } from '../../../apps/web/components/studio/company-building';
 import { hostFor } from '../../../apps/web/components/studio/assistant-panel';
@@ -80,6 +84,8 @@ export interface StudioOptions {
   };
   liveStorage?: import('../src/live-store').LiveStorage;
  recordings?: NonNullable<Parameters<typeof keepMediaIn>[0]>; sharing?: StudioSharing; /** Board M14: publishes shared lab motions to the GenVR community; without it a share is a local preview. */ motionSharing?: MotionSharePublisher; filmExample?: string | false; /** Board FL3: folder of the film looks' example films (`<look id>.genvrfilm`); false = start looks empty. Default `/film-looks/`. */ filmLookExamples?: string | false; liveBridge?: LiveStudioOptions; motionLibrary?: AvatarMotionLibrary; userLibrary?: false | { scope: string; storage?: UserAvatarStorage }; presentation?: AvatarPresentationOptions; storage?: StudioStorage; model?: ChatModel; forceWebGL?: boolean; initialProjectId?: string; agents?: (projectId: string) => Promise<StudioAgent[]>; catalog?: { list(): Promise<StoreEntry[]>; asset(id: string): Promise<StudioProject['assets'][number]> };
+  /** A host that shows the open world as a live wallpaper: Use it stands beside Test world and the view is chosen in the open world. */
+  wallpaper?: StudioWallpaperOptions;
   /** Board W1: told which world is open (on open, tab change, rename), so a host's own chat knows the place. */
   onContext?: (context: StudioContext) => void;
   /** Board W1: the host's own chat. The chat then shows on every tab and shows the place, its folder and who answers. */
@@ -100,7 +106,15 @@ export interface StudioOptions {
   voiceSettings?: () => void;
 }
 /** Options as the mounted Studio holds them: the host's latest chat info lives in a store. */
-type MountedOptions = StudioOptions & { chatStore?: StudioChatStore };
+type WallpaperStore = { get(): StudioWallpaperState; set(next: StudioWallpaperState): void; subscribe(listener: () => void): () => void };
+type MountedOptions = StudioOptions & { chatStore?: StudioChatStore; wallpaperStore?: WallpaperStore };
+const noWallpaper: StudioWallpaperState = { running: false }, getNoWallpaper = () => noWallpaper;
+/** Only what is shown; the host's functions stay out. */
+const wallpaperShown = ({ running, movement, depth, frame, unavailable, steps, made, settings, cities, here, places }: StudioWallpaperState): StudioWallpaperState => ({ running: running === true, movement, depth, frame, unavailable, steps, made, settings, cities, here, places });
+function createWallpaperStore(first: StudioWallpaperState): WallpaperStore {
+  let state = wallpaperShown(first); const listeners = new Set<() => void>();
+  return { get: () => state, set(next) { state = wallpaperShown(next); for (const listener of listeners) listener(); }, subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; } };
+}
 const noChat = () => () => {}, emptyChat = () => null;
 const message = (error: unknown) => error instanceof Error ? error.message : 'Operation failed.';
 const button = 'inline-flex size-10 shrink-0 items-center justify-center rounded-lg hover:bg-ink/10 disabled:opacity-40';
@@ -221,11 +235,24 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     const unsubscribe = options.presentation?.subscribe?.(initial.id, presentation.execute);
     return () => { unsubscribe?.(); presentation.dispose(); };
   }, [presentation]);
-  const project = useRef(initial), queue = useRef(new StudioSaveQueue()), timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const project = useRef(withoutUnusedPictures(initial)), queue = useRef(new StudioSaveQueue()), timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false), mounted = useRef(true);
   const [agentCount, setAgentCount] = useState<number | null>(null);
   const [ready, setReady] = useState(false), [error, setError] = useState<string | null>(null), [saved, setSaved] = useState('Loading');
   const [metadata, setMetadata] = useState(initial), [settings, setSettings] = useState(false), [testing, setTesting] = useState(false);
+  const wallpaper = useSyncExternalStore(options.wallpaperStore?.subscribe ?? noChat, options.wallpaperStore?.get ?? getNoWallpaper);
+  const [choosing, setChoosing] = useState(false), [wallpaperBusy, setWallpaperBusy] = useState(false), choosingNow = useRef(false), viewCamera = useRef<Parameters<NonNullable<import('@genvr/runtime').RuntimeOptions['onFilmFrame']>>[0] | null>(null);
+  // A painted room is right only from where it was painted: while the view is chosen the camera stands there.
+  const painter = useRef<ReturnType<typeof paintedView>>(null), usualFov = useRef(0);
+  const lookFromPainter = (camera: NonNullable<typeof viewCamera.current>, box: HTMLElement | null) => {
+    const view = painter.current; if (!view || !box?.clientHeight) return false;
+    const fov = viewFov(view.fov, wallpaperFrame(box.clientWidth, box.clientHeight).height, box.clientHeight), first = !usualFov.current;
+    if (first) usualFov.current = camera.fov;
+    camera.position.set(...view.position); camera.lookAt(...view.target);
+    if (Math.abs(camera.fov - fov) > 0.001) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    return first;
+  };
+  choosingNow.current = choosing;
   const [tab, setTab] = useState<StudioTab>(initial.lab ? 'lab' : startFilming ? 'filming' : 'build'), [preview, setPreview] = useState(DEFAULT_PREVIEW);
   useEffect(()=>{const world=runtime.current;if(!world||!presentationState.display.open)return;const background=presentationState.display.background==='world'&&!presentationState.display.worldId;world.setPresentationBackdrop(background);world.setPaused(!background);return()=>{world.setPresentationBackdrop(false);world.setPaused(tab==='avatar'&&!testing);};},[presentationState.display.open,presentationState.display.background,presentationState.display.worldId,ready]);
   const [logs, setLogs] = useState<LogEntry[]>([]), desktop = useIsDesktop(options.desktopLayout ? 0 : undefined);
@@ -373,7 +400,7 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
       playView: initial.play.view, sideMoves: initial.play.moves, loadSignal: abort.signal, fetchPackage: asset,
       emulateTouch: !desktop,
       forceWebGL: options.forceWebGL || Boolean(embedLayout), onToolStatus: setStatus, onCommand: changed,
-      onFilmFrame: (...args) => latestFilm.current.onFilmFrame(...args), onRendered: () => {latestFilm.current.onRendered();const callback=worldPreview.current,source=container.current?.querySelector('canvas');if(callback&&source&&!presentation.snapshot().display.worldId){worldPreview.current=null;callback(source);}},
+      onFilmFrame: (...args) => { viewCamera.current = args[0]; const film = latestFilm.current.onFilmFrame(...args); return choosingNow.current ? { cut: lookFromPainter(args[0], container.current), actorVisible: false, actorHidden: true } : film; }, onRendered: () => {latestFilm.current.onRendered();const callback=worldPreview.current,source=container.current?.querySelector('canvas');if(callback&&source&&!presentation.snapshot().display.worldId){worldPreview.current=null;callback(source);}},
     }).then(view => {
       current = view;
       if (abort.signal.aborted) { view.dispose(); return; }
@@ -508,6 +535,16 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
       if (blob.size > 8 * 1024 * 1024) throw new Error('Live capture exceeds 8 MB. Export it from Studio instead.');
       return { mime: blob.type, data: await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]!); reader.onerror = () => reject(new Error('Capture could not be read.')); reader.readAsDataURL(blob); }) };
     }
+    // An own picture of the agent: its file joins the project first, so the item has something to show.
+    if (tool === 'place_picture') {
+      if (tab !== 'build' && tab !== 'items') { setTab('build'); await new Promise(resolve => setTimeout(resolve, 0)); }
+      const live = runtime.current, plan = await planPicture(raw, { world: live.world, assets: project.current.assets, heightAt: (x, z) => live.terrainHeightAt(x, z), roofedFloors: () => live.roofedFloors(), whiteRoom: () => live.whiteRoom() });
+      const before = project.current.assets;
+      if (plan.asset) project.current = { ...project.current, assets: [...before, plan.asset] };
+      const refused = hostFor(live, initial.id).apply(plan.commands);
+      if (refused) { if (plan.asset) project.current = { ...project.current, assets: project.current.assets.filter(a => a.id !== plan.asset!.id) }; throw new Error(refused); }
+      return pictureAnswer(String(args.name), plan);
+    }
     // The open place's building tools over the live connection (an agent in the host's chat builds here).
     if (tool in TOOL_ARGS) {
       if (tab !== 'build' && tab !== 'items') { setTab('build'); await new Promise(resolve => setTimeout(resolve, 0)); }
@@ -534,7 +571,24 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
   const goHome = async () => { if (await flush()) leave(); };
   // The Lab tab of a world project (Mohamed, 2026-10-20): my lab projects; opening one saves this project first.
   const [labProjects] = useState(() => openOther ? { openMine: async () => { if (await flush()) await openOther(myLabId(await storage.list())); } } : undefined);
-  const test = (value: boolean) => { if (value) runtime.current?.setTool(null); setTesting(value); };
+  const chooseWallpaper = () => { const live = runtime.current; if (!live || !ready) return; if (tab !== 'build' && tab !== 'items' && tab !== 'wallpaper') setTab('build'); setPreview(DEFAULT_PREVIEW); live.setTool(null); live.selectItems([]); painter.current = paintedView(live.world); setChoosing(true); };
+  const closeWallpaper = () => { setChoosing(false); const camera = viewCamera.current; if (painter.current && camera && usualFov.current) { camera.fov = usualFov.current; camera.updateProjectionMatrix(); } painter.current = null; usualFov.current = 0; };
+  /** The saved world is what the desktop shows, so the work is saved first. */
+  const withWallpaper = async (run: (host: StudioWallpaperOptions) => Promise<void>) => {
+    if (!options.wallpaper || wallpaperBusy) return; setWallpaperBusy(true); setError(null);
+    try { await run(options.wallpaper); } catch (error) { if (mounted.current) setError(message(error)); } finally { if (mounted.current) setWallpaperBusy(false); }
+  };
+  /** The tab's choices do not wait for each other: the host shows each one at once. */
+  const setWallpaperChoice = (change: WallpaperChange) => { options.wallpaper?.set?.(change).catch(error => { if (mounted.current) setError(message(error)); }); };
+  const useWallpaper = (movement: WallpaperMovement, extras?: WallpaperExtras) => void withWallpaper(async host => {
+    const live = runtime.current, camera = viewCamera.current, box = container.current; if (!live || !camera || !box) return;
+    const { x, y, z } = camera.position, ahead = camera.getWorldDirection(camera.position.clone()), { clientWidth: width, clientHeight: height } = box;
+    const position: [number, number, number] = [x, y, z], target: [number, number, number] = [x + ahead.x * 12, y + ahead.y * 12, z + ahead.z * 12], fov = frameFov(camera.fov, wallpaperFrame(width, height).height, height);
+    let picture: string | undefined; try { picture = await framePicture('data:image/webp;base64,' + live.capture(1920), width, height); } catch { /* the wallpaper runs without its small picture */ }
+    if (!(await save())) return;
+    await host.use({ position, target, fov, movement, ...extras, ...(picture ? { picture } : {}) }); if (mounted.current) closeWallpaper();
+  });
+  const test = (value: boolean) => { if (value) closeWallpaper(); if (value) runtime.current?.setTool(null); setTesting(value); };
   const updateMetadata = (next: StudioProject) => { project.current = next; setMetadata(next); changed(); };
   // The worlds of a film (board G22): the open one is this editor's; another one starts the editor again in it.
   const openWorld = async (id: string, then: AfterWorld = {}) => {
@@ -656,7 +710,8 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
     characterBody: change => { selfLibraryBody.current = change; return () => { if (selfLibraryBody.current === change) selfLibraryBody.current = undefined; }; },
     presentationStage: stage => { presentationStage.current = stage; },
     presentAvatar: presentation.execute, presentationInfo: () => presentation.describe() + "; Available targets: self, " + presentationAgents.map(row => `${row.id} (${row.name})`).join(", "), ...(options.catalog ? { catalog: options.catalog } : {}), ...(options.model ? { model: options.model } : {}),
-    ...(options.chat ? { chat: { ...chatInfo, place, ...(options.chat.chooseAnswerer ? { chooseAnswerer: options.chat.chooseAnswerer } : {}), ...(options.chat.openChat ? { openChat: options.chat.openChat } : {}), ...(options.chat.openFolder ? { openFolder: options.chat.openFolder } : {}), ...(options.chat.send ? { send: options.chat.send } : {}) } } : {}), leave: () => { void goHome(); }, settings: () => setSettings(true) }}>
+    ...(options.chat ? { chat: { ...chatInfo, place, ...(options.chat.chooseAnswerer ? { chooseAnswerer: options.chat.chooseAnswerer } : {}), ...(options.chat.openChat ? { openChat: options.chat.openChat } : {}), ...(options.chat.openFolder ? { openFolder: options.chat.openFolder } : {}), ...(options.chat.send ? { send: options.chat.send } : {}) } } : {}), ...(options.wallpaper && (wallpaper.settings || wallpaper.made === false) ? { wallpaperPanel: () => <WallpaperTab state={wallpaper} busy={wallpaperBusy} moving={tab === 'wallpaper' && runtime.current ? movingThings(runtime.current.world, project.current.assets) : []} selected={status.selected?.instanceId}
+      onSet={setWallpaperChoice} onMake={options.wallpaper?.make ? () => void withWallpaper(async host => { if (await save()) await host.make!(); }) : undefined} onPick={id => { runtime.current?.setTool('select'); runtime.current?.selectItems([id]); }} /> } : {}), ...(options.wallpaper && wallpaper.made !== false ? { wallpaper: { Button: WallpaperButton, bar: { running: wallpaper.running, choosing, busy: wallpaperBusy, ...(wallpaper.unavailable ? { unavailable: wallpaper.unavailable } : {}), choose: chooseWallpaper, update: () => void withWallpaper(async host => { if (await save()) await host.update(); }), stop: () => void withWallpaper(host => host.stop()) } } } : {}), leave: () => { void goHome(); }, settings: () => setSettings(true) }}>
     <div className="flex h-dvh flex-col overflow-hidden bg-paper text-ink">
       <div style={embedLayout || desktop ? { display: 'none' } : undefined} className="flex h-12 shrink-0 items-center gap-1 border-b border-ink/10 bg-surface px-2">
         <IconButton label="My projects" disabled={(!ready && !error) || filming.busy || filming.studio.rendering} onClick={() => void goHome()}><House className="size-4" /></IconButton>
@@ -684,14 +739,17 @@ function Editor({ initial, storage, options, leave, openOther, showWorld, before
         <div style={{...(desktop?{gridArea:'viewport'}:{}),...(presentationState.display.open?{position:'fixed',left:0,right:0,bottom:0,zIndex:140}:{} )}} className={desktop?'pointer-events-none relative z-30 min-h-0 min-w-0':'pointer-events-none absolute inset-0 z-30'}><AvatarSpeechPlayer portal={voicePlayerHost??livePlayerHost} register={registerSpeech} mouth={(target,shape)=>{runtime.current?.setSpeechMouth(target,shape);if(target==='self'){presentationStage.current?.setMouth(shape);liveStage.current?.setMouth(shape);}}} recording={stream=>runtime.current?.setVoiceRecordingStream(stream)} /></div>
         {ready && desktop ? <StudioChrome onCharacter={editor=>{sharedCharacter.current=editor;}} runtime={runtime} filming={filming} placeId={initial.id} devices={metadata.play.devices} isOwner status={status}
           title={metadata.title} saveText={saved} style={runtime.current?.world.style.base ?? initial.world.style.base}
-          layout={layout} onLayout={setLayout} tab={tab} onTab={next => { setTab(next); setPreview(DEFAULT_PREVIEW); }} preview={preview} onPreview={next => {
+          layout={layout} onLayout={setLayout} tab={tab} onTab={next => { closeWallpaper(); setTab(next); setPreview(DEFAULT_PREVIEW); }} preview={preview} onPreview={next => {
             if (next.model && options.storage) { setError('Device preview requires the default local project storage.'); return; }
             void save().then(ok => { if (ok) setPreview(next); });
           }}
           testing={testing} onTesting={test} logs={logs} onClearLogs={() => setLogs([])} onStyle={() => changed()} lab={lab} labProjects={labProjects} /> : null}
         {preview.model && desktop ? <DeviceEmulator placeId={initial.id} model={preview.model} orientation={preview.orientation} zoom={preview.zoom} reloadKey={preview.reloadKey}
           source={`?studioPreview=${initial.id}&touch=${preview.model.kind === 'phone' || preview.model.kind === 'tablet' ? '1' : '0'}`} /> : null}
-        {ready && !testing && tab !== 'lab' && (desktop || tab !== 'filming') ? (desktop
+        {choosing && ready && !testing ? <div style={desktop ? { gridArea: 'viewport' } : undefined} className={desktop ? 'pointer-events-none relative z-40 min-h-0 min-w-0' : 'pointer-events-none absolute inset-0 z-40'}><WallpaperChooser painted={Boolean(painter.current)} movement={wallpaper.movement ?? 'still'} extras={wallpaper.depth !== undefined && wallpaper.frame !== undefined ? { depth: wallpaper.depth, frame: wallpaper.frame } : undefined} busy={wallpaperBusy} onCancel={closeWallpaper} onUse={useWallpaper} /></div> : null}
+        {wallpaper.steps && desktop && ready && !testing && !choosing && !preview.model && !presentationState.display.open && (tab === 'build' || tab === 'items' || tab === 'wallpaper') && !(status.tool && status.tool !== 'select') && !status.selected
+          ? <div style={{ gridArea: 'viewport' }} className="pointer-events-none relative z-30 min-h-0 min-w-0"><WallpaperStepRow steps={wallpaper.steps} onStep={options.wallpaper?.step ? step => void withWallpaper(host => host.step!(step)) : undefined} /></div> : null}
+        {ready && !testing && !choosing && tab !== 'lab' && (desktop || tab !== 'filming') ? (desktop
           // Inside the 3D view (BUILD-B1): hints and the drawing bar never cover the docks.
           ? <div style={{ gridArea: 'viewport' }} className="pointer-events-none relative z-30 min-h-0 min-w-0"><BuildPanel runtime={runtime} status={status} studio contextMenu={tab === 'build' || tab === 'items'} placeId={initial.id} onTest={() => test(true)} /></div>
           : <BuildPanel runtime={runtime} status={status} studio={false} placeId={initial.id} onTest={() => test(true)} />) : null}
@@ -875,7 +933,8 @@ export function mountStudio(container: HTMLElement, options: StudioOptions = {})
   if (mounted) throw new Error('Only one Studio can be mounted per SDK module. Dispose it before mounting another.');
   mounted = true;
   const chatStore = options.chat ? createChatStore(options.chat) : undefined;
-  const mountedOptions: MountedOptions = { ...options, userLibrary: options.userLibrary ?? { scope: 'genvr-user-library' }, liveBridge: options.liveBridge ?? liveStudioOptions(), ...(chatStore ? { chatStore } : {}) };
+  const wallpaperStore = options.wallpaper ? createWallpaperStore(options.wallpaper) : undefined;
+  const mountedOptions: MountedOptions = { ...options, ...(wallpaperStore ? { wallpaperStore } : {}), userLibrary: options.userLibrary ?? { scope: 'genvr-user-library' }, liveBridge: options.liveBridge ?? liveStudioOptions(), ...(chatStore ? { chatStore } : {}) };
   const restoreMotions = options.motionLibrary ? registerAvatarMotionLibrary(options.motionLibrary) : undefined;
   keepMediaIn(options.recordings ?? null);
   const restore = setPlatformEnabled(false), root = createRoot(container);
@@ -885,6 +944,10 @@ export function mountStudio(container: HTMLElement, options: StudioOptions = {})
     /** Board W1: what the host's chat shows now (its folder, who answers); needs the chat option. */
     chatBeside: true as const,
     setChat(info: unknown) { if (!chatStore) throw new Error('Mount the Studio with the chat option first.'); chatStore.set(info); },
+    /** True when this Studio has the wallpaper button. */
+    wallpaper: true as const,
+    /** What the wallpaper button shows now; needs the wallpaper option. */
+    setWallpaper(state: StudioWallpaperState) { if (!wallpaperStore) throw new Error('Mount the Studio with the wallpaper option first.'); wallpaperStore.set(state); },
     async dispose() { if (!(await beforeClose.current())) return false; root.unmount(); keepMediaIn(null); restoreMotions?.(); restore(); mounted = false; return true; } };
 }
 

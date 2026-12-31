@@ -12,7 +12,7 @@ export const WALL_THICKNESS = 0.3;
 export const BUILDING_WALL_MATERIAL = 'genvr.core.wall.building';
 /**
  * Looks a plain wall can have: its `materialId` names the Core ground material shown on it. A wall without one keeps
- * the light plaster bricks.
+ * the light plaster bricks; `white` is plain white paint and has no picture.
  */
 export const WALL_SURFACES = {
   'old-stone': 'bricks-102',
@@ -22,6 +22,7 @@ export const WALL_SURFACES = {
   'yellow-brick': 'bricks-105',
   concrete: 'concrete-wall-008',
   wood: 'weathered-plank-siding',
+  white: 'genvr.core.wall.white',
 } as const;
 export type WallSurface = keyof typeof WALL_SURFACES;
 export const WALL_LIMITS = { maxLength: 1000, minSegment: 0.5 } as const;

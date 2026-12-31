@@ -173,6 +173,9 @@ interface ScannedColumn {
 export const voxelIndex = (lx: number, y: number, lz: number) =>
   ((y - VOXEL_MIN_Y) * VOXEL_CHUNK + lz) * VOXEL_CHUNK + lx;
 
+type RoomSide = { open: boolean; holes: Array<{ from: number; to: number; bottom: number; top: number }> };
+export type RoomSides = Record<'north' | 'south' | 'west' | 'east', RoomSide>;
+
 export class VoxelData {
   readonly #columns = new Map<string, VoxelColumns>();
   readonly #blocks = new Map<string, Uint8Array>();
@@ -549,6 +552,66 @@ export class VoxelData {
     for (const index of [...(this.#edits.get(k)?.keys() ?? []), ...(this.#player.get(k)?.keys() ?? [])])
       low = Math.min(low, Math.floor(index / (VOXEL_CHUNK * VOXEL_CHUNK)) + VOXEL_MIN_Y);
     return low === Infinity ? null : low;
+  }
+
+  /**
+   * The floors under what the owner stacked (a hut, a room), each with its bounds in meters, its height and the
+   * free height above it: a builder who cannot see the place knows where its rooms are.
+   */
+  roofedFloors(): Array<{ minX: number; maxX: number; minZ: number; maxZ: number; floor: number; clear: number; sides: RoomSides }> {
+    const cells = new Map<string, { x: number; z: number; floor: number; clear: number }>();
+    for (const [k, edits] of this.#edits) {
+      const [cx, cz] = k.split(',').map(Number) as [number, number];
+      for (const [index, block] of edits) {
+        if (block === Block.air) continue;
+        const x = cx * VOXEL_CHUNK + (index % VOXEL_CHUNK), z = cz * VOXEL_CHUNK + (Math.floor(index / VOXEL_CHUNK) % VOXEL_CHUNK);
+        const y = Math.floor(index / (VOXEL_CHUNK * VOXEL_CHUNK)) + VOXEL_MIN_Y;
+        let floor = y;
+        while (floor > VOXEL_MIN_Y && this.block(x, floor - 1, z) === Block.air) floor -= 1;
+        // One who is two blocks tall stands there; the lowest floor of a column counts.
+        if (y - floor >= 2 && !(cells.get(`${x},${z}`)?.floor! <= floor)) cells.set(`${x},${z}`, { x, z, floor, clear: y - floor });
+      }
+    }
+    const rooms = [];
+    for (const first of cells.values()) {
+      if (!cells.delete(`${first.x},${first.z}`)) continue;
+      const room = { minX: first.x, maxX: first.x + 1, minZ: first.z, maxZ: first.z + 1, floor: first.floor, clear: first.clear }, open = [first];
+      for (let cell = open.pop(); cell; cell = open.pop()) {
+        room.minX = Math.min(room.minX, cell.x); room.maxX = Math.max(room.maxX, cell.x + 1);
+        room.minZ = Math.min(room.minZ, cell.z); room.maxZ = Math.max(room.maxZ, cell.z + 1);
+        room.clear = Math.min(room.clear, cell.clear);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const near = cells.get(`${cell.x + dx},${cell.z + dz}`);
+          if (near?.floor === cell.floor && cells.delete(`${near.x},${near.z}`)) open.push(near);
+        }
+      }
+      rooms.push(room);
+    }
+    return rooms.map((room) => ({ ...room, sides: this.roomSides(room) }));
+  }
+
+  /**
+   * What stands along each side of such a floor: nothing (open), or a wall with the holes in it (a window, a door),
+   * each hole along x or z and in height, in meters.
+   */
+  roomSides(room: { minX: number; maxX: number; minZ: number; maxZ: number; floor: number; clear: number }): RoomSides {
+    const side = (from: number, to: number, at: (along: number) => [number, number]) => {
+      const holes: Array<{ from: number; to: number; bottom: number; top: number }> = [];
+      let solid = 0;
+      for (let along = from; along < to; along += 1)
+        for (let y = room.floor; y < room.floor + room.clear; y += 1) {
+          const [x, z] = at(along);
+          if (this.block(x, y, z) !== Block.air) { solid += 1; continue; }
+          const hole = holes.find((h) => along <= h.to && y >= h.bottom - 1 && y <= h.top);
+          if (hole) { hole.to = Math.max(hole.to, along + 1); hole.bottom = Math.min(hole.bottom, y); hole.top = Math.max(hole.top, y + 1); }
+          else holes.push({ from: along, to: along + 1, bottom: y, top: y + 1 });
+        }
+      return solid ? { open: false, holes } : { open: true, holes: [] };
+    };
+    return {
+      north: side(room.minX, room.maxX, (x) => [x, room.minZ - 1]), south: side(room.minX, room.maxX, (x) => [x, room.maxZ]),
+      west: side(room.minZ, room.maxZ, (z) => [room.minX - 1, z]), east: side(room.minZ, room.maxZ, (z) => [room.maxX, z]),
+    };
   }
 
   /** Chunks with digging or stacking in them ("cx,cz"). */

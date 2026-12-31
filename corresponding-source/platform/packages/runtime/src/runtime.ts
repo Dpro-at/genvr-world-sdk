@@ -189,6 +189,7 @@ import {
   SOILS,
   TerrainFieldSampler,
   type Soil,
+  removeWhiteRoom,
 } from '@genvr/world';
 import { RoomLight } from './room-light.js';
 import { TerrainColliders } from './terrain-physics.js';
@@ -330,11 +331,17 @@ export interface GenvrRuntime {
   readonly canUndo: boolean;
   readonly canRedo: boolean;
   terrainHeightAt(x: number, z: number): number;
+  /** Where somebody stands at (x, z) near the height `near`: in a room of blocks its floor, not its roof. */
+  standHeightAt(x: number, z: number, near: number): number;
   /**
    * The place's ground is made of blocks (P2-26): height field tools (terrain, water, road, wall)
    * do not work on it yet.
    */
   readonly blockGround: boolean;
+  /** Floors of rooms stacked from blocks (none on other ground). */
+  roofedFloors(): ReturnType<import('@genvr/world').VoxelData['roofedFloors']>;
+  /** What takes the untouched white room of a new wallpaper away (empty: there is none). */
+  whiteRoom(): ReturnType<typeof import('@genvr/world').removeWhiteRoom>;
   /** Road types that can be laid on block ground (null: every type, on the height field). */
   readonly blockRoadTypes: readonly string[] | null;
   /** Selects a build tool (null = just play). No effect unless the runtime is editable. */
@@ -827,6 +834,7 @@ export async function createRuntime({
     touchDevice ? 0.5 : 1,
     renderer,
   );
+  environment.whiteGround = world.voxels ? world.voxels.generator === 2 : getGround(world.terrain.materials?.['0']?.id ?? '')?.name === 'baseplate';
   environment.apply(world.environment);
   // World audio (P2-08): footsteps and ambience made with Web Audio; thunder follows lightning.
   const audio = new WorldAudio();
@@ -3489,7 +3497,10 @@ export async function createRuntime({
       return history.canRedo;
     },
     terrainHeightAt: heightAt,
+    standHeightAt: (x, z, near) => (voxels ? voxels.standHeight(x, z, near, 1.2) : heightAt(x, z)),
     blockGround: voxels !== null,
+    roofedFloors: () => voxels?.roofedFloors() ?? [],
+    whiteRoom: () => removeWhiteRoom(state),
     blockRoadTypes: voxels ? Object.keys(VOXEL_ROAD_BLOCKS) : null,
     exportSelectedItems: async (ids) => {
       if (!editable || simulating) throw new Error('Stop Test before saving an item.');
